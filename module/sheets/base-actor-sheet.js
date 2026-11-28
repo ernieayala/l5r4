@@ -104,6 +104,14 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
   });
 
   /**
+   * The click actions that write nothing to the actor, so a viewer who does not own it can use them: expand a row or
+   * a section and open an item's sheet, which core shows read-only (patterns/sheets.md rule 6, #201).
+   *
+   * @type {ReadonlySet<string>}
+   */
+  static READ_ONLY_ACTIONS = Object.freeze(new Set(["edit-item", "expand-item", "expand-section"]));
+
+  /**
    * Adds the sort header columns of every list (module/config/sort-keys.js) and each list's stored sort, which the
    * section partials pass to templates/actor/_partials/_sort-header.hbs; the Initiative pool as one string, so
    * the template does no arithmetic (components/initiative-block.md C1); the kata, kiho, and tattoos in effect; and
@@ -146,7 +154,8 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
    *
    * **Guard Logic:**
    * Tracks bound root element to prevent duplicate event listener registration
-   * when sheet re-renders. Only binds events if actor is owned by current user.
+   * when sheet re-renders. Binds for every viewer and checks ownership on each event, so a viewer made Owner while
+   * the sheet is open gets working controls (#201).
    *
    * **Foundry Lifecycle:**
    * Called automatically by Foundry after template rendering. Always call
@@ -165,15 +174,29 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
       return;
     }
     this._boundRoot = root;
-    if (!this.actor?.isOwner) {
-      return;
-    }
 
     this.#bindActionEvents(root);
 
     this._setupImageErrorHandling(root);
 
     this._setupConditionalCursor(root);
+  }
+
+  /**
+   * Core disables every control of a sheet the viewer cannot edit
+   * [src: client/applications/api/document-sheet.mjs:212-219]; the read-only actions stay pressable, so an Observer
+   * can expand a row and open an item (#201).
+   *
+   * @param {boolean} disabled - Whether core is disabling the controls
+   * @override
+   */
+  _toggleDisabled(disabled) {
+    super._toggleDisabled(disabled);
+    for (const action of this.constructor.READ_ONLY_ACTIONS) {
+      for (const control of this.element.querySelectorAll(`button[data-action="${action}"]`)) {
+        control.disabled = false;
+      }
+    }
   }
 
   /**
@@ -646,39 +669,40 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
 
   /**
    * Route click, right-click, and change on any [data-action] element to _onAction, _onActionContext, and
-   * _onActionChange, and a click on the portrait to the image editor. A right-click's own menu is suppressed.
+   * _onActionChange, and a click on the portrait to the image editor, for the actor's owner; a viewer who does not
+   * own it gets the read-only clicks alone. An owner's right-click menu is suppressed.
    * @param {HTMLElement} root - The sheet's root element
    */
   #bindActionEvents(root) {
     on(root, "click", {
       selector: "[data-edit='img']",
-      handler: ev => this._onEditImage(ev)
+      handler: ev => this.actor.isOwner && this._onEditImage(ev)
     });
 
     on(root, "click", {
       selector: "[data-action]",
       handler: (ev, el) => {
-        const action = el.getAttribute("data-action");
-        this._onAction(action, ev, el);
+        const action = el.dataset.action;
+        if (this.actor.isOwner || this.constructor.READ_ONLY_ACTIONS.has(action)) {
+          this._onAction(action, ev, el);
+        }
       }
     });
 
     on(root, "contextmenu", {
       selector: "[data-action]",
       handler: (ev, el) => {
-        ev.preventDefault();
-        const action = el.getAttribute("data-action");
-        this._onActionContext(action, ev, el);
+        if (this.actor.isOwner) {
+          ev.preventDefault();
+          this._onActionContext(el.dataset.action, ev, el);
+        }
       },
       capture: true
     });
 
     on(root, "change", {
       selector: "[data-action]",
-      handler: (ev, el) => {
-        const action = el.getAttribute("data-action");
-        this._onActionChange(action, ev, el);
-      }
+      handler: (ev, el) => this.actor.isOwner && this._onActionChange(el.dataset.action, ev, el)
     });
   }
 }

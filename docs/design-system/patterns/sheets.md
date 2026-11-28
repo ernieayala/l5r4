@@ -178,7 +178,7 @@ Non-conforming: a Limited view that shows a Ring, a Wound total, or a Skill.
 
 ### 6. An Observer sees the owner's layout, read-only
 
-An Observer gets the full template. Every editable value renders through a native input, so core's disabled look is the read-only look and the system adds no second one. Controls that write (add, delete, rank steps, Void Point dots) stay where they are; the sheet refuses the write. A rich text field renders as enriched text, never as an empty editor. Enforced by review and the sheet Quench batches.
+An Observer gets the full template. Every editable value renders through a native input, so core's disabled look is the read-only look and the system adds no second one. Controls that write (add, delete, rank steps, Void Point dots) stay where they are; the sheet refuses the write. Controls that only read (expand a row or a section, open an item's sheet, which core shows read-only) stay enabled and work, so an Observer reads every description and Mastery. A rich text field renders as enriched text, never as an empty editor. Enforced by review and the sheet Quench batches.
 
 Conforming, `templates/actor/_partials/_note-section.hbs`: the notes render in `prose-mirror` when `editable`, as enriched text otherwise.
 

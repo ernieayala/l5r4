@@ -12,8 +12,7 @@ import { MAX_RANK } from "../../config/game-mechanics.js";
 import { T } from "../../utils/localization.js";
 import { getStepped } from "../../utils/type-coercion.js";
 import { FamilyBonusService } from "../../services/family-bonus.js";
-import { RollHandler } from "./roll-handler.js";
-import { warnAtLimit } from "./trait-handler.js";
+import { onPlainTraitClick, warnAtLimit } from "./trait-handler.js";
 
 /**
  * Handler class for PC-specific trait adjustments.
@@ -112,9 +111,9 @@ export class PcTraitHandler {
       return;
     }
 
-    // If shift key NOT pressed, perform trait roll instead of adjustment
+    // A plain click rolls the Trait; a plain right-click lowers nothing and says Shift does, as the hint reads (#201)
     if (!event?.shiftKey) {
-      return RollHandler.rollClickedTrait(context, event, element);
+      return onPlainTraitClick(context, event, element, delta);
     }
 
     const change = this.#getBaseTraitChange(context.actor, key, delta);

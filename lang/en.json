@@ -1291,6 +1291,7 @@
         "deleteFailed": "{name} could not be deleted; the console has the details",
         "dropFailed": "{name} could not be added; the console has the details",
         "dropNotFound": "The dropped item could not be found",
+        "imageFailed": "The image of {name} could not be changed; the console has the details",
         "invalidRingForSpell": "Invalid Ring for spell slot: {ring}",
         "messageTooLong": "Message too long (maximum 10,000 characters)",
         "noActorForVoid": "No actor available for Void Point spending",
