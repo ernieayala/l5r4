@@ -1284,6 +1284,40 @@ export function registerPacksTests(quench) {
             assert.include(strength?.textContent, "4", "the bow's own Strength");
           })
         );
+
+        // #193
+        // game-rules/58_skills_overview.md, p.133
+        // game-rules/74_weapons.md, p.199
+        it(
+          "should show a bow's derived damage, the Masteries the rank reached, and no bow Damage Roll field",
+          clean(async () => {
+            const { item: bow } = await holding("weapons", "Dai-kyu");
+            const bowCard = (await bow.roll()).content;
+            assert.include(bowCard, bow.system.derivedDamageFormula, "the damage the bow rolls");
+            assert.notInclude(bowCard, "0k0");
+            await bow.sheet.render({ force: true });
+            try {
+              assert.isTrue(await waitFor(() => bow.sheet.element));
+              assert.notExists(bow.sheet.element.querySelector("[name='system.damageRoll']"));
+            } finally {
+              await bow.sheet.close({ animate: false });
+            }
+
+            const { item: meditation } = await holding("skills", "Meditation");
+            const masteryLabel = rank =>
+              game.i18n.localize(`l5r4.character.skills.properties.mastery${rank}`);
+            await meditation.update({ "system.rank": 1 });
+            let card = (await meditation.roll()).content;
+            for (const rank of [3, 5, 7]) {
+              assert.notInclude(card, masteryLabel(rank), `rank 1: no Mastery ${rank}`);
+            }
+            await meditation.update({ "system.rank": 5 });
+            card = (await meditation.roll()).content;
+            assert.include(card, meditation.system.mastery3);
+            assert.include(card, meditation.system.mastery5);
+            assert.notInclude(card, masteryLabel(7), "rank 5: no Mastery 7");
+          })
+        );
       });
 
       describe("Compendium browser", () => {

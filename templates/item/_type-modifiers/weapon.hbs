@@ -1,11 +1,12 @@
 <div class="l5r4-item-modifiers">
-  <div class="form-group">
-    <label>{{localize "l5r4.ui.mechanics.rolls.damageRoll"}}</label>
-    <div class="form-fields">
-      <input name="system.damageRoll" type="number" data-type="Number" value="{{system.damageRoll}}" />
-    </div>
-  </div>
+  {{!-- A bow's damage comes from its Strength and arrow, never these fields (bow-damage.js, #193) --}}
   {{#unless system.isBow}}
+    <div class="form-group">
+      <label>{{localize "l5r4.ui.mechanics.rolls.damageRoll"}}</label>
+      <div class="form-fields">
+        <input name="system.damageRoll" type="number" data-type="Number" value="{{system.damageRoll}}" />
+      </div>
+    </div>
     <div class="form-group">
       <label>{{localize "l5r4.equipment.weapons.damageKeep"}}</label>
       <div class="form-fields">

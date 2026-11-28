@@ -18,7 +18,8 @@
     {{> "systems/l5r4-enhanced/templates/cards/_partials/_details.hbs" description=system.description}}
   {{/if}}
   {{#unless inSheet}}
-    <p><strong>{{localize "l5r4.ui.common.damage"}}:</strong> {{system.damageRoll}}k{{system.damageKeep}}</p>
+    {{!-- The damage the weapon rolls: Strength added, a bow's from its Strength and arrow (#193) --}}
+    <p><strong>{{localize "l5r4.ui.common.damage"}}:</strong> {{system.derivedDamageFormula}}</p>
     {{#if system.isBow}}
       <p><strong> {{localize "l5r4.ui.mechanics.traits.str"}}:</strong> {{system.str}}</p>
     {{/if}}
