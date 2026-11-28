@@ -9,6 +9,7 @@ import WoundConfigApplication from "../../module/apps/wound-config.js";
 import XpManagerApplication from "../../module/apps/xp-manager.js";
 import { ItemCrudHandler } from "../../module/sheets/handlers/item-crud-handler.js";
 import { AppLauncherHandler } from "../../module/sheets/handlers/app-launcher-handler.js";
+import { PcContextBuilder } from "../../module/sheets/pc-context-builder.js";
 import { createTestNPC, createTestPC } from "../fixtures/actor-fixtures.js";
 import {
   createArmorData,
@@ -821,6 +822,35 @@ export function registerSheetsAndAppsTests(quench) {
           input.dispatchEvent(new Event("change", { bubbles: true }));
           await saved;
         };
+
+        // #192: the Damage column shows the derived damage, Strength included, and sorts by it
+        it(
+          "should sort weapons by the damage the Damage column shows",
+          clean(async () => {
+            const saved = game.user.getFlag(SYS_ID, "sortByActor");
+            await game.user.setFlag(SYS_ID, "sortByActor", {
+              ...saved,
+              [pc.id]: { weapons: { key: "damage", dir: "desc" } }
+            });
+            try {
+              const sorted = PcContextBuilder.buildSortedItems(pc, [...pc.items]).weapons;
+              const shown = sorted.map(
+                w => w.system.derivedDamageRoll * 10 + w.system.derivedDamageKeep
+              );
+              assert.isAtLeast(sorted.length, 2, "the batch's PC holds a katana and a bow");
+              assert.deepEqual(
+                shown,
+                [...shown].sort((a, b) => b - a),
+                "descending by derived damage"
+              );
+            } finally {
+              await game.user.unsetFlag(SYS_ID, "sortByActor");
+              if (saved) {
+                await game.user.setFlag(SYS_ID, "sortByActor", saved);
+              }
+            }
+          })
+        );
 
         // #189: one window per actor, found among core's open ApplicationV2 windows
         it(

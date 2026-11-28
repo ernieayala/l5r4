@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildPool,
+  formatPool,
   getContestResult,
   getCheckResult,
   getMaxRaises,
@@ -141,6 +142,22 @@ describe("buildPool", () => {
       keep: 3,
       bonus: 12
     });
+  });
+});
+
+// #192: a sheet label shows the pool its roll rolls
+// game-rules/26_special_dice_rules.md, p.77
+describe("formatPool", () => {
+  it("should apply the Ten Dice Rule, the book's 12k4 showing 10k5 and 13k9 10k10+2", () => {
+    expect(formatPool({ roll: 12, keep: 4 })).toBe("10k5");
+    expect(formatPool({ roll: 13, keep: 9 })).toBe("10k10+2");
+    expect(formatPool({ roll: 12, keep: 5 })).toBe("10k6");
+  });
+
+  it("should keep no more than it rolls, and show a flat bonus with its sign", () => {
+    expect(formatPool({ roll: 3, keep: 4 })).toBe("3k3");
+    expect(formatPool({ roll: 5, keep: 3, bonus: -2 })).toBe("5k3-2");
+    expect(formatPool({ roll: 7, keep: 3, bonus: 0 })).toBe("7k3");
   });
 });
 

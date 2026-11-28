@@ -9,7 +9,6 @@
 import { SYS_ID, WEAPON_TYPES } from "../config/constants.js";
 import { SORT_KEYS } from "../config/sort-keys.js";
 import { applySortPref } from "../utils/sorting.js";
-import { toInt } from "../utils/type-coercion.js";
 import { getActiveStance } from "../utils/stances.js";
 import { getSortPref } from "../services/sort-preferences.js";
 import { getSectionCollapsedMap } from "../services/section-state.js";
@@ -215,7 +214,8 @@ export class PcContextBuilder {
    * Sorting columns:
    * - **name**: Weapon name
    * - **attack**: The attack pool (attackRoll × 10 + attackKeep), as the Attack column shows it
-   * - **damage**: Composite value (damageRoll × 10 + damageKeep) for numeric sorting.
+   * - **damage**: The damage pool the Damage column shows, Strength and arrow included (derivedDamageRoll × 10 +
+   *   derivedDamageKeep, #192).
    *
    * @param {Actor} actor - L5R4 Actor document
    * @param {Item[]} weaponItems - Array of weapon items (formulas already calculated)
@@ -225,7 +225,7 @@ export class PcContextBuilder {
     const cols = {
       name: it => String(it?.name ?? ""),
       attack: it => it.attackRoll * 10 + it.attackKeep,
-      damage: it => toInt(it?.system?.damageRoll) * 10 + toInt(it?.system?.damageKeep)
+      damage: it => it.system.derivedDamageRoll * 10 + it.system.derivedDamageKeep
     };
 
     const pref = getSortPref(actor.id, "weapons", {

@@ -115,6 +115,23 @@ export function getPoolFormula({ roll, keep, bonus, explode, rerollOnes }) {
 }
 
 /**
+ * A pool as a sheet shows it, the pool its roll rolls: the Ten Dice Rule applied (at least 1k1, keeping no more than
+ * it rolls), `XkY`, then the flat bonus with its sign and no space when it is not zero. 12k5 shows "10k6", 13k9 with
+ * no bonus "10k10+2", 5k3 with -2 "5k3-2" (#192).
+ * game-rules/26_special_dice_rules.md, p.77
+ * game-rules/41_conditional_effects.md, p.89
+ * @param {{roll: number, keep: number, bonus?: number}} pool - The pool before the rule
+ * @param {object} [options]
+ * @param {boolean} [options.littleTruths=false] - The Little Truths Ten Dice exception (see applyTenDiceRule)
+ * @returns {string}
+ */
+export function formatPool({ roll, keep, bonus = 0 }, { littleTruths = false } = {}) {
+  const pool = buildPool({ roll, keep, bonus, littleTruths });
+  const flat = pool.bonus > 0 ? `+${pool.bonus}` : pool.bonus < 0 ? String(pool.bonus) : "";
+  return `${pool.roll}k${pool.keep}${flat}`;
+}
+
+/**
  * The most Raises a roll allows: the Void Ring, none on an Unskilled Roll.
  * game-rules/28_raises.md, p.79
  * game-rules/30_skill_rolls_expanded.md, p.80
