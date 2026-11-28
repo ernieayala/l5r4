@@ -214,16 +214,19 @@ export class DiceRuleRule extends RuleData {
   }
 }
 
-/** Use `with` instead of `replace` on rolls matching `selector`, as in "trait:agi" for "trait:ref". */
+/**
+ * Use `with` instead of `replace` on rolls matching `selector`, as in "trait:agi" for "trait:ref". Both name a Trait:
+ * the roll swaps only the Trait it rolls (module/services/dice/check/modifiers.js), so anything else is an error
+ * rather than a choice that does nothing (#199).
+ */
 export class SubstituteRule extends RuleData {
   /** @override */
   static defineSchema() {
-    const { StringField } = getDataFields();
     return {
       ...super.defineSchema(),
       selector: selectorField(),
-      replace: new StringField({ required: true, blank: false }),
-      with: new StringField({ required: true, blank: false })
+      replace: traitSelectorField(),
+      with: traitSelectorField()
     };
   }
 }
@@ -629,6 +632,19 @@ export function createRule(source) {
 }
 
 const getDataFields = () => foundry.data.fields;
+
+/**
+ * A Trait named as a selector, "trait:agi": one of the eight Traits by key.
+ * @returns {foundry.data.fields.StringField}
+ */
+function traitSelectorField() {
+  return new (getDataFields().StringField)({
+    required: true,
+    blank: false,
+    validate: value => CHOICE_LIST_VALUES.traits.some(trait => value === `trait:${trait}`),
+    validationError: 'must be "trait:" and a Trait, such as "trait:agi"'
+  });
+}
 
 /**
  * An attack range a rule is limited to, or null for every roll.

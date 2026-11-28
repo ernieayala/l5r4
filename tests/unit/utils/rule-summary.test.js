@@ -52,6 +52,11 @@ const SAMPLES = [
   { key: "ApplyCondition", selector: "attack", condition: "dazed" },
   { key: "ConditionImmunity", condition: "fatigued" },
   { key: "PeriodicSave", roll: "ring:earth", tn: 20 },
+  { key: "PeriodicSave", roll: "trait:wil", tn: 15, step: -5, min: 5, onFailure: "endNextRound" },
+  { key: "DiceRule", selector: "attack", explode: null, rerollOnes: false },
+  { key: "Invulnerability", harmedBy: ["jade"], only: ["fire"] },
+  { key: "GrantItem", uuid: "Compendium.l5r4-enhanced.skills.Item.now", rank: 0 },
+  { key: "Cost", selector: "skill-type:bugei", value: "@cost - 1" },
   { key: "Resource", slug: "void", max: 2, per: "skirmish" },
   { key: "DamageSource", selector: "damage", tags: ["jade"], ignoreReduction: 5 },
   { key: "Invulnerability", harmedBy: ["jade", "crystal"] },
@@ -122,6 +127,81 @@ describe("buildRuleSummary", () => {
   it("should name a granted item through the resolver it is given", () => {
     const [line] = buildRuleSummary(SAMPLES.at(-1), { itemName: () => "Kenjutsu" });
     expect(line.data).toEqual({ item: "Kenjutsu", rank: 2 });
+  });
+
+  // #199: each line says what the engine does
+  describe("Lines that match the engine", () => {
+    const keysOfRule = rule => buildRuleSummary(rule).map(line => line.key);
+
+    it("should name what a Cost prices, not rolls", () => {
+      const named = selector => buildRuleSummary({ key: "Cost", selector, value: 2 })[0].data.what;
+      expect(named("trait:ref")).toEqual({ key: "l5r4.ui.mechanics.traits.ref", data: {} });
+      expect(named("ring:void")).toEqual({ key: "l5r4.ui.mechanics.rings.void", data: {} });
+      expect(named("skill:kenjutsu").data.text).toBe("Kenjutsu");
+      expect(named("skill-type:bugei").key).toBe("l5r4.ui.ruleSummary.priced.skillType");
+    });
+
+    it("should say a total Armor TN adds armor, and a base one is a ceiling", () => {
+      const lineOf = mode => buildRuleSummary({ key: "ArmorTN", value: 5, mode })[0].key;
+      expect(lineOf("total")).toBe("l5r4.ui.ruleSummary.armorTn.total");
+      expect(lang.l5r4.ui.ruleSummary.armorTn.total).toContain("plus armor");
+      expect(lang.l5r4.ui.ruleSummary.armorTn.base).toContain("at most");
+    });
+
+    it("should name the sources a partial Invulnerability covers", () => {
+      const [line] = buildRuleSummary({
+        key: "Invulnerability",
+        harmedBy: ["jade"],
+        only: ["fire"]
+      });
+      expect(line).toEqual({
+        key: "l5r4.ui.ruleSummary.invulnerableOnly",
+        data: { only: "fire", harmedBy: "jade" }
+      });
+    });
+
+    it("should give a PeriodicSave's step, floor, and what a failure does", () => {
+      expect(
+        keysOfRule({
+          key: "PeriodicSave",
+          roll: "trait:wil",
+          tn: 15,
+          step: -5,
+          min: 5,
+          onFailure: "endNextRound"
+        })
+      ).toEqual([
+        "l5r4.ui.ruleSummary.PeriodicSave",
+        "l5r4.ui.ruleSummary.saveStep",
+        "l5r4.ui.ruleSummary.saveEndsNextRound"
+      ]);
+    });
+
+    it("should say a GrantItem at rank 0 grants at once, and a DiceRule with neither field changes nothing", () => {
+      expect(keysOfRule({ key: "GrantItem", uuid: "x", rank: 0 })).toEqual([
+        "l5r4.ui.ruleSummary.grantNow"
+      ]);
+      expect(keysOfRule({ key: "DiceRule", selector: "attack", explode: null })).toEqual([
+        "l5r4.ui.ruleSummary.diceUnchanged"
+      ]);
+    });
+
+    it("should name a ChoiceSet's pick: an option's label, a Trait or Ring, or a Skill item", () => {
+      const chosen = (rule, itemName) =>
+        buildRuleSummary({ key: "ChoiceSet", flag: "pick", ...rule }, { itemName })[0].data
+          .selection;
+      expect(chosen({ list: "rings", selection: "fire" })).toEqual({
+        key: "l5r4.ui.mechanics.rings.fire",
+        data: {}
+      });
+      expect(chosen({ list: "traits", selection: "str" }).key).toBe("l5r4.ui.mechanics.traits.str");
+      expect(
+        chosen({ list: "skills", selection: "Compendium.x.Item.y" }, () => "Kenjutsu")
+      ).toEqual({ key: "l5r4.ui.ruleSummary.text", data: { text: "Kenjutsu" } });
+      expect(chosen({ options: [{ value: "a", label: "Ally" }], selection: "a" }).data.text).toBe(
+        "Ally"
+      );
+    });
   });
 
   it("should say when a rule has a predicate", () => {
