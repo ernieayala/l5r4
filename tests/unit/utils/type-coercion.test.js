@@ -6,7 +6,23 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { toInt, getClamped } from "../../../module/utils/type-coercion.js";
+import { toInt, getClamped, getStepped } from "../../../module/utils/type-coercion.js";
+
+// #196: +1 never lowers a value, and the top is 10
+describe("getStepped", () => {
+  it("should step within the range and stop at its bounds", () => {
+    expect(getStepped(9, 1, { min: 0, max: 10 })).toBe(10);
+    expect(getStepped(10, 1, { min: 0, max: 10 })).toBe(10);
+    expect(getStepped(1, -1, { min: 0, max: 10 })).toBe(0);
+    expect(getStepped(0, -1, { min: 0, max: 10 })).toBe(0);
+  });
+
+  it("should never move a value past a bound the other way", () => {
+    expect(getStepped(12, 1, { min: 0, max: 9 })).toBe(12);
+    expect(getStepped(12, -1, { min: 0, max: 9 })).toBe(11);
+    expect(getStepped(-2, -1, { min: 0, max: 9 })).toBe(-2);
+  });
+});
 
 describe("toInt", () => {
   describe("Valid numeric inputs", () => {

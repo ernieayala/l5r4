@@ -3,12 +3,13 @@
  * @description Trait and Void Ring rank adjustments and Trait rolls on actor sheets. A Shift+Click on a Trait's rank
  * moves it by one, clamped to 0-10; a plain click rolls the Trait through RollHandler. The increase and decrease
  * buttons adjust without Shift. Traits rank 1-10, a human starts at 2, and a rank costs 4 × the new rank in XP. A
- * Shift+Click on the Void Ring moves its rank by one, clamped to 0-9; both sheets adjust it here.
+ * Shift+Click on the Void Ring moves its rank by one, within 0-10; both sheets adjust it here.
  */
 
 import { SYS_ID } from "../../config/constants.js";
+import { MAX_RANK } from "../../config/game-mechanics.js";
 import { F, T } from "../../utils/localization.js";
-import { getClamped } from "../../utils/type-coercion.js";
+import { getStepped } from "../../utils/type-coercion.js";
 import { RollHandler } from "./roll-handler.js";
 
 /**
@@ -59,9 +60,11 @@ export class TraitHandler {
       return RollHandler.rollClickedTrait(context, event, element);
     }
 
-    const cur = Number(actor.system?.traits?.[key] ?? 0) || 0;
-    // Clamp to 0-10 per L5R4 rules (traits ranked 1-10, but 0 allowed for flexibility)
-    const next = getClamped(cur + (delta > 0 ? 1 : -1), 0, 10);
+    // The stored Trait, not the prepared one, so a TraitAdjust rule or an Active Effect on it is never written into
+    // storage (#196); 0-10, 0 allowed for flexibility
+    // game-rules/25_rings_and_traits.md, p.76
+    const cur = actor._source.system.traits[key];
+    const next = getStepped(cur, delta > 0 ? 1 : -1, { min: 0, max: MAX_RANK });
 
     // At its bound: say so, rather than a click that does nothing (#142)
     if (next === cur) {
@@ -144,16 +147,14 @@ export class TraitHandler {
    * Per core rules, Void Ring is unique:
    * - No associated Traits (unlike other Rings)
    * - Produces Void Points equal to rank (used to enhance rolls +1k1)
-   * - Valid range: 0-9 (matches all Ring/Trait maximum)
-   * - Cannot exceed 10 per L5R4 rules
+   * - Valid range: 0-10, the top of every Ring and Trait
    *
    * **User Interaction:**
    * Requires Shift+Click to prevent accidental adjustments (safety mechanism).
    * Delta parameter determines direction: positive = increase, negative = decrease.
    *
    * **Implementation Notes:**
-   * Reads from _source first (pending changes) before falling back to system data.
-   * Uses diff:true option for efficient Foundry update.
+   * Reads the stored rank. Uses diff:true option for efficient Foundry update.
    *
    * @param {object} context - Sheet render context with actor reference
    * @param {Event} event - DOM event (must have shiftKey = true)
@@ -173,18 +174,10 @@ export class TraitHandler {
       return;
     }
 
-    // Read current value from _source (pending changes) or system data
-    const cur =
-      Number(
-        context.actor._source?.system?.rings?.void?.rank ??
-          context.actor.system?.rings?.void?.rank ??
-          0
-      ) || 0;
-    const min = 0;
-    const max = 9; // L5R4 maximum for all Rings/Traits
-
-    // Calculate next value: delta sign determines direction
-    const next = getClamped(cur + (delta > 0 ? 1 : -1), min, max);
+    // The stored rank, 0 to 10, the top of every Ring (#196)
+    // game-rules/25_rings_and_traits.md, p.76
+    const cur = context.actor._source.system.rings.void.rank;
+    const next = getStepped(cur, delta > 0 ? 1 : -1, { min: 0, max: MAX_RANK });
     if (next === cur) {
       warnAtLimit(T("l5r4.ui.mechanics.rings.void"), delta);
       return;

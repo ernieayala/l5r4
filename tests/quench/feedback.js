@@ -15,7 +15,7 @@ import { rollAgainKeepBetter } from "../../module/services/dice/check/chat-actio
 import { startGrapple } from "../../module/services/combat/grapple-start.js";
 import { buildEffectData } from "../../module/services/effects/apply.js";
 import { promptOf } from "../../module/services/effects/prompt-card.js";
-import { createTestPC } from "../fixtures/actor-fixtures.js";
+import { createTestNPC, createTestPC } from "../fixtures/actor-fixtures.js";
 import { createSkillData } from "../fixtures/item-fixtures.js";
 import { cleanTest, waitFor } from "./helpers.js";
 
@@ -98,7 +98,8 @@ export function registerFeedbackTests(quench) {
           "should warn when a Trait is raised past its highest",
           clean(async () => {
             const actor = track(await createTestPC({ name: "Feedback: agile" }));
-            await actor.update({ "system.traits.agi": 9 });
+            // The top is 10 (#196)
+            await actor.update({ "system.traits.agi": 10 });
             await PcTraitHandler.updateTraitRankUp(
               { actor },
               clickEvent(),
@@ -109,7 +110,59 @@ export function registerFeedbackTests(quench) {
                 name: game.i18n.localize("l5r4.ui.mechanics.traits.agi")
               })}`
             ]);
-            assert.equal(actor._source.system.traits.agi, 9);
+            assert.equal(actor._source.system.traits.agi, 10);
+          })
+        );
+
+        // #196: Rings and Traits reach 10, +1 never lowers a value, NPC arrows write the stored Trait
+        // game-rules/25_rings_and_traits.md, p.76
+        it(
+          "should raise Traits, the Void Ring, Void Points, and slots to 10, never lowering one on +1",
+          clean(async () => {
+            const pc = track(await createTestPC({ name: "Feedback: ten" }));
+            await pc.update({
+              "system.traits.agi": 9,
+              "system.rings.void.rank": 9,
+              "system.rings.void.value": 10,
+              "system.spellSlots.fire": 10
+            });
+            const up = { shiftKey: true };
+            await PcTraitHandler.updateTraitRankUp(
+              { actor: pc },
+              clickEvent(),
+              buttonWith({ trait: "agi" })
+            );
+            await TraitHandler.updateVoidRing({ actor: pc }, clickEvent(up), buttonWith({}), 1);
+            const sheet = { actor: pc, element: document.createElement("div") };
+            await VoidPointsHandler.updateVoidPoints(sheet, clickEvent(), 1);
+            await PcAdjustmentHandler.updateSpellSlot(
+              { actor: pc },
+              clickEvent(),
+              buttonWith({ path: "system.spellSlots.fire" }),
+              1
+            );
+            const stored = pc._source.system;
+            assert.equal(stored.traits.agi, 10, "Agility 9 up");
+            assert.equal(stored.rings.void.rank, 10, "Void Ring 9 up");
+            assert.equal(stored.rings.void.value, 10, "Void Points 10 + 1 stays 10");
+            assert.equal(stored.spellSlots.fire, 10, "Fire slots 10 + 1 stays 10");
+
+            const npc = track(await createTestNPC({ name: "Feedback: strong" }));
+            await npc.update({ "system.traits.str": 3 });
+            await npc.createEmbeddedDocuments("Item", [
+              {
+                name: "Feedback might",
+                type: "advantage",
+                system: { rules: [{ key: "TraitAdjust", trait: "str", value: 1 }] }
+              }
+            ]);
+            await TraitHandler.updateTraitRank(
+              { actor: npc, sheetClassName: "NpcSheet" },
+              clickEvent(up),
+              buttonWith({ trait: "str" }),
+              1
+            );
+            assert.equal(npc._source.system.traits.str, 4, "stored 3 up, the rule's +1 left out");
           })
         );
 
