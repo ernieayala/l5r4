@@ -6,10 +6,10 @@
  */
 
 import { SYS_ID } from "../../config/constants.js";
-import { RANK_TRACK_RANGE } from "../../config/game-mechanics.js";
+import { MAX_RANK, RANK_TRACK_RANGE } from "../../config/game-mechanics.js";
 import { applyRankPointsDelta } from "../../utils/advancement.js";
 import { F, T } from "../../utils/localization.js";
-import { getClamped } from "../../utils/type-coercion.js";
+import { getStepped } from "../../utils/type-coercion.js";
 import { warnAtLimit } from "./trait-handler.js";
 
 /**
@@ -29,7 +29,7 @@ export class PcAdjustmentHandler {
    * **Game Rules Context:**
    * - Shugenja have spell slots equal to their Ring rank in each element
    * - Bonus spell slots equal to Void Ring (can cast any element)
-   * - Valid range: 0-9 (matches Ring rank maximum)
+   * - Valid range: 0-10 (the Ring rank maximum)
    * - Failed spells consume slots; interrupted spells do not
    *
    * **Data Model:**
@@ -62,8 +62,9 @@ export class PcAdjustmentHandler {
       // storage (B6)
       const current = foundry.utils.getProperty(context.actor._source, path);
 
-      // Apply delta with bounds [0, 9] matching Ring rank maximum
-      const next = getClamped(current + (delta || 0), 0, 9);
+      // Within 0-10, the top Ring rank, and +1 never lowers a count above that (#196)
+      // game-rules/25_rings_and_traits.md, p.76
+      const next = getStepped(current, delta, { min: 0, max: MAX_RANK });
       if (next === current) {
         const ring = T(`l5r4.ui.mechanics.rings.${path.split(".").pop()}`);
         warnAtLimit(F("l5r4.ui.sheets.spellSlotsName", { ring }), delta);

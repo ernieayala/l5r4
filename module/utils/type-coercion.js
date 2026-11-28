@@ -91,6 +91,22 @@ export function toString(value, fallback = "") {
 }
 
 /**
+ * A value moved by a step and kept within [min, max], never moved against the step: a value already at or past the
+ * bound the step heads for stays as it is, so +1 never lowers a value above the top (#196). Within 0-10, 9 + 1 is 10,
+ * 10 + 1 stays 10, 12 + 1 stays 12, 12 - 1 is 11.
+ * @param {number} value
+ * @param {number} step - Positive to raise, negative to lower
+ * @param {{min: number, max: number}} range
+ * @returns {number}
+ */
+export function getStepped(value, step, { min, max }) {
+  if (step > 0) {
+    return value >= max ? value : Math.min(value + step, max);
+  }
+  return value <= min ? value : Math.max(value + step, min);
+}
+
+/**
  * Clamps value to range [min, max].
  *
  * Ensures value is between min and max (inclusive).

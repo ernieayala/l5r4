@@ -366,7 +366,7 @@ export function registerPcSheetTests(quench) {
           const dots = [
             ...sheet.element.querySelectorAll("[data-action='adjust-void-points'] [data-idx]")
           ];
-          assert.lengthOf(dots, 9);
+          assert.lengthOf(dots, 10, "as many as a Void Ring of 10 gives (#196)");
           assert.isAbove(actor.system.rings.void.value, 0, "the PC has Void Points to show");
           assert.equal(
             dots.filter(dot => dot.classList.contains("is-filled")).length,

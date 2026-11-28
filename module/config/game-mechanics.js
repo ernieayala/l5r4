@@ -125,6 +125,14 @@ export const NPC_NUMBER_WOUND_LEVELS = Object.freeze({
 });
 
 /**
+ * The highest rank a Ring or Trait reaches, and so the most Void Points and spell slots of one element a character
+ * holds (#196).
+ * game-rules/25_rings_and_traits.md, p.76
+ * @type {number}
+ */
+export const MAX_RANK = 10;
+
+/**
  * The lowest and highest rank of each rank-and-points track, by its field: 0-10, Status from -10 for the Status of
  * geisha, ninja, and others below the samurai caste (Ernie's ruling).
  * game-rules/43_honor.md, p.90
