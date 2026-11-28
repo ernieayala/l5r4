@@ -94,7 +94,7 @@ A core button's label wraps inside the button; chat card buttons run full width,
 | B5 | The pool string arrives computed in the context; the template never joins dice and bonus with helpers | Review |
 | B6 | The sprite holds its last frame on `:focus-visible` as on `:hover`, so keyboard and pointer see one look | Review, in the gallery's state section |
 | B7 | Styles sit under `.l5r4-button`; nothing selects `a.button` or `[data-action]` | Stylelint `selector-class-pattern`, `selector-attribute-name-disallowed-list` |
-| B8 | A sheet control is a `<button>` and takes core's read-only disabling. On an actor sheet that keeps behavior, because a viewer who cannot edit has no actions bound. In a locked compendium core disables the buttons for an owner too; Stage 17 decision 16 accepts that | The sheet's Quench batch, in an Observer view and a locked compendium view; review |
+| B8 | A sheet control is a `<button>` and takes core's read-only disabling. On an actor sheet that keeps behavior: a viewer who does not own the actor runs only the read-only actions (`BaseActorSheet.READ_ONLY_ACTIONS`: expand a row or a section, open an item), and those alone stay enabled. In a locked compendium core disables the buttons for an owner too; Stage 17 decision 16 accepts that | The sheet's Quench batch, in an Observer view and a locked compendium view; review |
 
 | # | Conforming | Non-conforming |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ A core button's label wraps inside the button; chat card buttons run full width,
 | B5 | `pool=attackFormula` (`templates/cards/weapon.hbs`), `pool=attackPool` (the NPC sheet context, `module/sheets/npc-sheet.js`) | `{{system.damageRoll}}k{{system.damageKeep}}` (modeled) |
 | B6 | `.l5r4-button-face:hover, .l5r4-button-face:focus-visible { animation: ... }` (modeled) | `&:hover { animation: mask-reverse-urban $mask-animation-duration steps(29) forwards; }` alone (modeled) |
 | B7 | `border: var(--l5r4-border-width-thin) solid var(--l5r4-color-header);` under `.l5r4-button.-roll` (`scss/components/_button.scss`) | `.l5r4.pc .button-mask-container .button { ... }` (modeled) |
-| B8 | The roll face as a `<button>` on the PC sheet: an Observer sees it disabled, and no handler is bound for them by the owner check in `BaseActorSheet#_onRender` (`module/sheets/base-actor-sheet.js`) | A `_toggleDisabled` override that re-enables the buttons core disabled, so a viewer presses controls that do nothing (modeled) |
+| B8 | The roll face as a `<button>` on the PC sheet: an Observer sees it disabled, and the owner check in `BaseActorSheet#bindActionEvents` (`module/sheets/base-actor-sheet.js`) refuses its click; the expand control stays enabled and opens the row | A `_toggleDisabled` override that re-enables every button core disabled, so a viewer presses controls that do nothing (modeled) |
 
 ## Do and don't
 

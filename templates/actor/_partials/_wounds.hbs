@@ -30,7 +30,7 @@
       /></div>
 
     {{#if (eq actor.type "pc")}}
-      <span class="l5r4-grid-label" data-tooltip="{{localize "l5r4.ui.mechanics.wounds.healRateBreakdown" sta=system.traits.sta rank=system.insight.rank mod=system.wounds.mod}}">{{localize "l5r4.ui.mechanics.wounds.woundHealRate"}}</span>
+      <span class="l5r4-grid-label" data-tooltip="{{localize "l5r4.ui.mechanics.wounds.healRateBreakdown" sta=system._derived.healingStamina rank=system.insight.rank mod=system.wounds.mod}}">{{localize "l5r4.ui.mechanics.wounds.woundHealRate"}}</span>
       <div class="flexrow l5r4-grid-value">{{system.wounds.healRate}}</div>
     {{/if}}
 

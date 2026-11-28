@@ -42,7 +42,7 @@ import { applyArmorRules, applyDerivedRules, applyWoundRules } from "../rules.js
  * @returns {void} Mutates sys object in place
  */
 export function preparePcData(actor, sys) {
-  prepareSchoolName(actor, sys);
+  prepareBioNames(actor, sys);
 
   // Calculate base traits and rings first (required for all subsequent calculations)
   prepareTraitsAndRings(sys);
@@ -77,21 +77,14 @@ export function preparePcData(actor, sys) {
 }
 
 /**
- * Set `sys.school` to the name of the actor's School item, or empty without one.
+ * Set `sys.clan` and `sys.school` to the names of the actor's Clan and School items, or empty without one, so the
+ * header follows a renamed or deleted item (#201).
  * @param {Actor} actor
  * @param {object} sys - Prepared system data
  */
-function prepareSchoolName(actor, sys) {
-  // Defensive: Handle both v10 (items.contents) and v11 (items) API
-  try {
-    const schoolItem = (actor.items?.contents ?? actor.items).find(i => i.type === "school");
-    sys.school = schoolItem?.name ?? "";
-  } catch (err) {
-    logError("Failed to derive school name in preparePcData", err, {
-      actorId: actor?.id,
-      actorName: actor?.name
-    });
-    sys.school = sys.school ?? "";
+function prepareBioNames(actor, sys) {
+  for (const type of ["clan", "school"]) {
+    sys[type] = actor.items.find(item => item.type === type)?.name ?? "";
   }
 }
 

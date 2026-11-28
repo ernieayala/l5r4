@@ -46,6 +46,12 @@ const ran = new Set();
 
 const settle = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+/** The rendered file pickers. */
+const openFilePickers = () =>
+  [...foundry.applications.instances.values()].filter(
+    app => app instanceof foundry.applications.apps.FilePicker && app.rendered
+  );
+
 /**
  * Close every window opened since `baseline` except `keep`, the way a user dismisses a dialog, until no new one
  * appears. A dismissed DialogV2 resolves its promise with null, so the action that opened it runs to its end.
@@ -246,19 +252,39 @@ export function registerSheetsAndAppsTests(quench) {
             const item = await Item.create({ name: "Sheets image", type: "skill" });
             created.push(item);
             await item.sheet.render({ force: true });
-            const pickers = () =>
-              [...foundry.applications.instances.values()].filter(
-                app => app instanceof foundry.applications.apps.FilePicker && app.rendered
-              );
-            const open = pickers().length;
+            const open = openFilePickers().length;
             item.sheet.element.querySelector('[data-action="editImage"]').click();
-            assert.isTrue(await waitFor(() => pickers().length > open), "the picker opens");
+            assert.isTrue(await waitFor(() => openFilePickers().length > open), "the picker opens");
             // Closing before the picker lists its directory errors in core, so it is left to finish first
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            for (const picker of pickers()) {
+            await settle(1000);
+            for (const picker of openFilePickers()) {
               await picker.close({ animate: false });
             }
             await item.sheet.close({ animate: false });
+          })
+        );
+
+        // #201: ApplicationV2 reads `position`, so the picker opens by the sheet, not at its default spot
+        it(
+          "should open the actor portrait's file picker beside the sheet",
+          clean(async function () {
+            this.timeout(SURFACE_TIMEOUT_MS);
+            const sheet = pc.sheet;
+            await sheet.render({ force: true });
+            const before = openFilePickers();
+            sheet.element.querySelector("[data-edit='img']").click();
+            assert.isTrue(
+              await waitFor(() => openFilePickers().length > before.length),
+              "the picker opens"
+            );
+            const picker = openFilePickers().find(app => !before.includes(app));
+            assert.deepInclude(picker.options.position, {
+              top: sheet.position.top + 40,
+              left: sheet.position.left + 10
+            });
+            await settle(1000);
+            await picker.close({ animate: false });
+            await sheet.close({ animate: false });
           })
         );
 

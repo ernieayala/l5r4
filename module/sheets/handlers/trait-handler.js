@@ -55,9 +55,8 @@ export class TraitHandler {
       return;
     }
 
-    // If shift key NOT pressed, perform trait roll instead of adjustment
     if (!event?.shiftKey) {
-      return RollHandler.rollClickedTrait(context, event, element);
+      return onPlainTraitClick(context, event, element, delta);
     }
 
     // The stored Trait, not the prepared one, so a TraitAdjust rule or an Active Effect on it is never written into
@@ -200,4 +199,22 @@ export function warnAtLimit(name, delta) {
   ui.notifications?.warn(
     F(`l5r4.ui.notifications.atLimit.${delta > 0 ? "highest" : "lowest"}`, { name })
   );
+}
+
+/**
+ * A click on a Trait's rank without Shift: a click rolls the Trait; a right-click lowers nothing and says Shift does,
+ * as the hint reads (#201).
+ * @param {object} context - Handler context from the sheet
+ * @param {Event} event - The click or right-click
+ * @param {HTMLElement} element - The Trait's rank, with data-trait
+ * @param {number} delta - +1 for a click, -1 for a right-click
+ * @returns {Promise<unknown>|void}
+ */
+// eslint-disable-next-line max-params -- the sheet handler shape (context, event, element, delta) updateTraitRank receives (functions.md)
+export function onPlainTraitClick(context, event, element, delta) {
+  if (delta > 0) {
+    return RollHandler.rollClickedTrait(context, event, element);
+  }
+  const name = T(`l5r4.ui.mechanics.traits.${element.dataset.trait.toLowerCase()}`);
+  ui.notifications?.info(F("l5r4.ui.notifications.shiftToChange", { name }));
 }
