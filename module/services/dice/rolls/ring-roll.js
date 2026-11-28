@@ -1,9 +1,12 @@
 /**
  * @module services/dice/rolls/ring-roll
  * @description A Ring Roll through the roll pipeline (module/services/dice/check/roll-check.js): roll and keep the
- * Ring. The dialog can turn it into a Spell Casting Roll without a spell item: the School Rank, plus 1 with an
- * Affinity or minus 1 with a Deficiency, joins the rolled dice, and a spell slot is spent before the roll.
+ * Ring. The dialog can turn it into a Spell Casting Roll without a spell item: ticking "Cast a spell" redraws the
+ * dialog as a Spell Casting Roll, with what was entered kept, so the rules written for spells apply and are offered
+ * (Ernie's ruling, #194). The School Rank, plus 1 with an Affinity or minus 1 with a Deficiency, joins the rolled
+ * dice, and a spell slot is spent before the roll.
  * game-rules/29_types_of_rolls.md, p.80
+ * game-rules/66_magic_and_spell_casting.md, p.163-164
  */
 
 import { DIALOG_TEMPLATES } from "../../../config/templates.js";
@@ -38,12 +41,35 @@ export async function rollRing({
 } = {}) {
   const roller = getRollActor(actor);
   const ring = String(ringKey ?? "void").toLowerCase();
-  const rank = toInt(ringRank);
-  const affinity = getAffinityDeficiencyModifier(roller, ring);
+  const roll = { roller, ring, rank: toInt(ringRank), ringName, askForOptions };
+  let drawn = { cast: false, values: null };
+  // Each pass shows one dialog; ticking or unticking "Cast a spell" closes it and asks for the redraw
+  for (;;) {
+    let redraw = null;
+    const message = await rollCheck(buildRingRequest(roll, drawn, next => (redraw = next)));
+    if (!redraw) {
+      return message;
+    }
+    drawn = redraw;
+  }
+}
 
-  return rollCheck({
+/**
+ * The check a Ring Roll's dialog asks for: a Ring Roll, or with "Cast a spell" ticked a Spell Casting Roll, whose
+ * `spell` selector and `check:spell` option let the spell rules apply (#194).
+ * game-rules/29_types_of_rolls.md, p.80
+ * game-rules/66_magic_and_spell_casting.md, p.163-164
+ * @param {{roller: L5R4Actor, ring: string, rank: number, ringName: string, askForOptions: boolean}} roll
+ * @param {{cast: boolean, values: Record<string, string|boolean>|null}} drawn - Whether this dialog casts, and what
+ *   the dialog before it held
+ * @param {function({cast: boolean, values: object}): void} onRedraw - Called when the box changes
+ * @returns {import("../check/roll-check.js").CheckRequest}
+ */
+function buildRingRequest({ roller, ring, rank, ringName, askForOptions }, drawn, onRedraw) {
+  const affinity = getAffinityDeficiencyModifier(roller, ring);
+  return {
     actor: roller,
-    kind: "ring",
+    kind: drawn.cast ? "spell" : "ring",
     label: F("l5r4.ui.mechanics.rolls.ringRollLabel", { element: ringName }),
     base: { roll: rank, keep: rank },
     ring,
@@ -53,12 +79,16 @@ export async function rollRing({
       data: {
         ...getSlotDialogData(roller, ring),
         affinity: affinity > 0,
-        deficiency: affinity < 0
+        deficiency: affinity < 0,
+        spellCasting: drawn.cast
       },
-      bind: form => bindCastingRank(form, roller, { ringName })
+      bind: form => {
+        bindCastSwitch(form, drawn.values, onRedraw);
+        bindCastingRank(form, roller, { ringName });
+      }
     },
     ...buildCastingHooks(roller, { ring, ringName })
-  });
+  };
 }
 
 /**
@@ -90,6 +120,32 @@ function buildCastingHooks(roller, { ring, ringName }) {
     },
     cancel: () => updateReturnedSlot(roller, slotPath)
   };
+}
+
+/**
+ * Fill the redrawn dialog with what the one before it held, then redraw it once more when "Cast a spell" changes:
+ * the values are read, the dialog closes (rollCheck stops with nothing spent), and `onRedraw` asks for the other kind.
+ * The modifier and substitution rows are left as the new kind offers them, since their rows differ (#194).
+ * @param {HTMLFormElement} form - The roll dialog's form
+ * @param {Record<string, string|boolean>|null} values - The fields of the dialog before, by name
+ * @param {function({cast: boolean, values: object}): void} onRedraw
+ */
+function bindCastSwitch(form, values, onRedraw) {
+  // Each carried field back as it was, with a change event so the dialog's live parts follow
+  for (const field of form.elements) {
+    if (!values || !isCarriedField(field.name) || !Object.hasOwn(values, field.name)) {
+      continue;
+    }
+    field[field.type === "checkbox" ? "checked" : "value"] = values[field.name];
+    field.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  form.elements.spellCasting.addEventListener("change", event => {
+    onRedraw({ cast: event.target.checked, values: formValuesOf(form) });
+    const dialog = [...foundry.applications.instances.values()].find(app =>
+      app.element?.contains(form)
+    );
+    dialog?.close();
+  });
 }
 
 /**
@@ -162,6 +218,31 @@ function getCastingRankRefusal(schoolRank, shift, ringName) {
   return shift < 0
     ? F("l5r4.ui.notifications.deficiencyBlocksCasting", { ring: ringName })
     : T("l5r4.ui.notifications.schoolRankZero");
+}
+
+/**
+ * Whether the redraw carries a field over: every named field but "Cast a spell" itself and the modifier and
+ * substitution rows, which differ by kind.
+ * @param {string} name - The field's name
+ * @returns {boolean}
+ */
+function isCarriedField(name) {
+  return Boolean(name) && name !== "spellCasting" && !/^(modifier|substitute)\./.test(name);
+}
+
+/**
+ * The dialog's carried fields by name: a checkbox's ticked state, any other field's value.
+ * @param {HTMLFormElement} form
+ * @returns {Record<string, string|boolean>}
+ */
+function formValuesOf(form) {
+  const values = {};
+  for (const field of form.elements) {
+    if (isCarriedField(field.name)) {
+      values[field.name] = field.type === "checkbox" ? field.checked : field.value;
+    }
+  }
+  return values;
 }
 
 /**
