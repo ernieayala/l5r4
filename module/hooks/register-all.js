@@ -54,14 +54,21 @@ import CompendiumBrowserApplication from "../apps/compendium-browser.js";
 import { onHotbarDrop, registerMacroApi } from "../sheets/ui/macros.js";
 import { onCreateMigrateDocument, onPreCreateMigrationSchema } from "../setup/migrations.js";
 
-/** The hooks after which the open effect panel redraws: control changes, and effects or the actor change. */
+/**
+ * The hooks after which the open effect panel redraws: control changes, effects or the actor change, an item that
+ * carries effects comes or goes (its effects fire no hooks of their own), and the user's assigned character changes
+ * (#200).
+ */
 const EFFECT_PANEL_REDRAWS = Object.freeze([
   "controlToken",
   "createActiveEffect",
   "updateActiveEffect",
   "deleteActiveEffect",
+  "createItem",
+  "deleteItem",
   "updateActor",
-  "updateCombat"
+  "updateCombat",
+  "updateUser"
 ]);
 
 /** The documents whose changes carry the client that sent them (module/services/change-origin.js). */

@@ -21,6 +21,17 @@ describe("getEffectEnd", () => {
     ).toBe(0);
   });
 
+  // #200: core leaves what is left infinite until a combat starts
+  it("should give the whole length of a rounds or turns effect no combat has started", () => {
+    expect(getEffectEnd({ value: 3, units: "rounds", remaining: Infinity })).toEqual({
+      key: "l5r4.apps.effectPanel.roundsUnstarted",
+      data: { count: 3 }
+    });
+    expect(getEffectEnd({ value: 2, units: "turns", remaining: Infinity }).key).toBe(
+      "l5r4.apps.effectPanel.turnsUnstarted"
+    );
+  });
+
   it("should use core's label for world time", () => {
     expect(getEffectEnd({ value: 10, units: "minutes", remaining: 4, label: "4m" })).toEqual({
       key: "l5r4.apps.effectPanel.time",
