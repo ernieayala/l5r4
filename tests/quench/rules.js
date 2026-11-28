@@ -1,6 +1,7 @@
 import { SYS_ID } from "../../module/config/constants.js";
 import { RULE_KEYS } from "../../module/config/rule-keys.js";
 import { createRule } from "../../module/data/rules/rule-models.js";
+import { summaryOf } from "../../module/documents/summary.js";
 import { buildRuleView, parseRuleForm } from "../../module/documents/rule-fields.js";
 import { FamilyBonusService } from "../../module/services/family-bonus.js";
 import { getCheckContext } from "../../module/services/dice/check/collect.js";
@@ -651,6 +652,37 @@ export function registerRulesTests(quench) {
             });
             // The flat bonus the roll adds shows too (#192)
             assert.equal(skill.system.rollFormula, `${agi + 2 + 1}k${agi + 1}+3`);
+          })
+        );
+
+        // #199: a summary describes the rule the engine applies
+        it(
+          "should summarize rules with choices and defaults filled, and refuse a Substitute the roll ignores",
+          clean(async () => {
+            const { lines } = summaryOf({
+              rules: [
+                { key: "ChoiceSet", flag: "Ring", list: "rings", selection: "fire" },
+                { key: "RollModifier", selector: "ring:{choice:ring}", roll: 1, keep: 1 },
+                { key: "Invulnerability" }
+              ]
+            });
+            const fire = game.i18n.localize("l5r4.ui.mechanics.rings.fire");
+            assert.include(lines[0], fire, "the pick is named, not its key");
+            assert.include(lines[1], `+1k1 on ${fire}`, "the choice filled in");
+            assert.include(lines[2], "jade, crystal, obsidian", "the model's defaults");
+            for (const value of ["agi", "ring:fire"]) {
+              assert.throws(
+                () =>
+                  createRule({
+                    key: "Substitute",
+                    selector: "skill",
+                    replace: value,
+                    with: "trait:str"
+                  }),
+                /trait/,
+                value
+              );
+            }
           })
         );
 

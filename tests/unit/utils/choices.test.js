@@ -20,6 +20,15 @@ describe("getChoiceSelections", () => {
 });
 
 describe("applyChoices", () => {
+  // #199: the placeholder pattern ignores case, so the flag it names does too
+  it("should fill a placeholder whose case differs from its flag's", () => {
+    const [, raise] = applyChoices([
+      { key: "ChoiceSet", flag: "Weapon", selection: "kenjutsu" },
+      { key: "FreeRaise", selector: "skill:{choice:weapon}", value: 1 }
+    ]);
+    expect(raise.selector).toBe("skill:kenjutsu");
+  });
+
   it("should fill placeholders in every string of the other rules", () => {
     const [choice, raise, grant] = applyChoices([
       { key: "ChoiceSet", flag: "weapon", selection: "kenjutsu" },

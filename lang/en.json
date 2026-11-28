@@ -1388,8 +1388,8 @@
         "ActionCost": "{rolls}: {action}",
         "ApplyCondition": "A successful roll on {rolls} can apply {condition}",
         "armorTn": {
-          "base": "Armor TN base becomes {value}",
-          "total": "Armor TN becomes {value}"
+          "base": "Armor TN base at most {value}",
+          "total": "Armor TN becomes {value} plus armor"
         },
         "ArmorTN": "Armor TN {value}",
         "ChoiceSet": "Choice when added: {prompt}",
@@ -1399,16 +1399,19 @@
         "Cost": "XP price of {what}: {value}",
         "DamageSource": "{rolls} count as {tags}",
         "DiceRule": "Dice explode on {explode} or higher on {rolls}",
+        "diceUnchanged": "Dice as usual on {rolls}",
         "direction": {
           "gain": "gains",
           "loss": "losses"
         },
         "FreeRaise": "Free Raises on {rolls}: {value}",
         "GrantItem": "Grants {item} at School Rank {rank}",
+        "grantNow": "Grants {item}",
         "heading": "What it does",
         "ignoreReduction": "Ignores {value} Reduction",
         "Initiative": "Initiative {bonus}",
         "Invulnerability": "Invulnerable: harmed only by {harmedBy}",
+        "invulnerableOnly": "Invulnerable to {only}: harmed only by {harmedBy}",
         "Ledger": "{track} {direction}: {value}",
         "maneuver": {
           "calledShot": "Called Shot",
@@ -1427,12 +1430,13 @@
           "skirmish": "skirmish",
           "turn": "Turn"
         },
-        "PeriodicSave": "Ends on a {roll} roll against TN {tn}",
+        "PeriodicSave": "Ends on a successful {roll} roll against TN {tn}",
         "Prerequisite": "Requires {requires}",
         "priced": {
           "emphasis": "an Emphasis",
           "items": "every {type} item",
-          "self": "this item"
+          "self": "this item",
+          "skillType": "{name} Skills"
         },
         "raiseCap": "Raise limit {value} on {rolls}",
         "raiseMinimum": "At least {value} Raises on {rolls}",
@@ -1447,6 +1451,8 @@
         "Resource": "Uses of {slug}: {max} per {per}",
         "RollModifier": "{bonus} on {rolls}",
         "RollOption": "Roll option: {option}",
+        "saveEndsNextRound": "A failure ends it at the end of the next Round",
+        "saveStep": "After a failure the TN changes by {step}, to no less than {min}",
         "selector": {
           "any": "every roll",
           "attack": "attack rolls",
