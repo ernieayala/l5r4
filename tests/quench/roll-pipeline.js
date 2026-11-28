@@ -831,9 +831,10 @@ export function registerRollPipelineTests(quench) {
           clean(async () => {
             const { actor } = await swordsman();
             await applyTrackChange(actor, "status", { points: -25, reason: "Quench" });
+            // The rank rounds toward zero and the points carry the sign (#195)
             assert.deepInclude(
               actor._source.system.status,
-              { rank: -2, points: 5 },
+              { rank: -1, points: -5 },
               "1.0 - 2.5 = -1.5"
             );
           })
