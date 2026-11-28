@@ -10,6 +10,7 @@ import XpManagerApplication from "../../module/apps/xp-manager.js";
 import { ItemCrudHandler } from "../../module/sheets/handlers/item-crud-handler.js";
 import { AppLauncherHandler } from "../../module/sheets/handlers/app-launcher-handler.js";
 import { PcContextBuilder } from "../../module/sheets/pc-context-builder.js";
+import { PcAdjustmentHandler } from "../../module/sheets/handlers/pc-adjustment-handler.js";
 import { createTestNPC, createTestPC } from "../fixtures/actor-fixtures.js";
 import {
   createArmorData,
@@ -822,6 +823,42 @@ export function registerSheetsAndAppsTests(quench) {
           input.dispatchEvent(new Event("change", { bubbles: true }));
           await saved;
         };
+
+        // #195: each step moves Status by exactly 0.1 below zero, and the sheet shows what is stored
+        // game-rules/45_status.md, p.95
+        it(
+          "should step Status by 0.1 across zero and show the value it stores",
+          clean(async () => {
+            await pc.update({ "system.status": { rank: -1, points: 0 } });
+            const sheet = pc.sheet;
+            await sheet.render({ force: true });
+            try {
+              const button = () =>
+                sheet.element.querySelector(
+                  "[data-action='adjust-rank-points'][data-key='status']"
+                );
+              const shown = () => button().querySelector("span:last-child").textContent.trim();
+              const step = delta =>
+                PcAdjustmentHandler.updateRankPoints(
+                  { actor: pc },
+                  { shiftKey: true },
+                  button(),
+                  delta
+                );
+              assert.equal(shown(), "-1.0");
+              await step(0.1);
+              assert.deepEqual(pc._source.system.status, { rank: 0, points: -9 });
+              assert.isTrue(await waitFor(() => shown() === "-0.9"), "up by 0.1");
+              await step(-0.1);
+              await step(-0.1);
+              assert.deepEqual(pc._source.system.status, { rank: -1, points: -1 });
+              assert.isTrue(await waitFor(() => shown() === "-1.1"), "down by 0.1");
+            } finally {
+              await sheet.close({ animate: false });
+              await pc.update({ "system.status": { rank: 1, points: 0 } });
+            }
+          })
+        );
 
         // #192: the Damage column shows the derived damage, Strength included, and sorts by it
         it(

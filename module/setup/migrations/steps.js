@@ -8,6 +8,7 @@ import { migrateStoredSystem } from "./schema/persist.js";
 import { migrateLegacyNpcWounds } from "./actors/npc-wounds.js";
 import { migrateNpcInitiative } from "./actors/npc-initiative.js";
 import { migrateNpcWoundCount } from "./actors/npc-wound-count.js";
+import { migrateRankPoints } from "./actors/rank-points.js";
 import { migrateEffectFreeTraitBase } from "./actors/xp-free-trait-base.js";
 import { migrateStatusEffectRules } from "./actors/status-effect-rules.js";
 import { migrateBowToWeapon } from "./items/bow-to-weapon.js";
@@ -70,5 +71,6 @@ export const ACTOR_STEPS = Object.freeze([
   { schema: 1, migrate: migrateEffectFreeTraitBase },
   { schema: 1, migrate: migrateActorIcon },
   { schema: 2, migrate: migrateNpcWoundCount },
+  { schema: 3, migrate: migrateRankPoints },
   { schema: 3, migrate: migrateStoredSystem }
 ]);
