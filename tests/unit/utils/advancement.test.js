@@ -304,6 +304,22 @@ describe("toRankPoints", () => {
 });
 
 describe("applyRankPointsDelta", () => {
+  // #195: Status goes below zero; each step moves the value by exactly the step, and rank + points / 10 is the value
+  // game-rules/45_status.md, p.95
+  describe("Below zero", () => {
+    const status = { minRank: -10, maxRank: 10 };
+    it.each([
+      [{ rank: -1, points: 0 }, 0.1, { rank: 0, points: -9, value: -0.9 }],
+      [{ rank: 0, points: 0 }, -0.1, { rank: 0, points: -1, value: -0.1 }],
+      [{ rank: -1, points: 0 }, -0.1, { rank: -1, points: -1, value: -1.1 }],
+      [{ rank: -4, points: 0 }, 0.1, { rank: -3, points: -9, value: -3.9 }],
+      [{ rank: 0, points: -1 }, 0.1, { rank: 0, points: 0, value: 0 }],
+      [{ rank: -9, points: -9 }, -0.5, { rank: -10, points: 0, value: -10 }]
+    ])("should move %o by %d to %o", (from, step, to) => {
+      expect(applyRankPointsDelta(from, step, status)).toEqual(to);
+    });
+  });
+
   describe("Positive deltas", () => {
     it("should add 1.0 to rank 2, 0 points", () => {
       const current = { rank: 2, points: 0 };
