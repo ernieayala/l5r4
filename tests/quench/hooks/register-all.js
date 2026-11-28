@@ -107,14 +107,18 @@ export function registerHookWiringTests(quench) {
           assertWiredInOrder("createActiveEffect", [onCreateActiveEffectFullDefense]);
         });
 
-        it("should redraw the effect panel on control, effect, actor, and combat changes", () => {
+        // #200: an item's effects come and go with it, and the panel follows the assigned character
+        it("should redraw the effect panel on control, effect, item, actor, combat, and user changes", () => {
           for (const hook of [
             "controlToken",
             "createActiveEffect",
             "updateActiveEffect",
             "deleteActiveEffect",
+            "createItem",
+            "deleteItem",
             "updateActor",
-            "updateCombat"
+            "updateCombat",
+            "updateUser"
           ]) {
             assertWiredInOrder(hook, [EffectPanelApplication.renderIfOpen]);
           }

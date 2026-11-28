@@ -38,7 +38,11 @@ export function getEffectEnd({ value, units, remaining, label, expiry }) {
   if (Number.isFinite(value)) {
     const count = Math.max(0, remaining ?? value);
     if (units === "rounds" || units === "turns") {
-      return { key: `l5r4.apps.effectPanel.${units}`, data: { count } };
+      // With no started combat core leaves what is left infinite [src: client/documents/active-effect.mjs:427-430]:
+      // the effect has not begun to count down, so its whole length shows (#200)
+      return Number.isFinite(count)
+        ? { key: `l5r4.apps.effectPanel.${units}`, data: { count } }
+        : { key: `l5r4.apps.effectPanel.${units}Unstarted`, data: { count: value } };
     }
     return { key: "l5r4.apps.effectPanel.time", data: { time: label ?? String(count) } };
   }

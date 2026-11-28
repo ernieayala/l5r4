@@ -368,9 +368,11 @@
         "openSource": "Open its source",
         "remove": "Remove this effect",
         "rounds": "Rounds left: {count}",
+        "roundsUnstarted": "Rounds: {count}, counted once combat starts",
         "time": "Time left: {time}",
         "title": "Effects",
         "turns": "Turns left: {count}",
+        "turnsUnstarted": "Turns: {count}, counted once combat starts",
         "until": "Until {event}",
         "uses": "Uses left: {left} of {max}"
       },
