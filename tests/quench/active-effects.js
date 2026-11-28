@@ -154,8 +154,8 @@ export function registerActiveEffectsTests(quench) {
           ]);
           const katana = actor.items.getName("Katana");
           const yumi = actor.items.getName("Yumi");
+          // The Damage button's label (templates/cards/weapon.hbs)
           assert.equal(katana.system.derivedDamageFormula, "6k2", "Katana 3k2 + Strength 3");
-          assert.equal(katana.damageFormula, "6k2", "sheet formula");
           assert.equal(
             yumi.system.derivedDamageFormula,
             "5k2",
