@@ -663,14 +663,17 @@ export function registerRollPipelineTests(quench) {
               ringKey: "air",
               askForOptions: true
             });
-            const { app, form, ok } = await opened;
+            const ringDialog = await opened;
             assert.equal(
               getCastingSchoolRank(actor),
               1,
               "a Deficiency takes this School Rank to 0"
             );
+            // Ticking the cast redraws the dialog as a Spell Casting Roll (#194)
+            const redrawn = nextDialog();
+            setBox(ringDialog.form, "spellCasting", true);
+            const { app, form, ok } = await redrawn;
             const warning = form.querySelector("[data-casting-blocked]");
-            setBox(form, "spellCasting", true);
             setBox(form, "deficiency", true);
             assert.isFalse(warning.hidden, "the reason shows while the cast cannot be made");
             assert.isTrue(ok.disabled, "Roll waits");
@@ -685,6 +688,49 @@ export function registerRollPipelineTests(quench) {
             ok.click();
             const message = keep(await roll);
             assert.equal(poolOf(message), `${3 + rank}k3`, "cast with the School Rank");
+          })
+        );
+
+        // #194, Ernie's ruling: a Ring Roll cast is a Spell Casting Roll, its dialog redrawn with what was entered
+        // game-rules/66_magic_and_spell_casting.md, p.163-164
+        it(
+          "should redraw a Ring Roll cast as a Spell Casting Roll, its spell rules offered, its entries kept",
+          clean(async () => {
+            const { actor } = await swordsman();
+            const rank = actor.system.insight.rank;
+            await actor.createEmbeddedDocuments("Item", [
+              {
+                name: "Quench spellcraft",
+                type: "advantage",
+                system: { rules: [{ key: "RollModifier", selector: "spell", roll: 1 }] }
+              }
+            ]);
+            const opened = nextDialog();
+            const roll = rollRing({
+              actor,
+              ringName: "Air",
+              ringRank: 3,
+              ringKey: "air",
+              askForOptions: true
+            });
+            const ringDialog = await opened;
+            const labelsOf = app =>
+              [...app.element.querySelectorAll("[data-modifier-label]")].map(e =>
+                e.textContent.trim()
+              );
+            assert.notInclude(labelsOf(ringDialog.app), "Quench spellcraft", "a Ring Roll");
+            ringDialog.form.elements.tn.value = "25";
+            const redrawn = nextDialog();
+            setBox(ringDialog.form, "spellCasting", true);
+            const { app, form, ok } = await redrawn;
+            assert.isFalse(ringDialog.app.rendered, "the Ring Roll's dialog closed");
+            assert.include(labelsOf(app), "Quench spellcraft", "the spell rule is offered");
+            assert.equal(form.elements.tn.value, "25", "the TN typed stays");
+            assert.isTrue(form.elements.spellCasting.checked);
+            ok.click();
+            const message = keep(await roll);
+            assert.equal(poolOf(message), `${3 + rank + 1}k3`, "Ring, School Rank, and the rule");
+            assert.equal(message.system.tn.base, 25);
           })
         );
 
