@@ -5,7 +5,9 @@
  * values are written onto the prepared items as display strings ("7k4") and recomputed on every preparation.
  */
 
+import { SYS_ID } from "../../../config/constants.js";
 import { toInt } from "../../../utils/type-coercion.js";
+import { formatPool } from "../../../utils/check.js";
 import { logError } from "../../../utils/error-logging.js";
 import { T } from "../../../utils/localization.js";
 import {
@@ -81,7 +83,11 @@ function prepareSkillFormula(actor, skill) {
   const rank = toInt(skill.system?.rank);
 
   // Skill and Trait bonuses from Active Effects and rules, as the roll pipeline starts from
-  const { roll: rollBonus, keep: keepBonus } = getFormulaBonus(actor, {
+  const {
+    roll: rollBonus,
+    keep: keepBonus,
+    total: totalBonus
+  } = getFormulaBonus(actor, {
     skill: String(skill.name).toLowerCase(),
     trait: traitKey
   });
@@ -89,7 +95,11 @@ function prepareSkillFormula(actor, skill) {
   // Calculate final roll/keep values (minimum 0)
   skill.system.roll = Math.max(0, traitEff + rank + rollBonus);
   skill.system.keep = Math.max(0, traitEff + keepBonus);
-  skill.system.rollFormula = `${skill.system.roll}k${skill.system.keep}`;
+  skill.system.rollFormula = formatLabel({
+    roll: skill.system.roll,
+    keep: skill.system.keep,
+    bonus: totalBonus
+  });
 }
 
 /**
@@ -125,7 +135,10 @@ function prepareSpellFormula(actor, spell) {
   const schoolRank = getCastingSchoolRank(actor) + getAffinityDeficiencyModifier(actor, ringKey);
   spell.system.castRoll = Math.max(0, ring + schoolRank);
   spell.system.castKeep = Math.max(0, ring);
-  spell.system.castFormula = `${spell.system.castRoll}k${spell.system.castKeep}`;
+  spell.system.castFormula = formatLabel({
+    roll: spell.system.castRoll,
+    keep: spell.system.castKeep
+  });
 }
 
 /**
@@ -145,13 +158,27 @@ function prepareWeaponFormula(actor, weapon) {
   });
   weapon.attackRoll = weaponSkill.rollBonus + attack.roll;
   weapon.attackKeep = weaponSkill.keepBonus + attack.keep;
-  weapon.attackFormula = `${weapon.attackRoll}k${weapon.attackKeep}`;
+  weapon.attackFormula = formatLabel({
+    roll: weapon.attackRoll,
+    keep: weapon.attackKeep,
+    bonus: weaponSkill.totalBonus + attack.total
+  });
 
   // Recompute damage now that the owner's Active Effects apply: item preparation ran before them (issue #29)
   prepareWeaponDamage(weapon);
+  weapon.system.derivedDamageFormula = formatLabel({
+    roll: weapon.system.derivedDamageRoll,
+    keep: weapon.system.derivedDamageKeep
+  });
+}
 
-  // Get damage values (prefer derived values if available)
-  const damageRoll = toInt(weapon.system?.derivedDamageRoll ?? weapon.system?.damageRoll) || 0;
-  const damageKeep = toInt(weapon.system?.derivedDamageKeep ?? weapon.system?.damageKeep) || 0;
-  weapon.damageFormula = `${damageRoll}k${damageKeep}`;
+/**
+ * A pool's label on the sheet, the pool its roll rolls: the Ten Dice Rule applied, with the world's Little Truths
+ * exception when it is on (#192).
+ * game-rules/26_special_dice_rules.md, p.77
+ * @param {{roll: number, keep: number, bonus?: number}} pool
+ * @returns {string}
+ */
+function formatLabel(pool) {
+  return formatPool(pool, { littleTruths: game.settings.get(SYS_ID, "LtException") });
 }

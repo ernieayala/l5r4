@@ -18,7 +18,7 @@ import {
 } from "../../module/setup/migrations/items/skill-attack-rules.js";
 import { getTokenDeltaDocuments } from "../../module/setup/migrations/actors/unlinked-tokens.js";
 import { createTestNPC, createTestPC } from "../fixtures/actor-fixtures.js";
-import { createArmorData, createSkillData } from "../fixtures/item-fixtures.js";
+import { createArmorData, createSkillData, createWeaponData } from "../fixtures/item-fixtures.js";
 import {
   changeThroughSheet,
   cleanTest,
@@ -649,7 +649,34 @@ export function registerRulesTests(quench) {
               keep: 1,
               total: 3
             });
-            assert.equal(skill.system.rollFormula, `${agi + 2 + 1}k${agi + 1}`);
+            // The flat bonus the roll adds shows too (#192)
+            assert.equal(skill.system.rollFormula, `${agi + 2 + 1}k${agi + 1}+3`);
+          })
+        );
+
+        // #192: a label shows the pool its roll rolls, under the Ten Dice Rule
+        // game-rules/26_special_dice_rules.md, p.77
+        it(
+          "should label a Skill and an unskilled weapon with the pool their rolls roll",
+          clean(async () => {
+            const actor = track(
+              await createTestPC({ name: "Rule engine: labels", system: { traits: { agi: 5 } } })
+            );
+            const [skill, bo] = await actor.createEmbeddedDocuments("Item", [
+              createSkillData("Kenjutsu", 7, "agi"),
+              createWeaponData("Quench Bo", 2, 2, {
+                system: { associatedSkill: "Bojutsu", fallbackTrait: "agi" }
+              })
+            ]);
+            assert.equal(skill.system.rollFormula, "10k6", "Agility 5, Kenjutsu 7: 12k5");
+            await actor.createEmbeddedDocuments("Item", [
+              {
+                name: "Quench agile",
+                type: "advantage",
+                system: { rules: [{ key: "RollModifier", selector: "trait:agi", roll: 1 }] }
+              }
+            ]);
+            assert.equal(bo.attackFormula, "6k5", "no Bojutsu: Agility 5 and its +1k0");
           })
         );
 

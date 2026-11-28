@@ -7,7 +7,7 @@
  */
 
 import { VOID_INITIATIVE_BONUS } from "../config/game-mechanics.js";
-import { buildPool, getPoolFormula } from "./check.js";
+import { buildPool, formatPool, getPoolFormula } from "./check.js";
 
 /**
  * The Initiative pool before the Ten Dice Rule: Insight Rank 2 and Reflexes 3 give `{ roll: 5, keep: 3 }`.
@@ -57,7 +57,5 @@ export function formatInitiativePool(
   { littleTruths = false } = {}
 ) {
   const bonus = totalMod + (useVoid ? VOID_INITIATIVE_BONUS : 0);
-  const pool = buildPool({ roll, keep, bonus, littleTruths });
-  const flat = pool.bonus > 0 ? `+${pool.bonus}` : pool.bonus < 0 ? String(pool.bonus) : "";
-  return `${pool.roll}k${pool.keep}${flat}`;
+  return formatPool({ roll, keep, bonus }, { littleTruths });
 }

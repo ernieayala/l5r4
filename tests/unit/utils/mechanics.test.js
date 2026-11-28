@@ -455,6 +455,20 @@ describe("getWeaponSkillTrait", () => {
       expect(result.description).toContain("[Unskilled]");
     });
 
+    // #192: the roll adds the Trait's bonuses whether or not the Skill is owned
+    it("should add the Trait's bonuses when the owner lacks the weapon's Skill", () => {
+      const actor = {
+        system: {
+          traits: { agi: 5 },
+          bonuses: { trait: { agi: { roll: 1, keep: 0, total: 2 } } }
+        },
+        items: { find: vi.fn(() => undefined) }
+      };
+      const weapon = { system: { associatedSkill: "Bojutsu", fallbackTrait: "agi" } };
+      const result = getWeaponSkillTrait(prepared(actor), weapon);
+      expect(result).toMatchObject({ rollBonus: 6, keepBonus: 5, totalBonus: 2 });
+    });
+
     it("should default to agi if no fallback specified", () => {
       const actor = {
         system: {

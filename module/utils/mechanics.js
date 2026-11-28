@@ -147,8 +147,9 @@ export function getRollParams(el, actor) {
  * Kenjutsu it rolls and keeps 3, described "AGI (3) [Unskilled]".
  * @param {object} actor - Foundry actor document
  * @param {object} weapon - Weapon item document
- * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, description: string}}
- *   The Skill rank (0 if unskilled), the Trait value, the dice to roll and keep, and a description
+ * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, totalBonus: number,
+ *   description: string}} The Skill rank (0 if unskilled), the Trait value, the dice to roll and keep, the flat bonus,
+ *   and a description
  */
 export function getWeaponSkillTrait(actor, weapon) {
   if (!weapon || !actor) {
@@ -157,6 +158,7 @@ export function getWeaponSkillTrait(actor, weapon) {
       traitValue: 0,
       rollBonus: 0,
       keepBonus: 0,
+      totalBonus: 0,
       description: "No weapon/actor"
     };
   }
@@ -170,16 +172,7 @@ export function getWeaponSkillTrait(actor, weapon) {
     return getWeaponSkillPool(actor, { skill, fallbackTrait });
   }
 
-  // No skill found - use fallback trait (unskilled)
-  const traitValue = getEffectiveTrait(actor, fallbackTrait);
-
-  return {
-    skillRank: 0,
-    traitValue,
-    rollBonus: traitValue,
-    keepBonus: traitValue,
-    description: `${fallbackTrait.toUpperCase()} (${traitValue}) [Unskilled]`
-  };
+  return getUnskilledWeaponPool(actor, { associatedSkill, fallbackTrait });
 }
 
 /**
@@ -225,6 +218,33 @@ function isSameSkillName(a, b) {
 }
 
 /**
+ * A weapon attack's pool when the owner has no Skill of the weapon's: the fallback Trait rolled and kept, with the
+ * Skill and Trait bonuses the roll adds, as for a Skill at rank 0 (#192).
+ * game-rules/30_skill_rolls_expanded.md, p.80
+ * @param {object} actor - Foundry actor document
+ * @param {object} weaponSkill
+ * @param {string} weaponSkill.associatedSkill - The weapon's Skill name
+ * @param {string} weaponSkill.fallbackTrait - The weapon's Trait
+ * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, totalBonus: number,
+ *   description: string}}
+ */
+function getUnskilledWeaponPool(actor, { associatedSkill, fallbackTrait }) {
+  const traitValue = getEffectiveTrait(actor, fallbackTrait);
+  const bonus = getFormulaBonus(actor, {
+    skill: associatedSkill.toLowerCase(),
+    trait: fallbackTrait
+  });
+  return {
+    skillRank: 0,
+    traitValue,
+    rollBonus: traitValue + bonus.roll,
+    keepBonus: traitValue + bonus.keep,
+    totalBonus: bonus.total,
+    description: `${fallbackTrait.toUpperCase()} (${traitValue}) [Unskilled]`
+  };
+}
+
+/**
  * A weapon attack's pool from an owned Skill: rank + Trait, keep Trait, with the Skill and Trait bonuses the roll
  * pipeline starts from, so the shown formula matches the roll. Rank 0 counts as unskilled: roll and keep both the
  * Trait.
@@ -232,7 +252,8 @@ function isSameSkillName(a, b) {
  * @param {object} weaponSkill
  * @param {object} weaponSkill.skill - The Skill item
  * @param {string} weaponSkill.fallbackTrait - The weapon's Trait, for a Skill with none
- * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, description: string}}
+ * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, totalBonus: number,
+ *   description: string}}
  */
 function getWeaponSkillPool(actor, { skill, fallbackTrait }) {
   const skillRank = toInt(skill.system?.rank ?? 0);
@@ -251,6 +272,7 @@ function getWeaponSkillPool(actor, { skill, fallbackTrait }) {
       traitValue,
       rollBonus: traitValue + skillBonusRoll,
       keepBonus: traitValue + skillBonusKeep,
+      totalBonus: bonus.total,
       description: `${skillName} (${skillRank}) + ${skillTrait.toUpperCase()} (${traitValue}) [Unskilled]`
     };
   }
@@ -261,6 +283,7 @@ function getWeaponSkillPool(actor, { skill, fallbackTrait }) {
     traitValue,
     rollBonus: skillRank + traitValue + skillBonusRoll,
     keepBonus: traitValue + skillBonusKeep,
+    totalBonus: bonus.total,
     description: `${skillName} (${skillRank}) + ${skillTrait.toUpperCase()} (${traitValue})`
   };
 }
