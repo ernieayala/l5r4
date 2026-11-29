@@ -7,7 +7,6 @@
  * game-rules/29_types_of_rolls.md, p.80
  */
 
-import { SYS_ID } from "../../../config/constants.js";
 import { CHAT_TEMPLATES } from "../../../config/templates.js";
 import { F, T } from "../../../utils/localization.js";
 import { toInt } from "../../../utils/type-coercion.js";
@@ -29,7 +28,7 @@ import { hasHonorRollLeft, rollHonor } from "./honor-roll.js";
 export async function rollDamageFromMessage(message, options = {}) {
   const damage = await rollDamageFromAttack(message, options);
   if (damage) {
-    await updateCheckCardUse(message, { damage: damage.id });
+    await updateCheckCardUse(message, () => ({ damage: damage.id }));
   }
   return damage;
 }
@@ -130,7 +129,6 @@ export async function postContestedRoll(message, opponent) {
 export async function applyConditionFromMessage(message, index) {
   const entry = message.system.conditions[index];
   const target = message.system.target.uuid ? await fromUuid(message.system.target.uuid) : null;
-  const applied = message.getFlag(SYS_ID, "used")?.conditions ?? [];
   if (!entry || !target || message.system.outcome.success !== true) {
     return;
   }
@@ -142,9 +140,9 @@ export async function applyConditionFromMessage(message, index) {
     // The roll the GM's client checks before it puts the condition on a target the user does not own (#162)
     proof: { kind: "roll", messageId: message.id, index }
   });
-  if (!applied.includes(index)) {
-    await updateCheckCardUse(message, { conditions: [...applied, index] });
-  }
+  await updateCheckCardUse(message, ({ conditions = [] }) => ({
+    conditions: conditions.includes(index) ? conditions : [...conditions, index]
+  }));
 }
 
 /**

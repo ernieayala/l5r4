@@ -28,7 +28,7 @@ import { askGmFor } from "../gm-allow.js";
 import { registerGmQuery, requestGmQuery } from "../gm-client.js";
 import { warnVoidLimit } from "../effects/uses.js";
 import { spendQueuedVoidPoints } from "../dice/resources/void-points.js";
-import { queueActorWrite } from "../write-queue.js";
+import { queueActorWrite, queueWrite } from "../write-queue.js";
 
 /** Name of the GM query that carries a player's damage action. */
 const DAMAGE_QUERY = `${SYS_ID}.damage`;
@@ -183,11 +183,11 @@ async function updateDamageCardUse(card, actor, result) {
   if (!damage) {
     return;
   }
-  const others = (damage.getFlag(SYS_ID, "used")?.applied ?? []).filter(
-    a => a.resultId !== card.id
-  );
   const line = { uuid: actor.uuid, name: actor.name, wounds: result.taken, resultId: card.id };
-  await updateCheckCardUse(damage, { applied: result.undone ? others : [...others, line] });
+  await updateCheckCardUse(damage, ({ applied = [] }) => {
+    const others = applied.filter(a => a.resultId !== card.id);
+    return { applied: result.undone ? others : [...others, line] };
+  });
 }
 
 /**
@@ -406,10 +406,18 @@ async function applyRequestedDamage(message, actorUuid, user) {
   ) {
     throw new Error("l5r4.ui.requests.notDamageRoll");
   }
-  if (!user.isGM) {
-    await validatePlayerDamage(message, actor, user);
+  const apply = () => queueActorWrite(actor, () => applyToActor(message, actor));
+  if (user.isGM) {
+    await apply();
+    return;
   }
-  await queueActorWrite(actor, () => applyToActor(message, actor));
+  // A player's check and write run as one, after any earlier request of this damage on this actor, so a second click
+  // finds the first's result and is the GM's call (#228). The check can wait on the GM, so it stays out of the actor's
+  // queue, which other writes to the actor share.
+  await queueWrite(`damage:${message.id}:${actor.uuid}`, async () => {
+    await validatePlayerDamage(message, actor, user);
+    await apply();
+  });
 }
 
 /**

@@ -3,8 +3,8 @@
  * @description One-at-a-time queues on this client: an operation runs once every earlier one on the same key has
  * finished, so each reads the documents fresh. The answering GM client runs every write to one actor through
  * queueActorWrite, so two requests for the same actor never read the same stored value and overwrite each other
- * (#170); a flow card's steps queue on the card the same way (#164), and a caster's spell slot spends on the caster's
- * client.
+ * (#170); a flow card's steps queue on the card the same way (#164), as do a check card's use (#228) and a player's
+ * check-then-apply of one damage roll to one actor, and a caster's spell slot spends on the caster's client.
  */
 
 /**

@@ -11,6 +11,7 @@ import { SYS_ID } from "../../../config/constants.js";
 import { CHAT_TEMPLATES } from "../../../config/templates.js";
 import { F, T } from "../../../utils/localization.js";
 import { toInt } from "../../../utils/type-coercion.js";
+import { queueWrite } from "../../write-queue.js";
 
 /**
  * Roll kinds the Honor Roll can re-roll: Skill, Trait, Ring, and Spell Casting rolls.
@@ -90,23 +91,28 @@ export async function renderCheckCard(system, roll, { actorId = "", used = {} } 
 }
 
 /**
- * Record what a check card's button started and render the card again to show it, in one update. Only the card's
- * author or a GM may change a message; a click by anyone else changes the game but leaves the card as it was.
+ * Record what a check card's button started and render the card again to show it, in one update. Updates to one card
+ * run one at a time, each reading the card's use as the one before left it, so two results posted together never drop
+ * each other's line (#228). Only the card's author or a GM may change a message; a click by anyone else changes the
+ * game but leaves the card as it was.
  * @param {ChatMessage} message - A `roll` message
- * @param {CardUse} change - What to add to the card's use
+ * @param {function(CardUse): CardUse} getChange - What to add to the card's use, given its use so far
  * @returns {Promise<void>}
  */
-export async function updateCheckCardUse(message, change) {
+export function updateCheckCardUse(message, getChange) {
   if (!message.canUserModify(game.user, "update")) {
-    return;
+    return Promise.resolve();
   }
-  const used = { ...(message.getFlag(SYS_ID, "used") ?? {}), ...change };
-  const actorId = fromUuidSync(message.system.actorUuid)?.id ?? "";
-  const content = await renderCheckCard(message.system.toObject(), message.rolls[0], {
-    actorId,
-    used
+  return queueWrite(`card:${message.uuid}`, async () => {
+    const before = message.getFlag(SYS_ID, "used") ?? {};
+    const used = { ...before, ...getChange(before) };
+    const actorId = fromUuidSync(message.system.actorUuid)?.id ?? "";
+    const content = await renderCheckCard(message.system.toObject(), message.rolls[0], {
+      actorId,
+      used
+    });
+    await message.update({ content, [`flags.${SYS_ID}.used`]: used });
   });
-  await message.update({ content, [`flags.${SYS_ID}.used`]: used });
 }
 
 /**

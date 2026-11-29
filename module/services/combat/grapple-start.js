@@ -75,7 +75,7 @@ async function applyGrappleStart({ messageId }, user) {
     }
   }
   const card = await startFlow("grapple", buildGrappleState(attack, attacker, target), attacker);
-  await updateCheckCardUse(attack, { grapple: card.id });
+  await updateCheckCardUse(attack, () => ({ grapple: card.id }));
   return card.id;
 }
 

@@ -309,6 +309,55 @@ export function registerRequestsTests(quench) {
           })
         );
 
+        // #228: the second click's check sees the first's result, so the same damage never lands twice unasked
+        it(
+          "should apply a player's double click once and ask the GM about the second",
+          clean(async () => {
+            const target = track(await createTestNPC({ name: "Requests: double click" }));
+            const damage = await playersDamage(target);
+            const request = { action: "apply", messageId: damage.id, actorUuid: target.uuid };
+            let refusals;
+            const { asked } = await withGmAnswer(false, async () => {
+              refusals = await Promise.all([
+                refusalOf(askDamage(request)),
+                refusalOf(askDamage(request))
+              ]);
+            });
+            assert.deepEqual(refusals, [null, "l5r4.ui.requests.declined"]);
+            assert.lengthOf(asked, 1, "the GM is asked about the second");
+            assert.equal(target._source.system.suffered, 18, "once, not twice");
+            resultOf(damage);
+          })
+        );
+
+        // #228: each result updates the damage roll's "applied to" list in turn, reading it as the last left it
+        it(
+          "should list both actors one damage roll hits together",
+          clean(async () => {
+            const first = track(await createTestNPC({ name: "Requests: first struck" }));
+            const second = track(await createTestNPC({ name: "Requests: second struck" }));
+            const damage = await playersDamage(first);
+            await Promise.all(
+              [first, second].map(actor =>
+                CONFIG.queries[`${SYS_ID}.damage`](
+                  { action: "apply", messageId: damage.id, actorUuid: actor.uuid },
+                  { user: game.user }
+                )
+              )
+            );
+            const applied = damage.getFlag(SYS_ID, "used")?.applied ?? [];
+            assert.sameMembers(
+              applied.map(line => line.uuid),
+              [first.uuid, second.uuid]
+            );
+            for (const card of game.messages.contents.filter(
+              m => m.getFlag(SYS_ID, "damageResult")?.damageMessageId === damage.id
+            )) {
+              track(card);
+            }
+          })
+        );
+
         it(
           "should undo one hit while another lands, keeping the other",
           clean(async () => {
