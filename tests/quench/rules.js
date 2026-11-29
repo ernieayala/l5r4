@@ -694,12 +694,15 @@ export function registerRulesTests(quench) {
             const actor = track(
               await createTestPC({ name: "Rule engine: labels", system: { traits: { agi: 5 } } })
             );
-            const [skill, bo] = await actor.createEmbeddedDocuments("Item", [
+            // Found by type: the server can return the created items in another order
+            const created = await actor.createEmbeddedDocuments("Item", [
               createSkillData("Kenjutsu", 7, "agi"),
               createWeaponData("Quench Bo", 2, 2, {
                 system: { associatedSkill: "Bojutsu", fallbackTrait: "agi" }
               })
             ]);
+            const skill = created.find(item => item.type === "skill");
+            const bo = created.find(item => item.type === "weapon");
             assert.equal(skill.system.rollFormula, "10k6", "Agility 5, Kenjutsu 7: 12k5");
             await actor.createEmbeddedDocuments("Item", [
               {

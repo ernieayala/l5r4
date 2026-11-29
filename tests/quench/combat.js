@@ -1273,7 +1273,8 @@ export function registerCombatTests(quench) {
             assert.isTrue(await waitFor(() => target.statuses.has("prone")));
             assert.isTrue(await waitFor(() => !actor.statuses.has("grappled")));
             assert.isFalse(target.statuses.has("grappled"));
-            assert.isTrue(card.getFlag(SYS_ID, "flow").state.over);
+            // The card is written after the statuses change (module/services/combat/grapple.js)
+            assert.isTrue(await waitFor(() => card.getFlag(SYS_ID, "flow").state.over));
           })
         );
 
