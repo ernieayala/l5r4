@@ -229,7 +229,11 @@ export function registerMigrationEdgeCaseTests(quench) {
         it("should record the schema its data had, and convert it on the GM's client", async () => {
           const old = track(await Item.implementation.create(oldLuckyCharm("Imported charm")));
           assert.isTrue(await waitFor(() => isLuckyCharmMigrated(old)), "converted");
-          assert.equal(old.getFlag(SYS_ID, MIGRATION_FLAG), MIGRATION_SCHEMA);
+          // The schema is recorded once every step has run, after the rules convert
+          assert.isTrue(
+            await waitFor(() => old.getFlag(SYS_ID, MIGRATION_FLAG) === MIGRATION_SCHEMA),
+            `schema ${old.getFlag(SYS_ID, MIGRATION_FLAG)}, not ${MIGRATION_SCHEMA}`
+          );
 
           const fresh = track(
             await Item.implementation.create({

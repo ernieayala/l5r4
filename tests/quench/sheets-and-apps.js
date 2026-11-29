@@ -219,9 +219,11 @@ export function registerSheetsAndAppsTests(quench) {
               created.push(item);
               const sheet = item.sheet;
               await sheet.render({ force: true });
+              // A legacy bow is created as a weapon with isBow (#202), so its sheet is a weapon's
+              assert.equal(item.type, type === "bow" ? "weapon" : type);
               assertTitle(sheet, "l5r4.ui.sheets.itemTitle", {
                 item: `Sheets ${type}`,
-                type: game.i18n.localize(`TYPES.Item.${type}`)
+                type: game.i18n.localize(`TYPES.Item.${item.type}`)
               });
               await changeThroughSheet(sheet, 'input[name="name"]', `Renamed ${type}`);
               assert.equal(item.name, `Renamed ${type}`);
