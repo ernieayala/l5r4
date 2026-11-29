@@ -413,7 +413,9 @@ export function registerPcSheetTests(quench) {
         });
 
         // #201, docs/design-system/patterns/sheets.md rule 6
-        it("should let a viewer who cannot edit expand a row and open an item, and refuse a roll", async () => {
+        it("should let a viewer who cannot edit expand a row and open an item, and refuse a roll", async function () {
+          // Two sheet renders, an item sheet, and a wait for a refused roll: past Mocha's 2 s default under load
+          this.timeout(10_000);
           const skill = actor.items.getName("Kenjutsu");
           await skill.update({ "system.description": "Quench description" });
           await sheet.close();
