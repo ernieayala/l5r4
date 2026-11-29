@@ -713,6 +713,7 @@
         "deficiency": "Deficiency",
         "deficiencyTag": "[Deficiency]",
         "duration": "Duration",
+        "keywordsPlaceholder": "for example: Defense, Thunder",
         "maho": "Maho",
         "memorized": "Memorized",
         "noSlot": "{name} has no {ring} or Void spell slot left to cast with (p.163).",

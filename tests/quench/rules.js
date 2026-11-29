@@ -1141,6 +1141,26 @@ export function registerRulesTests(quench) {
           assert.equal(getCheckContext(actor, { kind: "attack", weapon: bow }).freeRaises, 1);
         });
 
+        // #202, #229: a bow made now is created as the weapon the world migration makes of a stored one
+        it("should create a legacy bow as a weapon marked as a bow, alone, owned, or in a new actor", async () => {
+          const bowData = { name: "Rules: made bow", type: "bow", system: { str: 3 } };
+          const world = track(await Item.create(bowData));
+          const actor = track(await createTestPC({ name: "Rules: bowyer" }));
+          const [owned] = await actor.createEmbeddedDocuments("Item", [bowData]);
+          const carrier = track(
+            await Actor.create({ name: "Rules: bow carrier", type: "pc", items: [bowData] })
+          );
+          for (const [label, bow] of [
+            ["world", world],
+            ["owned", owned],
+            ["in a new actor", carrier.items.getName("Rules: made bow")]
+          ]) {
+            assert.equal(bow.type, "weapon", label);
+            assert.include(bow.system, { isBow: true, str: 3, damageKeep: 0 }, label);
+            assert.isNotEmpty(bow.system.derivedDamageFormula, `${label}: prepared as a weapon`);
+          }
+        });
+
         it("should price a kata by its own `self` Cost rule while it is not in use", async () => {
           const actor = track(await createTestPC({ name: "Rules: kata buyer" }));
           await actor.createEmbeddedDocuments("Item", [

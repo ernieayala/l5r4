@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SYS_ID } from "../../../module/config/constants.js";
-import { migrateLegacyCostSource } from "../../../module/utils/item-source.js";
+import { migrateLegacyCostSource, toBowWeaponSystem } from "../../../module/utils/item-source.js";
 
 // #182: 3.2.1 charged a kata's or kiho's typed cost; a kiho at 0 was a monk's free School kiho
 describe("migrateLegacyCostSource", () => {
@@ -37,5 +37,36 @@ describe("migrateLegacyCostSource", () => {
     const current = { type: "kiho", system: { schoolKiho: true }, flags: {} };
     migrateLegacyCostSource(current);
     expect(current).toEqual({ type: "kiho", system: { schoolKiho: true }, flags: {} });
+  });
+});
+
+// #202, #229: the world migration and item creation turn a bow into this weapon
+describe("toBowWeaponSystem", () => {
+  it("should mark the weapon a bow, keep no damage dice, and keep the bow's own fields", () => {
+    const system = {
+      str: 3,
+      range: 250,
+      arrow: "armor",
+      damageRoll: 2,
+      damageKeep: 2,
+      isBow: false
+    };
+    expect(toBowWeaponSystem(system)).toEqual({
+      str: 3,
+      range: 250,
+      arrow: "armor",
+      damageRoll: 2,
+      damageKeep: 0,
+      isBow: true,
+      explodesOn: 10,
+      associatedSkill: "",
+      fallbackTrait: "ref"
+    });
+    expect(system.isBow, "the bow's own data is left alone").toBe(false);
+  });
+
+  // The defaults the 3.2.1 bow template gave
+  it("should give an empty bow the old bow defaults", () => {
+    expect(toBowWeaponSystem({})).toMatchObject({ str: 1, range: 100, arrow: "willow" });
   });
 });

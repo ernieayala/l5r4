@@ -348,6 +348,26 @@ export function registerItemSheetTests(quench) {
 
           assert.exists(masteryInput, "Mastery input exists");
         });
+
+        // #202: the keywords the compendium browser filters on can be read and edited
+        it("should show and save the spell's keywords", async () => {
+          await item.update({ "system.keywords": "Defense" });
+          await sheet.render(true);
+          const input = sheet.element.querySelector('[name="system.keywords"]');
+          assert.exists(input, "a keywords field");
+          assert.equal(input.value, "Defense");
+          assert.equal(
+            input.placeholder,
+            game.i18n.localize("l5r4.magic.spells.keywordsPlaceholder")
+          );
+          input.value = "Defense, Ward";
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+          assert.isTrue(await waitFor(() => item.system.keywords === "Defense, Ward"), "saved");
+          assert.notExists(
+            sheet.element.querySelector('[name="system.price.koku"]'),
+            "a spell has no price"
+          );
+        });
       });
 
       describe("Item sheet general features", () => {
