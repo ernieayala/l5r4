@@ -435,14 +435,16 @@ export function watchConsole(levels) {
  * leaves a promise rejection or an error unhandled (an async click handler that throws reaches neither console
  * method). Info and warning notifications are the system telling the user why an action did nothing, so they are
  * not echoed to the console during the test; core echoes a notification only once it is displayed, which can be
- * after the test ends [src: client/applications/ui/notifications.mjs:278-281]. The body runs with Mocha's test
- * context, so it can call `this.timeout()`.
+ * after the test ends [src: client/applications/ui/notifications.mjs:278-281]. For the same reason the test starts
+ * with the notifications cleared: one an earlier test queued would otherwise be echoed during this one (#226). The
+ * body runs with Mocha's test context, so it can call `this.timeout()`.
  * @param {object} assert  Chai assert from the Quench context.
  * @returns {(body: () => Promise<void>) => () => Promise<void>}
  */
 export function cleanTest(assert) {
   return body =>
     async function () {
+      ui.notifications.clear();
       const watch = watchConsole(["error", "warn"]);
       const onRejection = event =>
         watch.messages.push(`unhandled rejection: ${event.reason?.stack ?? event.reason}`);
