@@ -105,6 +105,18 @@ describe("Pack sources", () => {
     }
   });
 
+  // roadmap/STAGE-15-COMPENDIUM-PACKS.md decision 11; the book prints "Wards" on the Earth spells (#202)
+  it("should spell the Ward keyword one way, so the keyword filter finds every Ward spell", () => {
+    const spells = sources.find(source => source.name === "spells");
+    const keywords = spells.entries.flatMap(entry =>
+      String(entry.system?.keywords ?? "")
+        .split(",")
+        .map(keyword => keyword.trim())
+    );
+    expect(keywords).toContain("Ward");
+    expect(keywords).not.toContain("Wards");
+  });
+
   it("should name only entries that exist when they reference one", () => {
     expect(referenceProblems(sources)).toEqual([]);
   });

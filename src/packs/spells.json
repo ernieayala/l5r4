@@ -807,7 +807,7 @@
       "system": {
         "ring": "earth",
         "mastery": 1,
-        "keywords": "Wards",
+        "keywords": "Ward",
         "range": "Touch",
         "aoe": "One target",
         "duration": "1 hour",
@@ -1045,7 +1045,7 @@
       "system": {
         "ring": "earth",
         "mastery": 3,
-        "keywords": "Wards",
+        "keywords": "Ward",
         "range": "500'",
         "aoe": "One target spirit creature",
         "duration": "30 days",
@@ -1079,7 +1079,7 @@
       "system": {
         "ring": "earth",
         "mastery": 3,
-        "keywords": "Defense, Wards",
+        "keywords": "Defense, Ward",
         "range": "Personal",
         "aoe": "10' radius from caster",
         "duration": "Concentration",
@@ -1198,7 +1198,7 @@
       "system": {
         "ring": "earth",
         "mastery": 4,
-        "keywords": "Wards",
+        "keywords": "Ward",
         "range": "Touch",
         "aoe": "Special",
         "duration": "Permanent",
@@ -1266,7 +1266,7 @@
       "system": {
         "ring": "earth",
         "mastery": 5,
-        "keywords": "Jade, Wards",
+        "keywords": "Jade, Ward",
         "range": "100'",
         "aoe": "One target Shadowlands creature",
         "duration": "12 hours",
@@ -1368,7 +1368,7 @@
       "system": {
         "ring": "earth",
         "mastery": 6,
-        "keywords": "Wards",
+        "keywords": "Ward",
         "range": "30'",
         "aoe": "One target creature",
         "duration": "Permanent",

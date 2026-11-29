@@ -1,7 +1,8 @@
 /**
  * @module utils/item-source
  * @description Migrations of a whole Item source, which L5R4Item.migrateData runs before the subtype's schema cleans
- * `system`: only the whole source holds both `system` and `flags`. Pure functions on plain objects.
+ * `system`: only the whole source holds both `system` and `flags`; and a legacy bow's system as a weapon's, which
+ * the world migration and item creation both write. Pure functions on plain objects.
  */
 
 import { SYS_ID } from "../config/constants.js";
@@ -25,4 +26,24 @@ export function migrateLegacyCostSource(source) {
   if (source.type === "kiho" && system.schoolKiho === undefined) {
     system.schoolKiho = cost === 0;
   }
+}
+
+/**
+ * A legacy `bow` item's system as a weapon's: marked `isBow`, `damageKeep` 0 (a bow's damage keeps no dice of its
+ * own), and the bow fields kept or given the 3.2.1 bow defaults (roadmap/STAGE-02-DATA-MODELS.md decision 5).
+ * @param {object} system - The bow's system data
+ * @returns {object} The weapon's system data, a new object
+ */
+export function toBowWeaponSystem(system) {
+  return {
+    ...system,
+    isBow: true,
+    damageKeep: 0,
+    str: system.str || 1,
+    range: system.range || 100,
+    arrow: system.arrow || "willow",
+    explodesOn: system.explodesOn || 10,
+    associatedSkill: system.associatedSkill || "",
+    fallbackTrait: system.fallbackTrait || "ref"
+  };
 }

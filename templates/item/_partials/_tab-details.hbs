@@ -2,15 +2,18 @@
   {{!-- Type-specific property fields --}}
   {{> (concat "systems/" SYS_ID "/templates/item/_type-details/" item.type ".hbs") }}
   
-  {{!-- Economics fields for physical items --}}
-  {{#if (or (or (eq item.type "weapon") (eq item.type "armor")) (eq item.type "commonItem"))}}
+  {{!-- Keywords for physical items and spells; the compendium browser filters on them --}}
+  {{#if (or (eq item.type "weapon") (eq item.type "armor") (eq item.type "commonItem") (eq item.type "spell"))}}
     <div class="form-group">
       <label>{{localize "l5r4.equipment.general.keywords"}}</label>
       <div class="form-fields">
-        <input name="system.keywords" type="text" value="{{system.keywords}}" placeholder="{{localize 'l5r4.equipment.general.keywordsPlaceholder'}}" />
+        <input name="system.keywords" type="text" value="{{system.keywords}}" placeholder="{{localize (ifThen (eq item.type "spell") "l5r4.magic.spells.keywordsPlaceholder" "l5r4.equipment.general.keywordsPlaceholder")}}" />
       </div>
     </div>
+  {{/if}}
 
+  {{!-- Economics fields for physical items --}}
+  {{#if (or (eq item.type "weapon") (eq item.type "armor") (eq item.type "commonItem"))}}
     <div class="form-group">
       <label>{{localize "l5r4.equipment.general.nemuranai"}}</label>
       <div class="form-fields">
