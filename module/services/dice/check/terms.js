@@ -14,7 +14,7 @@
  */
 
 import { toInt } from "../../../utils/type-coercion.js";
-import { buildPool, getMaxRaises, isForRange } from "../../../utils/check.js";
+import { getMaxRaises, isForRange } from "../../../utils/check.js";
 import { getRaiseAllocation, getManeuverCost } from "../../../utils/damage.js";
 import { canEmbraceTaint, getHighestRing, getLostBonus } from "../../../utils/taint.js";
 import { getTargets } from "../resources/target-resolver.js";
@@ -22,6 +22,7 @@ import { isVoidOverLimit } from "../../effects/uses.js";
 import { formatModifier, formatTnChanges } from "./card.js";
 import { getCheckContext } from "./collect.js";
 import { buildAppliedModifiers, buildCheckModifiers } from "./modifiers.js";
+import { buildCheckPool, formatCheckPool } from "./pool.js";
 
 /**
  * The check's terms before the roller chooses: its target, gathered modifiers, pool, Unskilled state, Void, Taint,
@@ -72,10 +73,9 @@ export function buildCheck(request) {
  */
 export function buildDialogContext(check) {
   const { request, actor, ctx, isDamage, unskilled, voidSkillAllowed, modifiers } = check;
-  const base = buildPool({ ...check.basePool, modifiers });
   const offered = getRaiseLimits(check, { unskilled: unskilled && !voidSkillAllowed });
   return {
-    pool: `${base.roll}k${base.keep}${base.bonus ? formatModifier({ total: base.bonus }) : ""}`,
+    pool: formatStartPool(check),
     modifiers: modifiers.map(m => ({ ...m, text: formatModifier(m) })),
     substitutes: ctx.substitutes.map(s => ({ ...s, text: `${s.replace} → ${s.with}` })),
     hasTn: !isDamage,
@@ -140,6 +140,21 @@ export function buildChosenTerms(check, choices) {
 }
 
 /**
+ * The pool the dialog's choices would roll, as its Pool line shows it: the chosen terms and what the request's
+ * `preview` adds for them (a cast's School Rank), with no side effect (#236).
+ * @param {object} check - From buildCheck
+ * @param {object} choices - The dialog's values as they stand
+ * @returns {string} "7k3", "10k10+4"
+ */
+export function formatChosenPool(check, choices) {
+  const chosen = buildChosenTerms(check, choices);
+  const previewed = check.request.preview?.(choices) ?? {};
+  return formatCheckPool(
+    buildCheckPool(check, { ...chosen, ...buildPreparedTerms(chosen, previewed) })
+  );
+}
+
+/**
  * The terms the caller's preparation adds: its modifiers, its Free Raises and those of them it spends on the TN, its
  * TN, and its label suffix. Free Raises from the roll's own preparation (maho blood) obey the same rule: none on an
  * Unskilled Roll.
@@ -199,6 +214,25 @@ function buildOfferedModifiers(check) {
   }
   const range = getCheckRange(check, {});
   return offered.filter(m => isForRange(m, range));
+}
+
+/**
+ * The pool the roll would roll with the dialog's defaults, for the Pool line before its first change: the modifiers
+ * for the roll's range, with the world's Ten Dice exception (#236). The dialog keeps it current (dialog.js).
+ * @param {object} check - From buildCheck
+ * @returns {string}
+ */
+function formatStartPool(check) {
+  const range = getCheckRange(check, {});
+  return formatCheckPool(
+    buildCheckPool(check, {
+      applied: check.modifiers.filter(m => isForRange(m, range)),
+      voidPoint: false,
+      rolledUnskilled: check.unskilled,
+      emphasis: null,
+      keepOverride: null
+    })
+  );
 }
 
 /**

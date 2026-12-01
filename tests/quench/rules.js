@@ -5,7 +5,7 @@ import { summaryOf } from "../../module/documents/summary.js";
 import { buildRuleView, parseRuleForm } from "../../module/documents/rule-fields.js";
 import { FamilyBonusService } from "../../module/services/family-bonus.js";
 import { getCheckContext } from "../../module/services/dice/check/collect.js";
-import { getFormulaBonus } from "../../module/utils/mechanics.js";
+import { getCheckBonus } from "../../module/utils/check-bonus.js";
 import { T } from "../../module/utils/localization.js";
 import { applyEffect } from "../../module/services/effects/apply.js";
 import { rollTrait } from "../../module/services/dice/rolls/trait-roll.js";
@@ -387,7 +387,7 @@ export function registerRulesTests(quench) {
             await actor.createEmbeddedDocuments("Item", [
               ruleItem([{ key: "RollModifier", selector: "trait:ref", roll: 1, keep: 1 }])
             ]);
-            assert.deepEqual(getFormulaBonus(actor, { trait: "ref" }), {
+            assert.deepEqual(getCheckBonus(actor, { kind: "trait", trait: "ref" }), {
               roll: 1,
               keep: 1,
               total: 0
@@ -645,13 +645,47 @@ export function registerRulesTests(quench) {
               })
             ]);
             const agi = actor.system._derived.traitsEff.agi;
-            assert.deepEqual(getFormulaBonus(actor, { skill: "kenjutsu" }), {
+            assert.deepEqual(getCheckBonus(actor, { kind: "skill", skill: "kenjutsu" }), {
               roll: 1,
               keep: 1,
               total: 3
             });
             // The flat bonus the roll adds shows too (#192)
             assert.equal(skill.system.rollFormula, `${agi + 2 + 1}k${agi + 1}+3`);
+          })
+        );
+
+        // #236: a Skill or spell button reads the rules its roll reads, Dazed's on every roll among them
+        it(
+          "should show a Dazed character's -3k0 on Skill and spell buttons",
+          clean(async () => {
+            const actor = track(
+              await createTestPC({
+                name: "Rule engine: dazed labels",
+                system: { traits: { agi: 4, int: 4 } }
+              })
+            );
+            const created = await actor.createEmbeddedDocuments("Item", [
+              createSkillData("Kenjutsu", 3, "agi"),
+              { name: "Quench Spark", type: "spell", system: { ring: "fire", mastery: 1 } }
+            ]);
+            const skillId = created.find(i => i.type === "skill").id;
+            const spellId = created.find(i => i.type === "spell").id;
+            const label = id => actor.items.get(id).system;
+            const agi = actor.system._derived.traitsEff.agi;
+            assert.equal(label(skillId).rollFormula, `${agi + 3}k${agi}`, "before");
+            const [, castRoll, castKeep] = label(spellId)
+              .castFormula.match(/^(\d+)k(\d+)$/)
+              .map(Number);
+            await actor.toggleStatusEffect("dazed", { active: true });
+            assert.equal(label(skillId).rollFormula, `${agi}k${agi}`, "the Skill button");
+            // A pool keeps no more dice than it rolls
+            // game-rules/26_special_dice_rules.md, p.77
+            assert.equal(
+              label(spellId).castFormula,
+              `${castRoll - 3}k${Math.min(castKeep, castRoll - 3)}`,
+              "the cast button"
+            );
           })
         );
 

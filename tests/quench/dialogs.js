@@ -88,6 +88,48 @@ export function registerDialogsTests(quench) {
           })
         );
 
+        // #236: the Pool line is the pool the roll would roll, for the attack's range and as choices change
+        it(
+          "should keep the Pool line the pool the dialog's choices would roll",
+          clean(async function () {
+            this.timeout(15_000);
+            const actor = await createTestPC({ name: "Quench dialog pool" });
+            actors.push(actor);
+            await actor.createEmbeddedDocuments("Item", [createSkillData("Kenjutsu", 3, "agi")]);
+            const [katana] = await actor.createEmbeddedDocuments("Item", [
+              createWeaponData("Quench Katana", 3, 2, { system: { associatedSkill: "Kenjutsu" } })
+            ]);
+            // Blinded: -1k1 on a melee attack, -3k3 on a ranged one
+            await actor.toggleStatusEffect("blinded", { active: true });
+            await actor.update({ "system.rings.void.value": 1 });
+            const agi = actor.system._derived.traitsEff.agi;
+            const lines = new Promise(resolve =>
+              Hooks.once("renderDialogV2", async app => {
+                const line = () => app.element.querySelector("[data-check-pool]").textContent;
+                const melee = line();
+                const voidBox = app.element.querySelector("[name='void']");
+                voidBox.checked = true;
+                voidBox.dispatchEvent(new Event("change", { bubbles: true }));
+                resolve({ melee, withVoid: line() });
+                await app.close();
+              })
+            );
+            const roll = rollSkill({
+              actor,
+              rollType: "attack",
+              weaponId: katana.id,
+              skillName: "Kenjutsu",
+              skillTrait: "agi",
+              traitRank: agi,
+              skillRank: 3
+            });
+            const { melee, withVoid } = await lines;
+            assert.isNull(await roll);
+            assert.equal(melee, `${agi + 3 - 1}k${agi - 1}`, "only the melee penalty counts");
+            assert.equal(withVoid, `${agi + 3}k${agi}`, "the Void Point's +1k1 shows at once");
+          })
+        );
+
         it(
           "should give a confirmation the system's dialog class",
           clean(async function () {

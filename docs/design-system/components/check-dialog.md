@@ -19,7 +19,7 @@ The dialog is not a posted card, so every class may change. Classes follow `l5r4
 | Part | Markup | Class | Target, where the class differs |
 | --- | --- | --- | --- |
 | Root | `<div data-check-dialog>` with core's `standard-form` | `l5r4-check-dialog` |  |
-| Pool | `<p>` with the pool in `<strong>` | `l5r4-check-dialog-pool` |  |
+| Pool | `<p>` with the pool in `<strong data-check-pool aria-live="polite">`, rebuilt on every change as the roll builds it (`bindPoolLine`, `module/services/dice/check/dialog.js`; `buildCheckPool`, `pool.js`; a request's `preview` adds what its `prepare` will, #236) | `l5r4-check-dialog-pool` |  |
 | Modifiers | `<fieldset>` with a legend; one `<label>` row per modifier | `l5r4-check-dialog-group` |  |
 | Modifier row | `<label>` wrapping a checkbox, the label, and the value | `l5r4-check-dialog-modifier` |  |
 | Modifier label | `<span>` | `l5r4-check-dialog-modifier-label` |  |
@@ -74,7 +74,7 @@ Context from `buildDialogContext` (`module/services/dice/check/terms.js`):
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `pool` | string | The pool before choices, `XkY` with any bonus |
+| `pool` | string | The pool with the dialog's defaults, `XkY` with any bonus; the dialog keeps it current as choices change |
 | `modifiers` | `{ label, text, enabled, range }[]` | Toggleable modifiers |
 | `substitutes` | `{ label, text }[]` | Trait substitutions, `text` as `from → to` |
 | `hasTn`, `tn`, `tnModifiers`, `woundPenalty` | boolean, number, `{ label, value }[]`, number | TN fields |

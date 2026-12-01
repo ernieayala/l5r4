@@ -13,43 +13,7 @@
  */
 
 import { toInt, toString } from "./type-coercion.js";
-import { getSelectorBonus } from "./rule-bag.js";
-
-/**
- * The roll, keep, and total bonus a sheet formula shows for a Skill, Trait, or Ring: Active Effect values in
- * `system.bonuses` plus the RollModifier rules whose predicates hold for the actor. The roll dialog lists the same
- * sources one by one, with the situational ones (a target, a stance) as well.
- * @param {object} actor - Prepared actor document
- * @param {object} keys - The Skill, Trait, and Ring the formula names
- * @param {string} [keys.skill] - Skill name in lower case
- * @param {string} [keys.trait] - Trait key
- * @param {string} [keys.ring] - Ring key
- * @returns {{roll: number, keep: number, total: number}}
- */
-export function getFormulaBonus(actor, { skill, trait, ring }) {
-  const sum = { roll: 0, keep: 0, total: 0 };
-  const selectors = [];
-  for (const [category, name] of [
-    ["skill", skill],
-    ["trait", trait],
-    ["ring", ring]
-  ]) {
-    if (!name) {
-      continue;
-    }
-    selectors.push(`${category}:${name}`);
-    const effect = actor.system.bonuses[category][name] ?? {};
-    sum.roll += toInt(effect.roll);
-    sum.keep += toInt(effect.keep);
-    sum.total += toInt(effect.total);
-  }
-  const rules = getSelectorBonus(actor.ruleBag, selectors, { options: actor.rollOptions });
-  return {
-    roll: sum.roll + rules.roll,
-    keep: sum.keep + rules.keep,
-    total: sum.total + rules.total
-  };
-}
+import { getCheckBonus } from "./check-bonus.js";
 
 /**
  * Gets effective trait value for actor.
@@ -169,10 +133,14 @@ export function getWeaponSkillTrait(actor, weapon) {
 
   const skill = getOwnedSkill(actor, associatedSkill);
   if (skill) {
-    return getWeaponSkillPool(actor, { skill, fallbackTrait });
+    return getWeaponSkillPool(actor, { skill, fallbackTrait, weaponId: weapon.id ?? null });
   }
 
-  return getUnskilledWeaponPool(actor, { associatedSkill, fallbackTrait });
+  return getUnskilledWeaponPool(actor, {
+    associatedSkill,
+    fallbackTrait,
+    weaponId: weapon.id ?? null
+  });
 }
 
 /**
@@ -219,20 +187,23 @@ function isSameSkillName(a, b) {
 
 /**
  * A weapon attack's pool when the owner has no Skill of the weapon's: the fallback Trait rolled and kept, with the
- * Skill and Trait bonuses the roll adds, as for a Skill at rank 0 (#192).
+ * bonuses the attack roll adds (getCheckBonus), as for a Skill at rank 0 (#192, #236).
  * game-rules/30_skill_rolls_expanded.md, p.80
  * @param {object} actor - Foundry actor document
  * @param {object} weaponSkill
  * @param {string} weaponSkill.associatedSkill - The weapon's Skill name
  * @param {string} weaponSkill.fallbackTrait - The weapon's Trait
+ * @param {string|null} weaponSkill.weaponId - The weapon's id, for its own rules
  * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, totalBonus: number,
  *   description: string}}
  */
-function getUnskilledWeaponPool(actor, { associatedSkill, fallbackTrait }) {
+function getUnskilledWeaponPool(actor, { associatedSkill, fallbackTrait, weaponId }) {
   const traitValue = getEffectiveTrait(actor, fallbackTrait);
-  const bonus = getFormulaBonus(actor, {
-    skill: associatedSkill.toLowerCase(),
-    trait: fallbackTrait
+  const bonus = getCheckBonus(actor, {
+    kind: "attack",
+    skill: associatedSkill,
+    trait: fallbackTrait,
+    weaponId
   });
   return {
     skillRank: 0,
@@ -245,33 +216,32 @@ function getUnskilledWeaponPool(actor, { associatedSkill, fallbackTrait }) {
 }
 
 /**
- * A weapon attack's pool from an owned Skill: rank + Trait, keep Trait, with the Skill and Trait bonuses the roll
- * pipeline starts from, so the shown formula matches the roll. Rank 0 counts as unskilled: roll and keep both the
+ * A weapon attack's pool from an owned Skill: rank + Trait, keep Trait, with the bonuses the attack roll adds
+ * (getCheckBonus), so the shown formula matches the roll (#236). Rank 0 counts as unskilled: roll and keep both the
  * Trait.
  * @param {object} actor - Foundry actor document
  * @param {object} weaponSkill
  * @param {object} weaponSkill.skill - The Skill item
  * @param {string} weaponSkill.fallbackTrait - The weapon's Trait, for a Skill with none
+ * @param {string|null} weaponSkill.weaponId - The weapon's id, for its own rules
  * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, totalBonus: number,
  *   description: string}}
  */
-function getWeaponSkillPool(actor, { skill, fallbackTrait }) {
+function getWeaponSkillPool(actor, { skill, fallbackTrait, weaponId }) {
   const skillRank = toInt(skill.system?.rank ?? 0);
   const skillTrait = toString(skill.system?.trait, fallbackTrait);
   const traitValue = getEffectiveTrait(actor, skillTrait);
   const skillName = toString(skill.name, "Unknown Skill");
-
-  const bonus = getFormulaBonus(actor, { skill: skillName.toLowerCase(), trait: skillTrait });
-  const skillBonusRoll = bonus.roll;
-  const skillBonusKeep = bonus.keep;
+  const check = { kind: "attack", skill: skillName, trait: skillTrait, skillData: skill.system };
+  const bonus = getCheckBonus(actor, { ...check, weaponId });
 
   // Rank 0 counts as unskilled (roll and keep both = trait)
   if (skillRank === 0) {
     return {
       skillRank: 0,
       traitValue,
-      rollBonus: traitValue + skillBonusRoll,
-      keepBonus: traitValue + skillBonusKeep,
+      rollBonus: traitValue + bonus.roll,
+      keepBonus: traitValue + bonus.keep,
       totalBonus: bonus.total,
       description: `${skillName} (${skillRank}) + ${skillTrait.toUpperCase()} (${traitValue}) [Unskilled]`
     };
@@ -281,8 +251,8 @@ function getWeaponSkillPool(actor, { skill, fallbackTrait }) {
   return {
     skillRank,
     traitValue,
-    rollBonus: skillRank + traitValue + skillBonusRoll,
-    keepBonus: traitValue + skillBonusKeep,
+    rollBonus: skillRank + traitValue + bonus.roll,
+    keepBonus: traitValue + bonus.keep,
     totalBonus: bonus.total,
     description: `${skillName} (${skillRank}) + ${skillTrait.toUpperCase()} (${traitValue})`
   };
