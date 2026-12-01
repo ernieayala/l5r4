@@ -42,6 +42,31 @@ describe("prepareNpcManualWounds", () => {
     prepareNpcManualWounds(sys, ORDER);
     expect(sys.woundLevels.out.value).toBe(11);
   });
+
+  // #246, Ernie's ruling: a Wounds rule's perRank adds to the GM's ranks as the formula adds it, the k-th rank k times
+  it("should add a Wounds rule's Wounds per rank to each rank in use, as the formula does", () => {
+    const level = (value, active) => ({ value, penalty: 0, active });
+    const sys = {
+      woundLevels: {},
+      ruleWoundsPerRank: 3,
+      manualWoundLevels: {
+        healthy: level(10, true),
+        nicked: level(20, true),
+        grazed: level(25, false),
+        hurt: level(0, false),
+        injured: level(0, false),
+        crippled: level(0, false),
+        down: level(0, false),
+        out: level(30, true)
+      }
+    };
+    prepareNpcManualWounds(sys, ORDER);
+    expect(["healthy", "nicked", "out"].map(key => sys.woundLevels[key].value)).toEqual([
+      13, 26, 39
+    ]);
+    // A rank out of use gains nothing
+    expect(sys.woundLevels.grazed.value).toBe(25);
+  });
 });
 
 describe("getWoundLevelsForCount", () => {
