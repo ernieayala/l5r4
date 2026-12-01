@@ -5,15 +5,16 @@ koku, bu, and zeni fields and the wealth manager in the title; an NPC has none).
     {{#if wealth}}
       <div class="flexrow flex0 l5r4-wealth">
         <span>{{localize "l5r4.world.wealth.koku"}}:</span>
-        <input type="number" name="system.wealth.koku" value="{{system.wealth.koku}}" placeholder="0" min="0" step="1" />
+        {{!-- Stored values (#232); what effects add is the field's tooltip, as the title bar has no room for a hint --}}
+        <input type="number" name="system.wealth.koku" value="{{source.wealth.koku}}" placeholder="0" min="0" step="1"{{#with (lookup added "wealth.koku")}} data-tooltip="{{localize "l5r4.ui.mechanics.addedByRules" value=(numberFormat value sign=true) total=total}}"{{/with}} />
       </div>
       <div class="flexrow flex0 l5r4-wealth">
         <span>{{localize "l5r4.world.wealth.bu"}}:</span>
-        <input type="number" name="system.wealth.bu" value="{{system.wealth.bu}}" placeholder="0" min="0" step="1" />
+        <input type="number" name="system.wealth.bu" value="{{source.wealth.bu}}" placeholder="0" min="0" step="1"{{#with (lookup added "wealth.bu")}} data-tooltip="{{localize "l5r4.ui.mechanics.addedByRules" value=(numberFormat value sign=true) total=total}}"{{/with}} />
       </div>
       <div class="flexrow flex0 l5r4-wealth">
         <span>{{localize "l5r4.world.wealth.zeni"}}:</span>
-        <input type="number" name="system.wealth.zeni" value="{{system.wealth.zeni}}" placeholder="0" min="0" step="1" />
+        <input type="number" name="system.wealth.zeni" value="{{source.wealth.zeni}}" placeholder="0" min="0" step="1"{{#with (lookup added "wealth.zeni")}} data-tooltip="{{localize "l5r4.ui.mechanics.addedByRules" value=(numberFormat value sign=true) total=total}}"{{/with}} />
       </div>
       <button
         type="button"

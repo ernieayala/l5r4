@@ -38,6 +38,14 @@
   color: var(--l5r4-color-warning);
 }
 
+// The Added hint under a field (components/form-field.md): core's hint look outside a standard form, so it reads as
+// a note on the field, not a second value
+.l5r4-form-field-added {
+  color: var(--l5r4-color-text-muted);
+  font-size: var(--l5r4-font-size-meta);
+  margin: 0;
+}
+
 // The Invalid state's message under a field (components/form-field.md): danger color, led by its icon
 .l5r4-form-field-error {
   color: var(--l5r4-color-danger);

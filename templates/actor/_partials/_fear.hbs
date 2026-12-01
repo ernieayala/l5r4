@@ -7,13 +7,14 @@
         <input
           name="system.fear.rank"
           type="number"
-          value="{{system.fear.rank}}"
+          value="{{source.fear.rank}}"
           min="0"
           max="10"
           data-type="Number"
           aria-label="{{localize "l5r4.ui.mechanics.fear.rank"}}"
         />
       </div>
+      {{> "systems/l5r4-enhanced/templates/apps/_partials/_added-hint.hbs" added=(lookup added "fear.rank") layout="l5r4-grid-value -full"}}
     </div>
     {{#if system.fear.rank}}
       <button
