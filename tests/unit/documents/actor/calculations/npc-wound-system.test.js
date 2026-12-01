@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   getWoundLevelsForCount,
   prepareNpcFormulaWounds,
-  prepareNpcManualWounds
+  prepareNpcManualWounds,
+  prepareVisibleWoundLevels
 } from "../../../../../module/documents/actor/calculations/npc-wound-system.js";
 
 // game-rules/99_creatures.md, p.318
@@ -211,6 +212,30 @@ describe("prepareNpcFormulaWounds", () => {
       // Nicked: 20 + (3 × 2) + 5 = 31
       expect(sys.woundLevels.healthy.value).toBe(20);
       expect(sys.woundLevels.nicked.value).toBe(31);
+    });
+  });
+
+  // #244: a maximum left stored from manual mode neither scales the ranks nor parts them from the sheet's table
+  // game-rules/33_wounds.md, p.82
+  describe("Custom maximum left from manual mode", () => {
+    it("should use the ranks the sheet shows", () => {
+      const ORDER = ["healthy", "nicked", "grazed", "hurt", "injured", "crippled", "down", "out"];
+      const sys = {
+        rings: { earth: 2 },
+        woundsMultiplier: 2,
+        woundsMod: 0,
+        nrWoundLvls: 3,
+        woundMode: "formula",
+        wounds: { max: 45 },
+        suffered: 12,
+        woundLevels: {}
+      };
+      prepareNpcFormulaWounds(sys, ORDER);
+      prepareVisibleWoundLevels(sys, ORDER);
+      const used = ["healthy", "nicked", "out"].map(key => sys.woundLevels[key].value);
+      const shown = ["healthy", "nicked", "out"].map(key => sys.visibleWoundLevels[key].value);
+      expect(used).toEqual([10, 14, 18]);
+      expect(used).toEqual(shown);
     });
   });
 
