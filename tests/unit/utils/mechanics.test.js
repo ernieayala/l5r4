@@ -12,6 +12,7 @@ import {
   getEffectiveTrait,
   getRollParams,
   getWeaponSkillTrait,
+  getWeaponSkillChoices,
   ringRankOf,
   getHighestSchoolRank
 } from "../../../module/utils/mechanics.js";
@@ -454,6 +455,20 @@ describe("getWeaponSkillTrait", () => {
       expect(result.description).toContain("[Unskilled]");
     });
 
+    // #192: the roll adds the Trait's bonuses whether or not the Skill is owned
+    it("should add the Trait's bonuses when the owner lacks the weapon's Skill", () => {
+      const actor = {
+        system: {
+          traits: { agi: 5 },
+          bonuses: { trait: { agi: { roll: 1, keep: 0, total: 2 } } }
+        },
+        items: { find: vi.fn(() => undefined) }
+      };
+      const weapon = { system: { associatedSkill: "Bojutsu", fallbackTrait: "agi" } };
+      const result = getWeaponSkillTrait(prepared(actor), weapon);
+      expect(result).toMatchObject({ rollBonus: 6, keepBonus: 5, totalBonus: 2 });
+    });
+
     it("should default to agi if no fallback specified", () => {
       const actor = {
         system: {
@@ -678,5 +693,32 @@ describe("getWeaponSkillTrait", () => {
       const result = getWeaponSkillTrait(prepared(actor), weapon);
       expect(result.traitValue).toBe(3);
     });
+  });
+});
+
+describe("getWeaponSkillChoices", () => {
+  it("should offer each Skill by its name", () => {
+    expect(getWeaponSkillChoices(["Kenjutsu", "Kyujutsu"], "")).toEqual({
+      Kenjutsu: "Kenjutsu",
+      Kyujutsu: "Kyujutsu"
+    });
+  });
+
+  it("should key the Skill an attack matches without case by the stored text", () => {
+    expect(getWeaponSkillChoices(["Kenjutsu", "Kyujutsu"], "kenjutsu")).toEqual({
+      kenjutsu: "Kenjutsu",
+      Kyujutsu: "Kyujutsu"
+    });
+  });
+
+  it("should keep a stored Skill the owner lacks as its own choice", () => {
+    expect(getWeaponSkillChoices(["Kyujutsu"], "Kenjutsu")).toEqual({
+      Kyujutsu: "Kyujutsu",
+      Kenjutsu: "Kenjutsu"
+    });
+  });
+
+  it("should keep a stored Skill when the owner has no Skills", () => {
+    expect(getWeaponSkillChoices([], "kyujutsu")).toEqual({ kyujutsu: "kyujutsu" });
   });
 });

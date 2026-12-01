@@ -1,6 +1,6 @@
 # Void Point dots
 
-The actor's current Void Points as a row of nine dots under the Void Ring, filled up to the current count. One press adds a Void Point, a right-press spends one; the count stays between 0 and 9 (`VoidPointsHandler.updateVoidPoints` (`module/sheets/handlers/void-points-handler.js`)).
+The actor's current Void Points as a row of ten dots under the Void Ring, as many as a Void Ring of 10 gives, filled up to the current count. One press adds a Void Point, a right-press spends one; the count stays between 0 and 10, and a press never moves it the other way (`VoidPointsHandler.updateVoidPoints` (`module/sheets/handlers/void-points-handler.js`)).
 
 | Item | Detail |
 | --- | --- |
@@ -11,7 +11,7 @@ The actor's current Void Points as a row of nine dots under the Void Ring, fille
 | Handler | `BaseActorSheet#_onVoidPointsAdjust` (`module/sheets/base-actor-sheet.js`), then `VoidPointsHandler.updateVoidPoints` and `VoidPointsHandler.updateVoidDots` (`module/sheets/handlers/void-points-handler.js`) |
 | Shows in | PC sheet; NPC sheet when `showNpcVoidPoints` is on: `showVoidPoints=@root.showNpcVoidPoints` (`templates/actor/_partials/_stats-npc.hbs`) |
 | Game terms | Void Point, Void Ring (`game-rules/25_rings_and_traits.md, p.78`) |
-| Gallery | 0, 3, and 9 filled; hovered; focused; light and dark |
+| Gallery | 0, 3, and 10 filled; hovered; focused; light and dark |
 
 ## Anatomy
 
@@ -19,10 +19,10 @@ The actor's current Void Points as a row of nine dots under the Void Ring, fille
 | --- | --- | --- |
 | Block | `<div>` | `l5r4-void-points` |
 | Dots | `<button type="button" data-action="adjust-void-points" data-value data-tooltip aria-label>` | `l5r4-void-points-dots` |
-| Dot | `<span data-idx inert>`, nine | `l5r4-void-point`; `is-filled` when `data-idx` ≤ `data-value` |
+| Dot | `<span data-idx inert>`, ten | `l5r4-void-point`; `is-filled` when `data-idx` ≤ `data-value` |
 | Label | `<p>` | `l5r4-void-points-label` |
 
-The dots are one button, so the nine dots are one target and one tab stop. The dots are `inert`: the button has no visible text, so its `data-tooltip` and `aria-label` carry the count, from one key.
+The dots are one button, so the ten dots are one target and one tab stop. The dots are `inert`: the button has no visible text, so its `data-tooltip` and `aria-label` carry the count, from one key.
 
 ## Variants
 
@@ -40,7 +40,7 @@ The dots are one button, so the nine dots are one target and one tab stop. The d
 | Hover | `--l5r4-state-hover-filter` on the dots; dots use `--l5r4-color-void-point-hover` | `:hover` |
 | Focus-visible | Core's focus ring around the row of dots | `:focus-visible` |
 | Active | `--l5r4-state-pressed-filter`, `--l5r4-state-pressed-transform` | `:active` |
-| At 0 or 9 | Nothing changes and the press does nothing | `data-value="0"` or `"9"` |
+| At 0 or 10 | Nothing changes, and the press says the count is at its bound (`warnAtLimit`, #142) | `data-value="0"` or `"10"` |
 | Read-only | Core disables the button on a sheet the viewer cannot edit (`button.md` B8) | Core's `disabled` |
 
 The template fills the dots from `value`; `updateVoidDots` repeats it, the tooltip and name included, after a change, which `VoidPointsHandler.updateVoidPoints` (`module/sheets/handlers/void-points-handler.js`) saves with `render: false`.
@@ -82,7 +82,7 @@ No text in the dots. The label is "Void Points" on one line under them; a longer
 | V3 | Colors come from the Void Point tokens, defined for both themes | Stylelint `color-no-hex`; `tests/conventions/styles.test.js` |
 | V4 | `updateVoidDots` selects the button by `[data-action="adjust-void-points"]` and the dots by `[data-idx]`, never by class | ESLint `no-restricted-syntax` |
 | V5 | The block is one partial, included once by `_traits-rings.hbs` | `tests/conventions/templates.test.js` (markup used twice) |
-| V6 | The dots keep their size: 12 px, one target for all nine; the 24 px minimum does not apply to them (Stage 17 decision 16) | Review, in the gallery (`foundations/space-and-size.md` S5) |
+| V6 | The dots keep their size: 12 px, one target for all ten; the 24 px minimum does not apply to them (Stage 17 decision 16) | Review, in the gallery (`foundations/space-and-size.md` S5) |
 
 | # | Conforming | Non-conforming |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ No text in the dots. The label is "Void Points" on one line under them; a longer
 | V2 | `&:hover { filter: var(--l5r4-state-hover-filter); }` (`foundations/states.md` rule 1) | `&:hover { border-color: #888; transform: scale(1.2); }` (modeled) |
 | V3 | `border: var(--l5r4-border-width-thick) solid var(--l5r4-color-void-point);` (modeled) | `border: 2px solid #666;` (modeled) |
 | V4 | `root?.querySelector?.("[data-action='adjust-void-points']")` in `VoidPointsHandler.updateVoidDots` (`module/sheets/handlers/void-points-handler.js`) | `root?.querySelector?.(".void-points-dots")` (modeled) |
-| V5 | `{{> "systems/l5r4-enhanced/templates/actor/_partials/_void-points.hbs" value=system.rings.void.value max=system.rings.void.max}}` (`templates/actor/_partials/_traits-rings.hbs`) | The nine dots written out in each sheet's header (modeled) |
+| V5 | `{{> "systems/l5r4-enhanced/templates/actor/_partials/_void-points.hbs" value=system.rings.void.value max=system.rings.void.max}}` (`templates/actor/_partials/_traits-rings.hbs`) | The ten dots written out in each sheet's header (modeled) |
 | V6 | `block-size: var(--l5r4-size-void-point);` on each dot, the size `.l5r4-void-point` (`scss/features/_traits-rings.scss`) sets | `min-block-size: var(--l5r4-size-target);` on the button, which adds height under the Void Ring (modeled) |
 
 ## Do and don't
@@ -98,11 +98,11 @@ No text in the dots. The label is "Void Points" on one line under them; a longer
 | Do | Don't |
 | --- | --- |
 | Fill the dots in the template from `value` | Render them empty and fill them in JavaScript after each render |
-| Keep the count in the button's tooltip and name | Make each dot a button; nine tab stops for one number |
+| Keep the count in the button's tooltip and name | Make each dot a button; ten tab stops for one number |
 | Spend a Void Point in a roll through the check dialog | Add a spend shortcut to the dots that skips the roll it belongs to |
 
 ## Names
 
 The action is `adjust-void-points`, verb first (`docs/code-system/naming.md`); a filled dot's state class is `is-filled` (state classes are `is-`, naming.md).
 
-`l5r4.ui.mechanics.rings.voidPointsValue` reads "Void Points: {current}/{max} (click: +1, right-click: -1)"; `{max}` is the prepared maximum, `system.rings.void.max`: the Void Ring less what Taint takes (`game-rules/89_shadowlands_taint.md, p.278`). The dots show nine.
+`l5r4.ui.mechanics.rings.voidPointsValue` reads "Void Points: {current}/{max} (click: +1, right-click: -1)"; `{max}` is the prepared maximum, `system.rings.void.max`: the Void Ring less what Taint takes (`game-rules/89_shadowlands_taint.md, p.278`). The dots show ten.

@@ -11,6 +11,7 @@ import { SYS_ID } from "../../../config/constants.js";
 import { CHAT_TEMPLATES } from "../../../config/templates.js";
 import { F, T } from "../../../utils/localization.js";
 import { toInt } from "../../../utils/type-coercion.js";
+import { queueWrite } from "../../write-queue.js";
 
 /**
  * Roll kinds the Honor Roll can re-roll: Skill, Trait, Ring, and Spell Casting rolls.
@@ -73,20 +74,14 @@ export async function renderCheckCard(system, roll, { actorId = "", used = {} } 
   return foundry.applications.handlebars.renderTemplate(CHAT_TEMPLATES.checkCard, {
     ...system,
     ...buildUseContext(system, used),
-    tn: system.tn.effective === null ? null : system.tn,
-    // A roll with no TN still shows the Raises a Contested Roll will count
-    raisesWithoutTn: system.tn.effective === null ? system.tn.raises : 0,
-    tnChanges: system.tn.modifiers?.length
-      ? F("l5r4.ui.check.tnChangesNote", { changes: formatTnChanges(system.tn.modifiers) })
-      : "",
-    freeRaisesLeft: system.tn.freeRaises - system.tn.freeRaisesToTN,
+    ...buildTnContext(system),
     outcomeText: T(success ? "l5r4.ui.mechanics.rolls.success" : missed),
     appliedModifiers: system.modifiers
       .filter(m => m.enabled && (m.roll || m.keep || m.total))
       .map(m => ({ label: m.label, text: formatModifier(m) })),
     roll: await roll.render(),
     damageButton: hit && !maneuvers.grapple ? (system.damage?.label ?? "") : "",
-    maneuverNotes: hit ? formatManeuverNotes(maneuvers) : [],
+    maneuverNotes: hit ? formatManeuverNotes(maneuvers) : formatMissedManeuvers(maneuvers),
     contest: hit && Boolean(system.target?.uuid) && (maneuvers.knockdown || maneuvers.disarm),
     grappleButton: hit && Boolean(system.target?.uuid) && maneuvers.grapple,
     applyTarget: system.kind === "damage" ? system.target?.name : "",
@@ -96,23 +91,28 @@ export async function renderCheckCard(system, roll, { actorId = "", used = {} } 
 }
 
 /**
- * Record what a check card's button started and render the card again to show it, in one update. Only the card's
- * author or a GM may change a message; a click by anyone else changes the game but leaves the card as it was.
+ * Record what a check card's button started and render the card again to show it, in one update. Updates to one card
+ * run one at a time, each reading the card's use as the one before left it, so two results posted together never drop
+ * each other's line (#228). Only the card's author or a GM may change a message; a click by anyone else changes the
+ * game but leaves the card as it was.
  * @param {ChatMessage} message - A `roll` message
- * @param {CardUse} change - What to add to the card's use
+ * @param {function(CardUse): CardUse} getChange - What to add to the card's use, given its use so far
  * @returns {Promise<void>}
  */
-export async function updateCheckCardUse(message, change) {
+export function updateCheckCardUse(message, getChange) {
   if (!message.canUserModify(game.user, "update")) {
-    return;
+    return Promise.resolve();
   }
-  const used = { ...(message.getFlag(SYS_ID, "used") ?? {}), ...change };
-  const actorId = fromUuidSync(message.system.actorUuid)?.id ?? "";
-  const content = await renderCheckCard(message.system.toObject(), message.rolls[0], {
-    actorId,
-    used
+  return queueWrite(`card:${message.uuid}`, async () => {
+    const before = message.getFlag(SYS_ID, "used") ?? {};
+    const used = { ...before, ...getChange(before) };
+    const actorId = fromUuidSync(message.system.actorUuid)?.id ?? "";
+    const content = await renderCheckCard(message.system.toObject(), message.rolls[0], {
+      actorId,
+      used
+    });
+    await message.update({ content, [`flags.${SYS_ID}.used`]: used });
   });
-  await message.update({ content, [`flags.${SYS_ID}.used`]: used });
 }
 
 /**
@@ -162,6 +162,80 @@ function buildUseContext(system, used) {
     })),
     grappleStarted: Boolean(used.grapple)
   };
+}
+
+/**
+ * What the card shows of its TN: the TN, or for an attack without one the reason it shows no hit or miss and no damage
+ * (#142); the Raises line, and the Raises a roll with no TN still shows for a Contested Roll to count; the TN changes;
+ * and the Free Raises left.
+ * @param {object} system - RollMessageData source
+ * @returns {object} Template context
+ */
+function buildTnContext(system) {
+  const noTn = system.tn.effective === null;
+  return {
+    tn: noTn ? null : system.tn,
+    noTnNote: noTn && system.kind === "attack" ? T("l5r4.ui.combat.attackNoTn") : "",
+    raisesText: formatRaisesNote(system),
+    raisesWithoutTn: noTn ? system.tn.raises : 0,
+    tnChanges: system.tn.modifiers?.length
+      ? F("l5r4.ui.check.tnChangesNote", { changes: formatTnChanges(system.tn.modifiers) })
+      : "",
+    freeRaisesLeft: system.tn.freeRaises - system.tn.freeRaisesToTN
+  };
+}
+
+/**
+ * The card's Raises line: for an attack, what its declared Raises and the Free Raises not spent on the TN paid for,
+ * maneuvers or Increased Damage (#136, #157); for any other roll with a TN, the count. Empty with no Raises to tell
+ * or no TN.
+ * game-rules/38_maneuvers.md, p.87
+ * @param {object} system - RollMessageData source
+ * @returns {string}
+ */
+function formatRaisesNote(system) {
+  const { raises: count, freeRaises, freeRaisesToTN, effective } = system.tn;
+  const free = system.kind === "attack" ? freeRaises - freeRaisesToTN : 0;
+  if (!(count || free) || effective === null) {
+    return "";
+  }
+  if (system.kind !== "attack") {
+    return F("l5r4.ui.check.raisesNote", { count });
+  }
+  const { cost: maneuvers, increasedDamage: damage } = system.maneuvers;
+  return free
+    ? F("l5r4.ui.check.raisesFreeAttackNote", { count, free, maneuvers, damage })
+    : F("l5r4.ui.check.raisesAttackNote", { count, maneuvers, damage });
+}
+
+/**
+ * The line a missed attack's card shows for the maneuvers it declared: they failed with it (#136). None when it
+ * declared none, and on any roll that is not an attack.
+ * game-rules/38_maneuvers.md, p.86-87
+ * @param {object} maneuvers
+ * @returns {string[]}
+ */
+function formatMissedManeuvers(maneuvers) {
+  const declared = [];
+  if (maneuvers.calledShot) {
+    declared.push(
+      F("l5r4.ui.combat.calledShotDeclared", {
+        raises: maneuvers.calledShot,
+        location: maneuvers.location || T("l5r4.ui.combat.calledShotUnnamed")
+      })
+    );
+  }
+  for (const key of ["feint", "knockdown", "disarm", "extraAttack"]) {
+    if (maneuvers[key]) {
+      declared.push(T(`l5r4.ui.ruleSummary.maneuver.${key}`));
+    }
+  }
+  if (maneuvers.grapple) {
+    declared.push(T("l5r4.ui.combat.grapple.title"));
+  }
+  return declared.length
+    ? [F("l5r4.ui.combat.maneuversMissed", { maneuvers: declared.join(", ") })]
+    : [];
 }
 
 /**

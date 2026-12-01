@@ -103,6 +103,26 @@ export function registerSmokeTests(quench) {
         });
       });
 
+      // #226: core echoes a queued notification to the console only once it is shown, maybe during a later test
+      describe("Test helpers", () => {
+        it("should not fail a clean test for a warning an earlier test queued", async function () {
+          this.timeout(15_000);
+          const { MAX_ACTIVE, LIFETIME_MS } = ui.notifications.constructor;
+          // One more than core shows at a time, so the last waits in the queue
+          for (let n = 0; n <= MAX_ACTIVE; n++) {
+            ui.notifications.warn(`Smoke queued warning ${n}`);
+          }
+          const later = cleanTest(assert)(
+            () => new Promise(resolve => setTimeout(resolve, LIFETIME_MS + 1000))
+          );
+          try {
+            await later.call(this);
+          } finally {
+            ui.notifications.clear();
+          }
+        });
+      });
+
       const sheetFor = { Actor: { pc: L5R4PcSheet, npc: L5R4NpcSheet }, Item: {} };
       for (const type of Object.keys(game.system.documentTypes.Item)) {
         sheetFor.Item[type] = L5R4ItemSheet;

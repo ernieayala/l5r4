@@ -10,8 +10,9 @@ import { CHOICE_LIST_VALUES } from "../config/rule-keys.js";
 const PLACEHOLDER = /\{choice:([a-z][a-z0-9-]*)\}/gi;
 
 /**
- * The selections of an item's ChoiceSet rules, by flag. A ChoiceSet without a selection is left out: a ChoiceSet
- * with flag "weapon" and selection "kenjutsu" gives `{ weapon: "kenjutsu" }`.
+ * The selections of an item's ChoiceSet rules, by flag in lower case: a flag matches its placeholders whatever their
+ * case, as the placeholder pattern does, so a flag "Weapon" fills "{choice:weapon}" (#199). A ChoiceSet without a
+ * selection is left out: a ChoiceSet with flag "weapon" and selection "kenjutsu" gives `{ weapon: "kenjutsu" }`.
  * @param {object[]} rules - Raw `system.rules` of one item, stored data that may hold anything
  * @returns {Record<string, string>}
  */
@@ -19,7 +20,7 @@ export function getChoiceSelections(rules) {
   const selections = {};
   for (const rule of rules ?? []) {
     if (rule?.key === "ChoiceSet" && typeof rule.flag === "string" && rule.selection) {
-      selections[rule.flag] = String(rule.selection);
+      selections[rule.flag.toLowerCase()] = String(rule.selection);
     }
   }
   return selections;
@@ -75,7 +76,7 @@ export function hasOpenChoice(text) {
  * @returns {string}
  */
 function getFilledText(text, selections) {
-  return text.replace(PLACEHOLDER, (whole, flag) => selections[flag] ?? whole);
+  return text.replace(PLACEHOLDER, (whole, flag) => selections[flag.toLowerCase()] ?? whole);
 }
 
 /**

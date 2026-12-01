@@ -1,20 +1,22 @@
-{{!-- One rank track of the PC sidebar (rank-control.md, track variant): the label and rank.points under the value
-button whose sprite plays on hover. Parameters: track (honor, glory, status, shadowTaint, the stored field),
-label (i18n key), rank, points. --}}
+{{!-- One rank track of the PC sidebar (rank-control.md, track variant): the label and the track's value under the
+value button whose sprite plays on hover. The value is rank + points / 10 with one decimal and its sign, so a
+negative Status shows as it is stored (#195). Parameters: track (honor, glory, status, shadowTaint, the stored
+field), label (i18n key), rank, points. --}}
 <div class="l5r4-rank-control -track">
   {{!-- The face's copy shows through it; assistive technology reads the face alone --}}
   <div class="l5r4-rank-control-under" inert>
     <span class="l5r4-rank-control-label">{{localize label}}</span>
-    <span class="l5r4-rank-control-number">{{rank}}.{{points}}</span>
+    <span class="l5r4-rank-control-number">{{numberFormat (math rank "+" (math points "/" 10)) decimals=1}}</span>
   </div>
   <button
     type="button"
     class="flexcol -gap-xs l5r4-rank-control-value"
     data-action="adjust-rank-points"
     data-key="{{track}}"
+    data-label="{{localize label}}"
     data-tooltip="{{localize "l5r4.ui.hints.shiftClickRankPoints"}}"
   >
     <span class="l5r4-rank-control-label">{{localize label}}</span>
-    <span class="l5r4-rank-control-number">{{rank}}.{{points}}</span>
+    <span class="l5r4-rank-control-number">{{numberFormat (math rank "+" (math points "/" 10)) decimals=1}}</span>
   </button>
 </div>

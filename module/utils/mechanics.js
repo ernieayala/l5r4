@@ -147,8 +147,9 @@ export function getRollParams(el, actor) {
  * Kenjutsu it rolls and keeps 3, described "AGI (3) [Unskilled]".
  * @param {object} actor - Foundry actor document
  * @param {object} weapon - Weapon item document
- * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, description: string}}
- *   The Skill rank (0 if unskilled), the Trait value, the dice to roll and keep, and a description
+ * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, totalBonus: number,
+ *   description: string}} The Skill rank (0 if unskilled), the Trait value, the dice to roll and keep, the flat bonus,
+ *   and a description
  */
 export function getWeaponSkillTrait(actor, weapon) {
   if (!weapon || !actor) {
@@ -157,6 +158,7 @@ export function getWeaponSkillTrait(actor, weapon) {
       traitValue: 0,
       rollBonus: 0,
       keepBonus: 0,
+      totalBonus: 0,
       description: "No weapon/actor"
     };
   }
@@ -170,16 +172,26 @@ export function getWeaponSkillTrait(actor, weapon) {
     return getWeaponSkillPool(actor, { skill, fallbackTrait });
   }
 
-  // No skill found - use fallback trait (unskilled)
-  const traitValue = getEffectiveTrait(actor, fallbackTrait);
+  return getUnskilledWeaponPool(actor, { associatedSkill, fallbackTrait });
+}
 
-  return {
-    skillRank: 0,
-    traitValue,
-    rollBonus: traitValue,
-    keepBonus: traitValue,
-    description: `${fallbackTrait.toUpperCase()} (${traitValue}) [Unskilled]`
-  };
+/**
+ * The Skills a weapon's sheet offers to attack with, as label by stored value: each of the owner's Skill names, with
+ * the one an attack would match to the stored Skill keyed by the stored text, and a stored Skill the owner lacks as
+ * a choice of its own, so saving the sheet keeps the weapon's Skill either way.
+ * @param {string[]} skillNames - The owner's Skill names
+ * @param {string} storedSkill - The weapon's `system.associatedSkill`
+ * @returns {Record<string, string>}
+ */
+export function getWeaponSkillChoices(skillNames, storedSkill) {
+  const choices = {};
+  for (const name of skillNames) {
+    choices[isSameSkillName(name, storedSkill) ? storedSkill : name] = name;
+  }
+  if (storedSkill && !Object.hasOwn(choices, storedSkill)) {
+    choices[storedSkill] = storedSkill;
+  }
+  return choices;
 }
 
 /**
@@ -192,14 +204,44 @@ function getOwnedSkill(actor, skillName) {
   if (!(skillName && skillName.trim() && actor.items?.find)) {
     return null;
   }
-  const skillNameLower = skillName.toLowerCase();
-  return actor.items.find(i => {
-    if (i.type !== "skill") {
-      return false;
-    }
-    const itemName = toString(i.name);
-    return itemName.toLowerCase() === skillNameLower;
+  return actor.items.find(i => i.type === "skill" && isSameSkillName(toString(i.name), skillName));
+}
+
+/**
+ * Whether two names name the same Skill: an attack matches its weapon's Skill without case.
+ * @param {string} a
+ * @param {string} b
+ * @returns {boolean}
+ */
+function isSameSkillName(a, b) {
+  return a.toLowerCase() === b.toLowerCase();
+}
+
+/**
+ * A weapon attack's pool when the owner has no Skill of the weapon's: the fallback Trait rolled and kept, with the
+ * Skill and Trait bonuses the roll adds, as for a Skill at rank 0 (#192).
+ * game-rules/30_skill_rolls_expanded.md, p.80
+ * @param {object} actor - Foundry actor document
+ * @param {object} weaponSkill
+ * @param {string} weaponSkill.associatedSkill - The weapon's Skill name
+ * @param {string} weaponSkill.fallbackTrait - The weapon's Trait
+ * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, totalBonus: number,
+ *   description: string}}
+ */
+function getUnskilledWeaponPool(actor, { associatedSkill, fallbackTrait }) {
+  const traitValue = getEffectiveTrait(actor, fallbackTrait);
+  const bonus = getFormulaBonus(actor, {
+    skill: associatedSkill.toLowerCase(),
+    trait: fallbackTrait
   });
+  return {
+    skillRank: 0,
+    traitValue,
+    rollBonus: traitValue + bonus.roll,
+    keepBonus: traitValue + bonus.keep,
+    totalBonus: bonus.total,
+    description: `${fallbackTrait.toUpperCase()} (${traitValue}) [Unskilled]`
+  };
 }
 
 /**
@@ -210,7 +252,8 @@ function getOwnedSkill(actor, skillName) {
  * @param {object} weaponSkill
  * @param {object} weaponSkill.skill - The Skill item
  * @param {string} weaponSkill.fallbackTrait - The weapon's Trait, for a Skill with none
- * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, description: string}}
+ * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, totalBonus: number,
+ *   description: string}}
  */
 function getWeaponSkillPool(actor, { skill, fallbackTrait }) {
   const skillRank = toInt(skill.system?.rank ?? 0);
@@ -229,6 +272,7 @@ function getWeaponSkillPool(actor, { skill, fallbackTrait }) {
       traitValue,
       rollBonus: traitValue + skillBonusRoll,
       keepBonus: traitValue + skillBonusKeep,
+      totalBonus: bonus.total,
       description: `${skillName} (${skillRank}) + ${skillTrait.toUpperCase()} (${traitValue}) [Unskilled]`
     };
   }
@@ -239,6 +283,7 @@ function getWeaponSkillPool(actor, { skill, fallbackTrait }) {
     traitValue,
     rollBonus: skillRank + traitValue + skillBonusRoll,
     keepBonus: traitValue + skillBonusKeep,
+    totalBonus: bonus.total,
     description: `${skillName} (${skillRank}) + ${skillTrait.toUpperCase()} (${traitValue})`
   };
 }

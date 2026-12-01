@@ -1,10 +1,11 @@
 /**
  * @module sheets/ui/image-editor
  * @description Picks a new actor image with foundry.applications.apps.FilePicker, opened beside the element that
- * triggered it, and writes the chosen path to the actor's img; a failed update is logged, not thrown.
+ * triggered it, and writes the chosen path to the actor's img; a failed update tells the user and logs the details.
  */
 
 import { SYS_ID } from "../../config/constants.js";
+import { F } from "../../utils/localization.js";
 
 /**
  * Opens the Foundry FilePicker for selecting a new actor image.
@@ -18,9 +19,8 @@ import { SYS_ID } from "../../config/constants.js";
  * - Adds 10px horizontal offset for visual separation
  *
  * Error Handling:
- * - Actor update failures are logged but do not throw
- * - FilePicker errors bubble to caller
- * - Non-blocking: UI remains functional after update failures.
+ * - An actor update failure shows an error notification and logs the details; it does not throw
+ * - FilePicker errors bubble to caller.
  *
  * @param {L5R4Actor} actor - The actor document whose image will be updated
  * @param {object} position - Positioning data for the FilePicker dialog
@@ -41,13 +41,12 @@ export async function openImageEditor(actor, position) {
       try {
         await actor.update({ img: path });
       } catch (err) {
-        // Non-blocking: log failure but don't disrupt UI
         console.warn(`${SYS_ID}`, "Failed to update actor image", { err });
+        ui.notifications?.error(F("l5r4.ui.notifications.imageFailed", { name: actor.name }));
       }
     },
-    // Position below and slightly right of trigger to avoid occlusion
-    top: position.top + 40,
-    left: position.left + 10
+    // Below and slightly right of the trigger to avoid occlusion; ApplicationV2 reads `position` (#201)
+    position: { top: position.top + 40, left: position.left + 10 }
   });
 
   return fp.browse();

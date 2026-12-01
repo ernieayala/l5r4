@@ -8,9 +8,11 @@
  */
 
 import { SYS_ID } from "../../config/constants.js";
-import { getClamped } from "../../utils/type-coercion.js";
+import { MAX_RANK } from "../../config/game-mechanics.js";
+import { T } from "../../utils/localization.js";
+import { getStepped } from "../../utils/type-coercion.js";
 import { FamilyBonusService } from "../../services/family-bonus.js";
-import { RollHandler } from "./roll-handler.js";
+import { onPlainTraitClick, warnAtLimit } from "./trait-handler.js";
 
 /**
  * Handler class for PC-specific trait adjustments.
@@ -109,15 +111,16 @@ export class PcTraitHandler {
       return;
     }
 
-    // If shift key NOT pressed, perform trait roll instead of adjustment
+    // A plain click rolls the Trait; a plain right-click lowers nothing and says Shift does, as the hint reads (#201)
     if (!event?.shiftKey) {
-      return RollHandler.rollClickedTrait(context, event, element);
+      return onPlainTraitClick(context, event, element, delta);
     }
 
     const change = this.#getBaseTraitChange(context.actor, key, delta);
 
-    // No-op if already at boundary
+    // At its bound: say so, rather than a click that does nothing (#142)
     if (!change) {
+      warnAtLimit(T(`l5r4.ui.mechanics.traits.${key}`), delta);
       return;
     }
     const { base, nextBase } = change;
@@ -264,7 +267,7 @@ export class PcTraitHandler {
 
   /**
    * The base Trait a one-step adjustment stores: the effective Trait (base + family bonus) moved by one and kept
-   * between the family bonus and 9, less the family bonus.
+   * between the family bonus and 10, less the family bonus.
    * @param {Actor} actor - A PC
    * @param {string} key - The Trait key
    * @param {number} delta - Positive to raise, else lower
@@ -282,15 +285,11 @@ export class PcTraitHandler {
     // Calculate current effective trait (what user sees on sheet)
     const effNow = base + fam;
 
-    // Define effective trait bounds
-    // Min: Cannot go below family bonus (base trait can't be negative)
-    // Max: 9 (⚠️ Note: game rules state traits go to 10, but this caps at 9)
+    // Effective trait bounds: never below the family bonus (the base can't be negative), never above 10 (#196); a
+    // step never moves the Trait the other way
+    // game-rules/25_rings_and_traits.md, p.76
     const effMin = Math.max(0, fam);
-    const effMax = 9;
-
-    // Calculate desired and clamped effective trait values
-    const wantEff = effNow + (delta > 0 ? 1 : -1);
-    const nextEff = getClamped(wantEff, effMin, effMax);
+    const nextEff = getStepped(effNow, delta > 0 ? 1 : -1, { min: effMin, max: MAX_RANK });
 
     if (nextEff === effNow) {
       return null;

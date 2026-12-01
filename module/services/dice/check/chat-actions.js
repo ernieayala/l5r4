@@ -7,7 +7,6 @@
  * game-rules/29_types_of_rolls.md, p.80
  */
 
-import { SYS_ID } from "../../../config/constants.js";
 import { CHAT_TEMPLATES } from "../../../config/templates.js";
 import { F, T } from "../../../utils/localization.js";
 import { toInt } from "../../../utils/type-coercion.js";
@@ -15,6 +14,7 @@ import { getContestResult, getCheckResult, getPoolFormula } from "../../../utils
 import { hideUnusable } from "../../../utils/dom.js";
 import { applyEffectAnywhere } from "../../effects/apply.js";
 import { rollDamageFromAttack } from "../../combat/damage-roll.js";
+import { applyReroll } from "../../combat/replacement.js";
 import { hasHonorToCall, renderCheckCard, updateCheckCardUse } from "./card.js";
 import { hasHonorRollLeft, rollHonor } from "./honor-roll.js";
 
@@ -28,14 +28,15 @@ import { hasHonorRollLeft, rollHonor } from "./honor-roll.js";
 export async function rollDamageFromMessage(message, options = {}) {
   const damage = await rollDamageFromAttack(message, options);
   if (damage) {
-    await updateCheckCardUse(message, { damage: damage.id });
+    await updateCheckCardUse(message, () => ({ damage: damage.id }));
   }
   return damage;
 }
 
 /**
  * Re-roll a check with the same pool and keep the better total, as an ability that grants a re-roll allows. No
- * Void Point is spent again; the TN and Raises stand.
+ * Void Point is spent again; the TN and Raises stand. The re-roll takes the original's place in the duel, grapple, Fear
+ * test, or contest that recorded it (#169).
  * @param {ChatMessage} message - A `roll` message
  * @returns {Promise<ChatMessage|null>}
  */
@@ -60,12 +61,14 @@ export async function rollAgainKeepBetter(message) {
     rerollOf: message.id
   };
   const content = await renderCheckCard(system, kept, { actorId: actor.id });
-  return foundry.dice.Roll.fromData(kept.toJSON()).toMessage({
+  const posted = await foundry.dice.Roll.fromData(kept.toJSON()).toMessage({
     type: "roll",
     system,
     speaker: message.speaker,
     content
   });
+  await applyReroll(message, posted);
+  return posted;
 }
 
 /**
@@ -126,7 +129,6 @@ export async function postContestedRoll(message, opponent) {
 export async function applyConditionFromMessage(message, index) {
   const entry = message.system.conditions[index];
   const target = message.system.target.uuid ? await fromUuid(message.system.target.uuid) : null;
-  const applied = message.getFlag(SYS_ID, "used")?.conditions ?? [];
   if (!entry || !target || message.system.outcome.success !== true) {
     return;
   }
@@ -138,9 +140,9 @@ export async function applyConditionFromMessage(message, index) {
     // The roll the GM's client checks before it puts the condition on a target the user does not own (#162)
     proof: { kind: "roll", messageId: message.id, index }
   });
-  if (!applied.includes(index)) {
-    await updateCheckCardUse(message, { conditions: [...applied, index] });
-  }
+  await updateCheckCardUse(message, ({ conditions = [] }) => ({
+    conditions: conditions.includes(index) ? conditions : [...conditions, index]
+  }));
 }
 
 /**
@@ -227,7 +229,8 @@ function canAct(actor) {
   if (actor?.isOwner || game.user.isGM) {
     return true;
   }
-  ui.notifications?.warn(T("l5r4.ui.notifications.noPermissionDamage"));
+  // Any of the card's actions, not only damage (#144)
+  ui.notifications?.warn(T("l5r4.ui.notifications.noPermissionRoll"));
   return false;
 }
 

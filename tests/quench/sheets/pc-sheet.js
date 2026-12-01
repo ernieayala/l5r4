@@ -116,6 +116,40 @@ export function registerPcSheetTests(quench) {
 
           assert.exists(mainSheet, "Main sheet structure exists");
         });
+
+        // #161: a number and its unit come from one localized string; a select a translation can cut names its value
+        it("should show movement through its localized format and name each select's value", async () => {
+          await actor.createEmbeddedDocuments("Item", [createSkillData("Etiquette", 1, "awa")]);
+          await sheet.render(true);
+          const element = sheet.element;
+          const maximum = game.i18n.localize("l5r4.character.movement.feetValue", {
+            n: actor.system.movement.maximum
+          });
+          assert.include(element.querySelector("[data-sheet-body]").textContent, maximum);
+          const stance = element.querySelector("[data-action='apply-stance']");
+          assert.equal(
+            stance.dataset.tooltip,
+            stance.selectedOptions[0].textContent.trim(),
+            "the stance select names its stance"
+          );
+          const trait = element.querySelector("[data-field='system.trait']");
+          assert.equal(trait.dataset.tooltip, trait.selectedOptions[0].textContent.trim());
+        });
+
+        // #161: Cyrillic in core's display face comes from the bundled PT Sans Narrow
+        it("should add a Cyrillic face to the display font", async () => {
+          const faces = [...document.fonts].filter(
+            face =>
+              face.family.replaceAll('"', "") === "Modesto Condensed" &&
+              face.unicodeRange.includes("U+400")
+          );
+          assert.lengthOf(faces, 2, "regular and bold");
+          await Promise.all(faces.map(face => face.load()));
+          assert.isTrue(
+            faces.every(face => face.status === "loaded"),
+            "the font files load"
+          );
+        });
       });
 
       describe("PC sheet data updates", () => {
@@ -332,7 +366,7 @@ export function registerPcSheetTests(quench) {
           const dots = [
             ...sheet.element.querySelectorAll("[data-action='adjust-void-points'] [data-idx]")
           ];
-          assert.lengthOf(dots, 9);
+          assert.lengthOf(dots, 10, "as many as a Void Ring of 10 gives (#196)");
           assert.isAbove(actor.system.rings.void.value, 0, "the PC has Void Points to show");
           assert.equal(
             dots.filter(dot => dot.classList.contains("is-filled")).length,
@@ -357,6 +391,99 @@ export function registerPcSheetTests(quench) {
           } finally {
             await spell.delete();
           }
+        });
+
+        // #201: a plain right-click says Shift lowers the Trait, as the hint reads; it opens no roll
+        it("should neither roll nor lower a Trait on a right-click without Shift", async () => {
+          const opened = [];
+          const hook = Hooks.on("renderDialogV2", app => {
+            opened.push(app);
+            app.close();
+          });
+          try {
+            sheet.element
+              .querySelector("[data-trait-block] [data-action='adjust-trait']")
+              .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+            await new Promise(resolve => setTimeout(resolve, 500));
+            assert.lengthOf(opened, 0, "no roll dialog");
+            assert.equal(actor._source.system.traits.sta, 2, "the Trait is unchanged");
+          } finally {
+            Hooks.off("renderDialogV2", hook);
+          }
+        });
+
+        // #201, docs/design-system/patterns/sheets.md rule 6
+        it("should let a viewer who cannot edit expand a row and open an item, and refuse a roll", async function () {
+          // Two sheet renders, an item sheet, and a wait for a refused roll: past Mocha's 2 s default under load
+          this.timeout(10_000);
+          const skill = actor.items.getName("Kenjutsu");
+          await skill.update({ "system.description": "Quench description" });
+          await sheet.close();
+          const { OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+          // The GM owns everything, so the actor answers as it would to an Observer
+          actor.testUserPermission = (_user, level) =>
+            (CONST.DOCUMENT_OWNERSHIP_LEVELS[level] ?? level) <= OBSERVER;
+          const posted = [];
+          const hook = Hooks.on("createChatMessage", message => posted.push(message));
+          try {
+            await sheet.render(true);
+            const row = sheet.element.querySelector(`[data-item-id="${skill.id}"]`);
+            const expand = row.querySelector("[data-action='expand-item']");
+            assert.isFalse(expand.disabled, "the expand control is pressable");
+            expand.click();
+            assert.isTrue(row.classList.contains("is-expanded"), "the row opens");
+            row.querySelector("[data-action='edit-item']").click();
+            assert.isTrue(await waitFor(() => skill.sheet.rendered), "the item's sheet opens");
+            await skill.sheet.close();
+            const roll = row.querySelector("[data-action='roll-skill']");
+            assert.isTrue(roll.disabled, "a roll stays disabled");
+            roll.dispatchEvent(
+              new MouseEvent("click", { bubbles: true, cancelable: true, shiftKey: true })
+            );
+            await new Promise(resolve => setTimeout(resolve, 500));
+            assert.lengthOf(posted, 0, "the roll is refused");
+          } finally {
+            Hooks.off("createChatMessage", hook);
+            delete actor.testUserPermission;
+          }
+        });
+
+        // #201: made Owner while the sheet is open, the controls work without reopening it
+        it("should run the owner's controls once the viewer becomes Owner", async function () {
+          // waitFor's 5 s outlasts Mocha's 2 s default
+          this.timeout(10_000);
+          await sheet.close();
+          const { OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
+          actor.testUserPermission = (_user, level) =>
+            (CONST.DOCUMENT_OWNERSHIP_LEVELS[level] ?? level) <= OBSERVER;
+          try {
+            await sheet.render(true);
+          } finally {
+            delete actor.testUserPermission;
+          }
+          // An ownership change redraws the open sheet
+          await sheet.render();
+          sheet.element.querySelector("[data-trait-block] [data-action='increase-trait']").click();
+          assert.isTrue(
+            await waitFor(() => actor._source.system.traits.sta === 3),
+            "the Trait rises"
+          );
+        });
+
+        // #201: the header follows the Clan item
+        it("should show the Clan item's name in the header, renamed or deleted", async () => {
+          const [clan] = await actor.createEmbeddedDocuments("Item", [
+            { name: "Quench Crane", type: "clan" }
+          ]);
+          assert.equal(actor.system.clan, "Quench Crane");
+          await clan.update({ name: "Quench Crab" });
+          assert.equal(actor.system.clan, "Quench Crab", "renamed");
+          assert.isTrue(
+            await waitFor(() => sheet.element.textContent.includes("Quench Crab")),
+            "the header shows it"
+          );
+          await clan.delete();
+          assert.equal(actor.system.clan, "", "deleted");
         });
 
         it("should display embedded items", async () => {
@@ -461,6 +588,23 @@ export function registerPcSheetTests(quench) {
           assert.exists(woundLevels, "Wound levels calculated");
           assert.exists(woundLevels.healthy, "Healthy level exists");
           assert.isNumber(woundLevels.healthy.penalty, "Penalty is numeric");
+        });
+
+        // #201: the tooltip's Stamina is the one the heal rate uses, its modifier included
+        // game-rules/35_healing_wounds.md, p.84
+        it("should break the heal rate down with the healing Stamina modifier", async function () {
+          // waitFor's 5 s outlasts Mocha's 2 s default
+          this.timeout(10_000);
+          await actor.update({ "system.wounds.healingStaminaMod": 1 });
+          const label = game.i18n.localize("l5r4.ui.mechanics.wounds.woundHealRate");
+          const tooltip = () =>
+            [...sheet.element.querySelectorAll("[data-tooltip]")].find(
+              el => el.textContent.trim() === label
+            )?.dataset.tooltip;
+          assert.isTrue(
+            await waitFor(() => tooltip()?.includes("(4 × 2)")),
+            `Stamina 3 + 1, not ${tooltip()}`
+          );
         });
       });
     },

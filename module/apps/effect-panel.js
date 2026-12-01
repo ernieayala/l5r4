@@ -132,12 +132,16 @@ export default class EffectPanelApplication extends HandlebarsApplicationMixin(A
   #buildRow(actor, effect) {
     const phrases = [getEffectEnd(effect.duration)];
     for (const rule of effect.system.rules ?? []) {
-      if (rule.key === "Resource" && Number.isFinite(Number(rule.max))) {
+      // The pool the engine resolved (actor.resources), so a formula max or a left-out max or per reads as the engine
+      // reads it (#200); "void" is the Resource model's default slug
+      const slug = rule.key === "Resource" ? (rule.slug ?? "void") : null;
+      const resource = slug ? actor.resources[slug] : null;
+      if (resource) {
         const spent = getUsesSpent(
-          actor.getFlag(SYS_ID, "uses")?.[rule.slug],
-          currentPeriodOf(actor, rule.per)
+          actor.getFlag(SYS_ID, "uses")?.[slug],
+          currentPeriodOf(actor, resource.per)
         );
-        phrases.push(getUsesLeft(Number(rule.max), spent));
+        phrases.push(getUsesLeft(resource.max, spent));
       }
     }
     const source = this.#sourceOf(effect);

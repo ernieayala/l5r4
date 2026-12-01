@@ -2,11 +2,12 @@
  * @module documents/actor/creation
  * @description What L5R4Actor's `_preCreate` does for an actor: the subtype's prototype token, its default image when
  * none is given, and the stored defaults the creation data leaves out (a PC's XP tracking flags and Void Points, an
- * NPC's wound mode). Changes the actor with `updateSource()`.
+ * NPC's wound mode), and each legacy bow among its items made a weapon. Changes the actor with `updateSource()`.
  */
 
 import { SYS_ID } from "../../config/constants.js";
 import { getIconPath } from "../../utils/icons.js";
+import { updateLegacyBowSource } from "../item/lifecycle/item-creation.js";
 
 /**
  * Set a new actor's defaults before creation, by subtype.
@@ -18,6 +19,9 @@ export function onActorPreCreate(actor, data) {
     updatePcCreateSource(actor, data);
   } else {
     updateNpcCreateSource(actor, data);
+  }
+  for (const item of actor.items) {
+    updateLegacyBowSource(item);
   }
 }
 

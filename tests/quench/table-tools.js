@@ -291,6 +291,48 @@ export function registerTableToolsTests(quench) {
             }
           })
         );
+
+        // #200
+        it(
+          "should give the uses the engine resolves, and drop an item's effect when the item goes",
+          clean(async function () {
+            this.timeout(10_000);
+            const { actor } = await actingPC();
+            const [item] = await actor.createEmbeddedDocuments("Item", [
+              {
+                name: "Quench spare Void",
+                type: "advantage",
+                effects: [
+                  {
+                    name: "Quench spare Void",
+                    transfer: true,
+                    system: { rules: [{ key: "Resource", max: "@rings.void.rank" }] }
+                  }
+                ]
+              }
+            ]);
+            await EffectPanelApplication.openOrClose();
+            const panel = foundry.applications.instances.get(`${SYS_ID}-effect-panel`);
+            const rowOf = () =>
+              [...panel.element.querySelectorAll("[data-source-uuid]")].find(r =>
+                r.textContent.includes("Quench spare Void")
+              );
+            try {
+              assert.isTrue(await waitFor(rowOf), "the item's effect is listed");
+              const max = actor.resources.void.max;
+              assert.isAbove(max, 0, "the formula resolved to the Void Ring");
+              assert.include(
+                rowOf().querySelector("[data-effect-lasts]").textContent,
+                game.i18n.localize("l5r4.apps.effectPanel.uses", { left: max, max }),
+                "a formula max, as the engine resolves it"
+              );
+              await item.delete();
+              assert.isTrue(await waitFor(() => !rowOf()), "the row leaves with its item");
+            } finally {
+              await panel.close({ animate: false });
+            }
+          })
+        );
       });
 
       describe("Hotbar macros", () => {
