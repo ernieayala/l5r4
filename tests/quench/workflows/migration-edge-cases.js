@@ -178,6 +178,16 @@ export function registerMigrationEdgeCaseTests(quench) {
           await migrateActor(npc, newRun(true));
           assert.deepInclude(npc._source.system.initiative, { roll: 0, keep: 0 }, "forced");
         });
+
+        // #235, Ernie's ruling: a forced run never repeats a step that would rewrite a current value
+        it("should leave a current NPC's Wound Rank count of 2 when forced", async () => {
+          const npc = track(
+            await createTestNPC({ name: "Migration: forced count", system: { nrWoundLvls: 2 } })
+          );
+          assert.equal(npc.getFlag(SYS_ID, MIGRATION_FLAG), MIGRATION_SCHEMA, "made now");
+          await migrateActor(npc, newRun(true));
+          assert.equal(npc._source.system.nrWoundLvls, 2, "Healthy and Out stay");
+        });
       });
 
       describe("A failed document", () => {

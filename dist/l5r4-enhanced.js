@@ -49,6 +49,7 @@ import L5R4NpcSheet from "../module/sheets/npc-sheet.js";
 import L5R4ActiveEffectConfig from "../module/sheets/active-effect-config.js";
 import { registerTemplates } from "../module/setup/preload-templates.js";
 import { migrateWorld } from "../module/setup/migrations.js";
+import { getLoadMigration } from "../module/setup/migrations/utils/helpers.js";
 import { registerSettings } from "../module/setup/settings/register-all.js";
 import { registerHandlebarsHelpers } from "../module/setup/register-handlebars.js";
 import { registerEnrichers } from "../module/setup/enrichers.js";
@@ -123,17 +124,21 @@ Hooks.once("quenchReady", async quench => {
  * **Migration System:**
  * On the active GM's client, while runMigration is on, every world load brings documents below the current
  * migration schema up to date (module/setup/migrations.js); documents already current are only read. Force
- * migration runs every step again once, then turns itself off.
+ * migration runs every step again once, even with runMigration off, then turns itself off (getLoadMigration, #235).
  *
  * @listens Hooks#ready
  */
 Hooks.once("ready", async () => {
-  if (!game.users.activeGM?.isSelf || !game.settings.get(SYS_ID, "runMigration")) {
+  const migration = getLoadMigration({
+    answering: Boolean(game.users.activeGM?.isSelf),
+    runMigration: game.settings.get(SYS_ID, "runMigration"),
+    forceMigration: game.settings.get(SYS_ID, "forceMigration")
+  });
+  if (!migration) {
     return;
   }
-  const force = game.settings.get(SYS_ID, "forceMigration");
-  await migrateWorld({ force });
-  if (force) {
+  await migrateWorld(migration);
+  if (migration.force) {
     await game.settings.set(SYS_ID, "forceMigration", false);
   }
 });

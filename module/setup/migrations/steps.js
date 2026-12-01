@@ -27,9 +27,10 @@ import { migrateActorIcon, migrateItemIcon } from "./icons/icon-paths.js";
 
 /**
  * A migration step: the schema it brings a document to, and what it does to one document, given the run, whose notes
- * it may extend for the GM. It throws when it fails.
- * @typedef {{schema: number, migrate: function(Document, import("../migrations.js").MigrationRun): Promise<void>}}
- *   MigrationStep
+ * it may extend for the GM. It throws when it fails. A `once` step rewrites a value its own conversion makes
+ * current, so a forced run leaves it out (Ernie's ruling, #235).
+ * @typedef {{schema: number, once?: boolean,
+ *   migrate: function(Document, import("../migrations.js").MigrationRun): Promise<void>}} MigrationStep
  */
 
 /**
@@ -70,7 +71,7 @@ export const ACTOR_STEPS = Object.freeze([
   { schema: 1, migrate: migrateNpcInitiative },
   { schema: 1, migrate: migrateEffectFreeTraitBase },
   { schema: 1, migrate: migrateActorIcon },
-  { schema: 2, migrate: migrateNpcWoundCount },
+  { schema: 2, once: true, migrate: migrateNpcWoundCount },
   { schema: 3, migrate: migrateRankPoints },
   { schema: 3, migrate: migrateStoredSystem }
 ]);
@@ -78,10 +79,9 @@ export const ACTOR_STEPS = Object.freeze([
 /**
  * The steps an unlinked token's own system values run, at its scene's schema: the actor steps that convert a value
  * the token may have set on its own sheet, reading only what its delta holds (#234).
- * @type {ReadonlyArray<{schema: number, migrate: function(TokenDocument, import("../migrations.js").MigrationRun):
- *   Promise<void>}>}
+ * @type {ReadonlyArray<MigrationStep>}
  */
 export const TOKEN_STEPS = Object.freeze([
-  { schema: 2, migrate: migrateTokenWoundCount },
+  { schema: 2, once: true, migrate: migrateTokenWoundCount },
   { schema: 3, migrate: migrateTokenRankPoints }
 ]);

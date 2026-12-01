@@ -207,7 +207,7 @@ Add `{label}` for your own text, as in `@Check[trait=ref]{Dodge}`. A Check link 
 | Optional rule: Honor Roll | Off | The GM starts each session with the New session token control |
 | Floating Wound and Void numbers | On | Shows Wound and Void Point changes over tokens (per player) |
 | Run migrations on startup | On | Converts older world data when the GM loads the world |
-| Force migration on startup | Off | Reruns every migration on the next load, then turns itself off |
+| Force migration on startup | Off | Reruns every migration on the next load, even with Run migrations off, then turns itself off |
 
 Each character chooses whether its armor stacks in its Armor Config window. By default only the best armor counts.
 
