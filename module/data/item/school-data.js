@@ -3,6 +3,7 @@
  * @description The data model of the `school` Item subtype.
  */
 
+import { SYS_ID } from "../../config/constants.js";
 import { booleanField, numberField, stringField } from "../fields.js";
 import CreationBonusData from "./creation-bonus-data.js";
 
@@ -32,10 +33,19 @@ export default class SchoolData extends CreationBonusData {
   }
 
   /**
-   * The School Rank: the rank set by hand, else the owner's Insight Rank, else 1 for an unowned School.
+   * The School Rank: the rank set by hand, else the owner's Insight Rank, else 1 for an unowned School. A School added
+   * beside another (Multiple Schools) starts at Rank 1 at the Insight Rank in `flags.l5r4-enhanced.firstInsightRank`
+   * and rises with each Insight Rank after; before it, the School Rank is 0 and nothing of the School is learned (#242).
+   * game-rules/64_advantages.md, p.151
    * @type {number}
    */
   get schoolRank() {
-    return this.rank || this.parent.actor?.system.insight?.rank || 1;
+    const insight = this.parent.actor?.system.insight?.rank;
+    if (this.rank || !insight) {
+      return this.rank || 1;
+    }
+    // Stored world data: a flag that is not a whole number is read as unset
+    const first = this.parent.getFlag(SYS_ID, "firstInsightRank");
+    return Number.isInteger(first) ? Math.max(0, insight - first + 1) : insight;
   }
 }
