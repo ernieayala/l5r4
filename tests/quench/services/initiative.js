@@ -670,6 +670,35 @@ export function registerInitiativeTests(quench) {
           );
         });
 
+        // #243: an NPC's Void Point for Initiative spends and adds +10, as a PC's does
+        // game-rules/25_rings_and_traits.md, p.78
+        it("should spend an NPC's marked Void Point and add +10 to its roll", async () => {
+          actor = await createTestNPC({
+            name: "Initiative: NPC Void Point",
+            system: { rings: { void: { rank: 2, value: 2 } } }
+          });
+          await actor.update({ "system.initiative.useVoid": true });
+          combat = await Combat.create({ scene: null, active: false });
+          const [combatant] = await combat.createEmbeddedDocuments("Combatant", [
+            { actorId: actor.id }
+          ]);
+          const formulas = [];
+          const hookId = Hooks.on("createChatMessage", message => {
+            if (message.flags?.core?.initiativeRoll) {
+              formulas.push(message.rolls[0].formula);
+            }
+          });
+          try {
+            await withGmAnswer(true, () => combat.rollInitiative(combatant.id));
+          } finally {
+            Hooks.off("createChatMessage", hookId);
+          }
+          assert.lengthOf(formulas, 1);
+          assert.match(formulas[0], /\+ 10$/, "the +10");
+          assert.equal(actor.system.rings.void.value, 1, "Void Points 2 - 1");
+          assert.isFalse(actor.system.initiative.useVoid, "mark cleared");
+        });
+
         // #165: the Void Point is the player's to spend, so a GM's Roll All sends it to them as a request card
         // game-rules/25_rings_and_traits.md, p.78
         it("should send a connected player's marked Void Point to them, and roll for whoever presses the card", async () => {

@@ -8,7 +8,7 @@ The actor's current Void Points as a row of ten dots under the Void Ring, as man
 | Parameters | `value` (`system.rings.void.value`), `max` (`system.rings.void.max`) |
 | SCSS | `scss/features/_void-points.scss` (target), holding `.l5r4-void-points` (`scss/features/_traits-rings.scss`) and the dot rules after it |
 | Block class | `l5r4-void-points` |
-| Handler | `BaseActorSheet#_onVoidPointsAdjust` (`module/sheets/base-actor-sheet.js`), then `VoidPointsHandler.updateVoidPoints` and `VoidPointsHandler.updateVoidDots` (`module/sheets/handlers/void-points-handler.js`) |
+| Handler | `BaseActorSheet#_onVoidPointsAdjust` (`module/sheets/base-actor-sheet.js`), then `VoidPointsHandler.updateVoidPoints` (`module/sheets/handlers/void-points-handler.js`) |
 | Shows in | PC sheet; NPC sheet when `showNpcVoidPoints` is on: `showVoidPoints=@root.showNpcVoidPoints` (`templates/actor/_partials/_stats-npc.hbs`) |
 | Game terms | Void Point, Void Ring (`game-rules/25_rings_and_traits.md, p.78`) |
 | Gallery | 0, 3, and 10 filled; hovered; focused; light and dark |
@@ -36,14 +36,14 @@ The dots are one button, so the ten dots are one target and one tab stop. The do
 | State | Look | Markup |
 | --- | --- | --- |
 | Empty dot | A ring in `--l5r4-color-void-point` | No `is-filled` |
-| Filled dot | A disc in `--l5r4-color-void-point`: fill, not color, tells filled from empty | `is-filled`, set by the template from `value` and by `updateVoidDots` after a change |
+| Filled dot | A disc in `--l5r4-color-void-point`: fill, not color, tells filled from empty | `is-filled`, set by the template from `value` |
 | Hover | `--l5r4-state-hover-filter` on the dots; dots use `--l5r4-color-void-point-hover` | `:hover` |
 | Focus-visible | Core's focus ring around the row of dots | `:focus-visible` |
 | Active | `--l5r4-state-pressed-filter`, `--l5r4-state-pressed-transform` | `:active` |
 | At 0 or 10 | Nothing changes, and the press says the count is at its bound (`warnAtLimit`, #142) | `data-value="0"` or `"10"` |
 | Read-only | Core disables the button on a sheet the viewer cannot edit (`button.md` B8) | Core's `disabled` |
 
-The template fills the dots from `value`; `updateVoidDots` repeats it, the tooltip and name included, after a change, which `VoidPointsHandler.updateVoidPoints` (`module/sheets/handlers/void-points-handler.js`) saves with `render: false`.
+The template fills the dots from `value`. `VoidPointsHandler.updateVoidPoints` (`module/sheets/handlers/void-points-handler.js`) saves a change as a normal update, so every client's open sheet of the actor redraws from it (#243).
 
 ## Tokens
 
@@ -80,7 +80,7 @@ No text in the dots. The label is "Void Points" on one line under them; a longer
 | V1 | The dots are one `<button type="button">` whose `data-tooltip` and `aria-label` name Void Points, the count, and the gestures | `tests/conventions/templates.test.js`; `tests/quench/design-gallery.js` |
 | V2 | Filled and empty differ by fill; hover and press read the state tokens | `tests/conventions/styles.test.js` (`foundations/states.md` rule 1); review |
 | V3 | Colors come from the Void Point tokens, defined for both themes | Stylelint `color-no-hex`; `tests/conventions/styles.test.js` |
-| V4 | `updateVoidDots` selects the button by `[data-action="adjust-void-points"]` and the dots by `[data-idx]`, never by class | ESLint `no-restricted-syntax` |
+| V4 | A change redraws every open sheet: the update is never saved with `render: false` and repainted on one client (#243) | Quench `l5r4-enhanced.feedback` |
 | V5 | The block is one partial, included once by `_traits-rings.hbs` | `tests/conventions/templates.test.js` (markup used twice) |
 | V6 | The dots keep their size: 12 px, one target for all ten; the 24 px minimum does not apply to them (Stage 17 decision 16) | Review, in the gallery (`foundations/space-and-size.md` S5) |
 
@@ -89,7 +89,7 @@ No text in the dots. The label is "Void Points" on one line under them; a longer
 | V1 | `data-tooltip` and `aria-label` both `{{localize "l5r4.ui.mechanics.rings.voidPointsValue" current=value max=max}}` (`templates/actor/_partials/_void-points.hbs`) | "Click: +1, right-click: -1", which names neither Void Points nor the count (modeled) |
 | V2 | `&:hover { filter: var(--l5r4-state-hover-filter); }` (`foundations/states.md` rule 1) | `&:hover { border-color: #888; transform: scale(1.2); }` (modeled) |
 | V3 | `border: var(--l5r4-border-width-thick) solid var(--l5r4-color-void-point);` (modeled) | `border: 2px solid #666;` (modeled) |
-| V4 | `root?.querySelector?.("[data-action='adjust-void-points']")` in `VoidPointsHandler.updateVoidDots` (`module/sheets/handlers/void-points-handler.js`) | `root?.querySelector?.(".void-points-dots")` (modeled) |
+| V4 | `context.actor.update({ "system.rings.void.value": next })` in `VoidPointsHandler.updateVoidPoints` (`module/sheets/handlers/void-points-handler.js`) | `actor.update(change, { render: false })`, then the dots repainted on the clicking client only (modeled) |
 | V5 | `{{> "systems/l5r4-enhanced/templates/actor/_partials/_void-points.hbs" value=system.rings.void.value max=system.rings.void.max}}` (`templates/actor/_partials/_traits-rings.hbs`) | The ten dots written out in each sheet's header (modeled) |
 | V6 | `block-size: var(--l5r4-size-void-point);` on each dot, the size `.l5r4-void-point` (`scss/features/_traits-rings.scss`) sets | `min-block-size: var(--l5r4-size-target);` on the button, which adds height under the Void Ring (modeled) |
 

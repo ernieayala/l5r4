@@ -61,7 +61,8 @@ export function bindInitiativeRequestCard(message, html) {
 }
 
 /**
- * Whether a combatant's Initiative holds a choice for a connected player: a PC that marked a Void Point and has one.
+ * Whether a combatant's Initiative holds a choice for a connected player: a character of theirs that marked a Void
+ * Point and has one.
  * game-rules/25_rings_and_traits.md, p.78
  * @param {foundry.documents.Combatant} combatant
  * @returns {boolean}
@@ -69,8 +70,7 @@ export function bindInitiativeRequestCard(message, html) {
 function isPlayersChoice(combatant) {
   const actor = combatant.actor;
   return (
-    actor?.type === "pc" &&
-    actor.system.initiative.useVoid &&
+    Boolean(actor?.system.initiative.useVoid) &&
     actor.system.rings.void.value > 0 &&
     hasActivePlayer(actor, game.users)
   );
