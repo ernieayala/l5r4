@@ -595,6 +595,35 @@ export function registerCombatTests(quench) {
           })
         );
 
+        // #239: Undo lifts Dead only when the Wounds left no longer kill, as a Void Point's reduction does
+        // game-rules/33_wounds.md, p.82
+        it(
+          "should keep Dead on Undo of a killing hit when a later hit still kills",
+          clean(async function () {
+            this.timeout(15_000);
+            const { actor, katana } = await attacker();
+            const target = await defender();
+            const out = target.system.woundLevels.out.value;
+            await target.update({ "system.suffered": out - 5 });
+            const hit = () =>
+              attack(actor, katana, target).then(a =>
+                rollDamageFromAttack(a, { askForOptions: false })
+              );
+            const killing = await hit();
+            await applyDamage(killing, [target]);
+            const later = await hit();
+            await applyDamage(later, [target]);
+            assert.isTrue(target.statuses.has("dead"));
+            await click(resultOf(killing), "[data-action='damage-undo']");
+            assert.isTrue(
+              await waitFor(() => resultOf(killing).getFlag(SYS_ID, "damageResult").undone),
+              "undone"
+            );
+            assert.isAbove(target._source.system.suffered, out, "the later hit still kills");
+            assert.isTrue(target.statuses.has("dead"), "still Dead");
+          })
+        );
+
         it(
           "should roll damage from the hit's Damage button and apply it to the selected token",
           clean(async function () {
@@ -1253,6 +1282,48 @@ export function registerCombatTests(quench) {
             assert.deepEqual(armorTns(), [base[0] - 5, base[1], base[2] + 10], "a new ward");
             assert.equal(effectsOf(actor, "guarding").length, 1);
             assert.equal(effectsOf(first, "guarded").length, 0);
+          })
+        );
+
+        // #239: a step that goes through the GM needs one connected, checked before the first write
+        it(
+          "should apply no Guard and roll no Knockdown contest for a player while no GM is connected",
+          clean(async function () {
+            const player = game.users.find(user => !user.isGM);
+            if (!player) {
+              this.skip();
+            }
+            const { actor, katana } = await attacker();
+            const ward = await defender();
+            const hit = await attack(actor, katana, ward, {
+              raises: 2,
+              "maneuver.knockdown": true
+            });
+            await actor.update({
+              [`ownership.${player.id}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER
+            });
+            // This client acts as the player, and every GM counts as away
+            const gm = game.users.current;
+            const gms = game.users.filter(user => user.isGM && user.active);
+            game.users.current = player;
+            gms.forEach(user => (user.active = false));
+            const warned = [];
+            const warn = ui.notifications.warn;
+            ui.notifications.warn = text => warned.push(text);
+            let guarded;
+            try {
+              assert.isNull(game.users.activeGM, "no GM connected");
+              guarded = await guard(actor, ward);
+              await rollContest(hit);
+            } finally {
+              ui.notifications.warn = warn;
+              gms.forEach(user => (user.active = true));
+              game.users.current = gm;
+            }
+            assert.isFalse(guarded);
+            assert.isEmpty(effectsOf(actor, "guarding"), "the guard holds no half Guard");
+            assert.notExists(contestRollsOf(hit).attacker, "no roll the GM could not settle");
+            assert.deepEqual(warned, Array(2).fill(T("l5r4.ui.effects.noGM")));
           })
         );
 

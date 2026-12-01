@@ -43,6 +43,15 @@ export function isAnsweringGmClient() {
 }
 
 /**
+ * Whether a request from this client can reach a GM: this user is a GM, or a GM is connected. An operation that writes
+ * in several steps, some through the GM, checks it before the first, so none half-applies (#164, #239).
+ * @returns {boolean}
+ */
+export function canReachGm() {
+  return game.user.isGM || Boolean(game.users.activeGM);
+}
+
+/**
  * Register a GM query that only the answering GM client runs. Another client of the GM user neither runs it nor
  * answers, so core takes the answering client's result.
  * @param {string} name - The query name, in `CONFIG.queries`

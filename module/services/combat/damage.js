@@ -217,26 +217,23 @@ function buildResultNotes(result) {
 
 /**
  * Spend the damaged actor's Void Point for 10 fewer Wounds from this damage. Runs in the actor's write queue; a card
- * whose Void Point is spent or whose damage is undone, as a second click finds it, changes nothing.
+ * whose Void Point is spent or whose damage is undone, as a second click finds it, changes nothing. Whether the spend
+ * passed the Round's limit goes back to the client that asked, so the spender sees the warning, not the GM (#239).
  * game-rules/25_rings_and_traits.md, p.78
  * @param {ChatMessage} card - A damage result card
  * @param {Actor} actor - The damaged actor
- * @returns {Promise<void>}
+ * @returns {Promise<{overLimit: boolean}>}
  */
 async function spendVoidPointOnDamage(card, actor) {
   const result = card.getFlag(SYS_ID, "damageResult");
   if (result.voidSpent || result.undone) {
-    return;
+    return { overLimit: false };
   }
   const spend = await spendQueuedVoidPoints(actor, 1, stored => ({
     "system.suffered": Math.max(0, stored.suffered - getVoidReduction(result.wounds))
   }));
   if (!spend.spent) {
-    ui.notifications?.warn(T("l5r4.ui.mechanics.wounds.noVoidPoints"));
-    return;
-  }
-  if (spend.overLimit) {
-    warnVoidLimit(actor);
+    throw new Error("l5r4.ui.mechanics.wounds.noVoidPoints");
   }
   // Back below the Wounds that kill, the Void Point saves the life this damage took, as Undo would (#117)
   const saved = result.killed && !isDead(toInt(actor.system.suffered), deathThresholdOf(actor));
@@ -244,11 +241,14 @@ async function spendVoidPointOnDamage(card, actor) {
     await actor.toggleStatusEffect("dead", { active: false });
   }
   await postResult(actor, { ...result, voidSpent: true, killed: result.killed && !saved }, card);
+  return { overLimit: spend.overLimit };
 }
 
 /**
- * Undo a damage result: take its Wounds back off, return a Void Point spent on it, and lift a Dead status it gave.
+ * Undo a damage result: take its Wounds back off, return a Void Point spent on it, and lift a Dead status it gave once
+ * the Wounds left no longer kill, as a Void Point's reduction does (#117, #239): a later hit can keep the actor dead.
  * Runs in the actor's write queue; a result already undone changes nothing.
+ * game-rules/33_wounds.md, p.82
  * @param {ChatMessage} card - A damage result card
  * @param {Actor} actor - The damaged actor
  * @returns {Promise<void>}
@@ -264,7 +264,7 @@ async function applyDamageUndo(card, actor) {
     "system.suffered": Math.max(0, stored.suffered - taken),
     ...(result.voidSpent ? { "system.rings.void.value": stored.rings.void.value + 1 } : {})
   });
-  if (result.killed) {
+  if (result.killed && !isDead(toInt(actor.system.suffered), deathThresholdOf(actor))) {
     await actor.toggleStatusEffect("dead", { active: false });
   }
   await postResult(actor, { ...result, undone: true }, card);
@@ -274,7 +274,7 @@ async function applyDamageUndo(card, actor) {
  * Run a damage action as the GM: what the requesting user may do is checked here.
  * @param {{action: string, messageId: string, actorUuid?: string}} request
  * @param {User} user - The requesting user
- * @returns {Promise<void>}
+ * @returns {Promise<{overLimit: boolean}|undefined>} For Reduce with Void, whether it passed the Round's limit
  */
 async function applyDamageAction({ action, messageId, actorUuid }, user) {
   const message = game.messages.get(String(messageId));
@@ -295,10 +295,12 @@ async function applyDamageAction({ action, messageId, actorUuid }, user) {
     if (!user.isGM && !actor.testUserPermission(user, "OWNER")) {
       throw new Error("l5r4.ui.requests.onlyOwnerVoid");
     }
-    await queueActorWrite(actor, () => spendVoidPointOnDamage(message, actor));
-  } else if (action === "undo") {
+    return queueActorWrite(actor, () => spendVoidPointOnDamage(message, actor));
+  }
+  if (action === "undo") {
     await applyRequestedUndo(message, { result, actor }, user);
   }
+  return undefined;
 }
 
 /**
@@ -476,10 +478,16 @@ function getPlayerDamageProblem(message, actor, user) {
 }
 
 /**
- * Ask the active GM to run a damage action, or run it when this user is the GM; a refusal is shown to this user.
+ * Ask the active GM to run a damage action, or run it when this user is the GM; a refusal is shown to this user, and
+ * so is a Void Point that passed the Round's limit, on the spender's client (#239).
+ * game-rules/25_rings_and_traits.md, p.78
  * @param {object} request
  * @returns {Promise<void>}
  */
 async function requestDamageAction(request) {
-  await requestGmQuery(DAMAGE_QUERY, request, applyDamageAction);
+  const answer = await requestGmQuery(DAMAGE_QUERY, request, applyDamageAction);
+  if (answer?.overLimit) {
+    const result = game.messages.get(request.messageId)?.getFlag(SYS_ID, "damageResult");
+    warnVoidLimit(await fromUuid(result.actorUuid));
+  }
 }

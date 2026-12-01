@@ -18,7 +18,7 @@ import { hasActivePlayer } from "../../utils/ownership.js";
 import { askConfirm } from "../dialog.js";
 import { rollTrait } from "../dice/rolls/trait-roll.js";
 import { applyEffectAnywhere, effectsOf } from "../effects/apply.js";
-import { registerGmQuery, requestGmQuery } from "../gm-client.js";
+import { canReachGm, registerGmQuery, requestGmQuery } from "../gm-client.js";
 import { contestRollsOf, getContestOutcome } from "./contest-rolls.js";
 import { canActFor, postReplacedTooLate } from "./flow.js";
 
@@ -28,16 +28,19 @@ export const REPLACE_CONTEST_QUERY = `${SYS_ID}.replaceContestRoll`;
 /**
  * Roll Strength for each side of the contest the user may roll and that has not rolled, then settle it when both have.
  * A side a connected player owns is that player's to roll, Void Point and Raises included, so a GM's press skips it;
- * with nothing else to roll, the GM is asked whether to roll it for them (#165).
+ * with nothing else to roll, the GM is asked whether to roll it for them (#165). A Knockdown this client may settle on a
+ * target it does not own goes through the GM, so with none connected nothing is rolled (#239).
  * game-rules/25_rings_and_traits.md, p.78
  * @param {ChatMessage} attack - The attack message (kind "attack", a hit with Knockdown or Disarm)
  * @returns {Promise<void>}
  */
 export async function rollContest(attack) {
-  const sides = {
-    attacker: fromUuidSync(attack.system.actorUuid),
-    target: fromUuidSync(attack.system.target.uuid)
-  };
+  const sides = sidesOf(attack);
+  const needsGm = attack.system.maneuvers.knockdown && sides.target && !sides.target.isOwner;
+  if (needsGm && !canReachGm()) {
+    ui.notifications?.warn(T("l5r4.ui.effects.noGM"));
+    return;
+  }
   const rolls = contestRollsOf(attack);
   const open = Object.keys(sides).filter(side => sides[side]?.isOwner && !rolls[side]);
   const own = open.filter(side => !game.user.isGM || !hasActivePlayer(sides[side], game.users));
@@ -84,6 +87,18 @@ export function registerContestQueries() {
   registerGmQuery(REPLACE_CONTEST_QUERY, (request, { user }) =>
     applyContestReplacement(request, user)
   );
+}
+
+/**
+ * The contest's two sides: the attacker and the attack's target.
+ * @param {ChatMessage} attack - The attack message
+ * @returns {{attacker: Actor|null, target: Actor|null}}
+ */
+function sidesOf(attack) {
+  return {
+    attacker: fromUuidSync(attack.system.actorUuid),
+    target: fromUuidSync(attack.system.target.uuid)
+  };
 }
 
 /**
@@ -214,10 +229,7 @@ async function updateContestOutcome(attack, before) {
   if (after.tie === before.tie && after.winner === before.winner) {
     return;
   }
-  const sides = {
-    attacker: fromUuidSync(attack.system.actorUuid),
-    target: fromUuidSync(attack.system.target.uuid)
-  };
+  const sides = sidesOf(attack);
   if (before.winner === "attacker" && attack.system.maneuvers.knockdown) {
     const given = effectsOf(sides.target, "prone").filter(e => e.origin === attack.uuid);
     await sides.target.deleteEmbeddedDocuments(

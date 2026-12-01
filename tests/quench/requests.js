@@ -2,6 +2,7 @@ import { SYS_ID } from "../../module/config/constants.js";
 import { CHAT_TEMPLATES } from "../../module/config/templates.js";
 import { APPLY_EFFECT_QUERY, applyEffect } from "../../module/services/effects/apply.js";
 import { rollCheck } from "../../module/services/dice/check/roll-check.js";
+import { rollAgainKeepBetter } from "../../module/services/dice/check/chat-actions.js";
 import {
   SPEND_VOID_QUERY,
   spendVoidPoint
@@ -444,6 +445,45 @@ export function registerRequestsTests(quench) {
           })
         );
 
+        // #239: the spender sees the Round's limit warning, so the GM side answers with it and warns no one
+        // game-rules/25_rings_and_traits.md, p.78
+        it(
+          "should answer a damage card's Void Point past the Round's limit to the player, not warn the GM",
+          clean(async () => {
+            const target = await playersCharacter();
+            await target.update({ "system.rings.void.value": 2 });
+            const combat = track(
+              await foundry.documents.Combat.implementation.create({ scene: null, active: true })
+            );
+            await combat.createEmbeddedDocuments("Combatant", [
+              { actorId: target.id, initiative: 10 }
+            ]);
+            await combat.startCombat();
+            await askVoid(target);
+            const damage = await playersDamage(target);
+            await askDamage({ action: "apply", messageId: damage.id, actorUuid: target.uuid });
+            const warn = ui.notifications.warn;
+            const warned = [];
+            ui.notifications.warn = (text, ...rest) => (
+              warned.push(text),
+              warn.call(ui.notifications, text, ...rest)
+            );
+            let answer;
+            try {
+              answer = await askDamage({ action: "void", messageId: resultOf(damage).id });
+            } finally {
+              ui.notifications.warn = warn;
+            }
+            assert.deepEqual(answer, { overLimit: true }, "the player's client warns");
+            assert.notInclude(
+              warned,
+              game.i18n.localize("l5r4.ui.effects.voidLimit", { name: target.name }),
+              "not the GM's"
+            );
+            assert.equal(target._source.system.suffered, 8, "never blocked");
+          })
+        );
+
         it(
           "should spend a player's Void Points on the GM, one request after another",
           clean(async () => {
@@ -584,6 +624,22 @@ export function registerRequestsTests(quench) {
               { user: game.user }
             );
             assert.isNull(card.getFlag(SYS_ID, "flow").state.rolls.assessment[0], "cleared");
+            // #239: a re-roll of the roll the Redo cleared comes too late, and the table is told so
+            const posted = [];
+            const hook = Hooks.on("createChatMessage", message => posted.push(track(message)));
+            try {
+              await rollAgainKeepBetter(roll);
+            } finally {
+              Hooks.off("createChatMessage", hook);
+            }
+            const tooLate = game.i18n.localize("l5r4.ui.requests.replacedTooLate", {
+              name: duelist.name
+            });
+            assert.isTrue(
+              posted.some(m => foundry.utils.parseHTML(m.content).textContent.includes(tooLate)),
+              "too late"
+            );
+            assert.isNull(card.getFlag(SYS_ID, "flow").state.rolls.assessment[0], "still cleared");
 
             const grappler = track(await createTestPC({ name: "Requests: grappler" }));
             const gone = await createTestPC({ name: "Requests: gone" });

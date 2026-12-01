@@ -10,20 +10,26 @@ import { SYS_ID } from "../../config/constants.js";
 import { T } from "../../utils/localization.js";
 import { applyEffectAnywhere, effectsOf } from "../effects/apply.js";
 import { askGmAllow } from "../gm-allow.js";
-import { registerGmQuery, requestGmQuery } from "../gm-client.js";
+import { canReachGm, registerGmQuery, requestGmQuery } from "../gm-client.js";
 
 /** Name of the GM query that ends a guard's Guard (registered in registerGuardQueries). */
 export const END_GUARD_QUERY = `${SYS_ID}.endGuard`;
 
 /**
  * Guard a character: both statuses count from the guard's Turn. A guard protects one character, so a Guard the guard
- * already holds ends first, on the same ward or another (#168).
+ * already holds ends first, on the same ward or another (#168). A step that goes through the GM needs one connected,
+ * checked before the first write, so a Guard never half-applies (#239).
  * game-rules/38_maneuvers.md, p.87
  * @param {Actor} protector - The guard
  * @param {Actor} ward
  * @returns {Promise<boolean>} Whether the guard was set
  */
 export async function guard(protector, ward) {
+  const guarding = effectsOf(protector, "guarding").length > 0;
+  if (!canReachGm() && (guarding || !protector.isOwner || !ward.isOwner)) {
+    ui.notifications?.warn(T("l5r4.ui.effects.noGM"));
+    return false;
+  }
   // Not in the Full Attack Stance, unless the GM allows it (#223)
   const allowed =
     !protector.statuses.has("fullAttackStance") ||
@@ -35,7 +41,7 @@ export async function guard(protector, ward) {
   if (!allowed) {
     return false;
   }
-  if (effectsOf(protector, "guarding").length) {
+  if (guarding) {
     await requestGmQuery(END_GUARD_QUERY, { protectorUuid: protector.uuid }, ({ protectorUuid }) =>
       endGuard(protectorUuid)
     );
