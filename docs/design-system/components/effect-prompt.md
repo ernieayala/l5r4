@@ -27,7 +27,7 @@ All classes and the action are fixed names ([chat card](chat-card.md#fixed-names
 | Variant | `request.kind` | Title | Text |
 | --- | --- | --- | --- |
 | Save | `save` | `saveTitle` with the effect | `saveText` with the Ring or Trait and the TN |
-| Full Defense | `fullDefense` | The stance's name | The stance's description key |
+| Full Defense | `fullDefense` | The stance's name | The stance's description key. Posted at the Turn's start, when the roll dialog is closed, and when a GM puts a connected player's character in the stance (`onCreateActiveEffectFullDefense` (`module/services/effects/automation.js`), #240) |
 | Concentration | `concentration` | `saveTitle` with the effect | `saveText` with Willpower and the TN |
 
 ## States

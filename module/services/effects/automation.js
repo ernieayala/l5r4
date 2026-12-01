@@ -18,6 +18,7 @@ import { SYS_ID } from "../../config/constants.js";
 import { DIALOG_TEMPLATES } from "../../config/templates.js";
 import { isOwnChange } from "../../utils/change-origin.js";
 import { R, T } from "../../utils/localization.js";
+import { hasActivePlayer } from "../../utils/ownership.js";
 import { toInt } from "../../utils/type-coercion.js";
 import { isAnsweringGmClient } from "../gm-client.js";
 import { askConfirm } from "../dialog.js";
@@ -135,20 +136,25 @@ export async function onUpdateActorWounds(actor, changes, options) {
 /**
  * Ask for the Full Defense roll on the client that took the stance (module/utils/change-origin.js). A roll dialog
  * closed without rolling leaves the stance with no Armor TN bonus, so the Full Defense card is posted for the roll to
- * be made from chat (#142).
+ * be made from chat (#142). A GM who puts a connected player's character in the stance posts the card at once: the
+ * roll and its choices are the player's (#165, #240).
  * game-rules/36_stances.md, p.84
  * @param {ActiveEffect} effect
  * @param {object} options - The creation's options
  * @returns {Promise<void>}
  */
 export async function onCreateActiveEffectFullDefense(effect, options) {
+  const actor = effect.parent;
   if (
-    isOwnChange(options, game.socket.id) &&
-    effect.parent?.documentName === "Actor" &&
-    effect.statuses.has("fullDefenseStance") &&
-    !(await rollFullDefense(effect.parent))
+    !isOwnChange(options, game.socket.id) ||
+    actor?.documentName !== "Actor" ||
+    !effect.statuses.has("fullDefenseStance")
   ) {
-    await postFullDefensePrompt(effect.parent);
+    return;
+  }
+  const players = game.user.isGM && hasActivePlayer(actor, game.users);
+  if (players || !(await rollFullDefense(actor))) {
+    await postFullDefensePrompt(actor);
   }
 }
 
