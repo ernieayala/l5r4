@@ -30,14 +30,15 @@ const startedAt = Date.now();
 const others = new Map();
 
 /**
- * Whether this client does the GM user's work: a GM client that no other present GM client started before.
+ * Whether this client does the GM user's work: a client of the active GM, the only user core sends GM queries to,
+ * that no other present client of that user started before (#231).
  * @returns {boolean}
  */
 export function isAnsweringGmClient() {
-  if (!game.user?.isGM) {
+  if (!game.user?.isActiveGM) {
     return false;
   }
-  const self = { id: game.socket.id, startedAt };
+  const self = { id: game.socket.id, userId: game.user.id, startedAt };
   return isAnsweringClient(self, [...others.values()], { now: Date.now(), ttl: CLIENT_TTL_MS });
 }
 
@@ -135,7 +136,7 @@ export function onGmClientMessage(message, senderId) {
   if (!Number.isFinite(started)) {
     return;
   }
-  others.set(id, { id, startedAt: started, seen: Date.now() });
+  others.set(id, { id, userId: senderId, startedAt: started, seen: Date.now() });
   // A browser throttles the timers of a background tab, so an earlier client's own heartbeat can lapse while it still
   // answers queries, and both would answer. It answers each later client's heartbeat at once instead: a socket event
   // is not throttled (#186). A later client does not answer an earlier one's, so no reply loops.

@@ -268,6 +268,24 @@ export function registerChangeOriginTests(quench) {
           })
         );
 
+        // #231: core sends GM queries only to the active GM, so an Assistant GM's earlier client never takes them
+        it(
+          "should keep answering when an Assistant GM's client started earlier",
+          clean(async () => {
+            const [assistant] = await foundry.documents.User.createDocuments([
+              { name: "Quench Assistant GM", role: CONST.USER_ROLES.ASSISTANT }
+            ]);
+            onGmClientMessage({ ...earlier, type: "hello" }, assistant.id);
+            try {
+              assert.isTrue(game.user.isActiveGM, "this user is the active GM");
+              assert.isTrue(isAnsweringGmClient(), "this client still answers");
+            } finally {
+              onGmClientMessage({ ...earlier, type: "bye" }, assistant.id);
+              await assistant.delete();
+            }
+          })
+        );
+
         // #186: a background tab's timers are throttled, so an earlier client answers each later heartbeat at once
         it("should answer a later GM client's heartbeat, and not an earlier one's", async () => {
           const later = { id: "quench-later-gm-client", startedAt: Date.now() + 60_000 };
