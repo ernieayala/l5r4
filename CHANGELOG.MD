@@ -7,7 +7,115 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
-## [4.0.0] - Unreleased
+## [4.0.1] - 2026-12-01
+
+4.0.1 fixes what play and code reviews found in 4.0.0 and adds translations of the 4.0.0 text. It needs the same Foundry VTT 14.370 or later. Page numbers are the Core Rulebook's printed pages.
+
+### Upgrading from 4.0.0
+
+- Back up the world, then open it as a GM with "Run migrations on startup" on. The system updates each document once:
+  - An NPC's Wound Rank count now includes Out, so a stored count of 1 or 2 moves up one and the NPC keeps the ranks it had (#155).
+  - A rank track below zero, such as a negative Status, is stored as its rank and points (pp.94-95) (#195).
+  - A Skill's rules now reach attacks made with it (p.80). An item that also carried a copy of the rule for attacks loses that copy, and a stored Fatigued or Fasting effect keeps its Skill penalty off attacks (#173).
+  - A world upgraded from 3.2.1 has the old 3.x fields removed from its saved data (#182). A kata's or kiho's 3.x cost is kept for the XP history, and a kiho at cost 0 becomes a School Kiho (p.231). One whisper to the GM lists each School Kiho, each XP change, and each item whose Free Raises now wait to be used.
+- The icon migration keeps item art you chose (#180), and the Emphasis migration matches old names only exactly or as singular and plural (#153).
+- NPCs get "From armor": the part of the Armor TN that worn armor gives, which Grappled, Stunned, and armor-ignoring attacks take away (pp.88-89, 199) (#152). It starts at 0, so each NPC's Armor TN stays as entered until you fill it in.
+- Schools get a kiho access choice. Blank reads the School as 4.0.0 did (p.266) (#159).
+
+### Added
+
+- Translations of the 4.0.0 text into German, Spanish, French, Brazilian Portuguese, and Russian, machine-made and open to native review (#128). Text added since shows in English until translated.
+- PT Sans Narrow (SIL Open Font License 1.1) for Cyrillic text in core's display face (#161).
+- Rule checks never dead-end (#223). Where the system refused before, a player's attempt asks the active GM to allow it, and a GM's own action is confirmed and goes through. This covers an effect or damage no roll of the player's backs, undoing someone else's damage, Void for Armor TN after the Round's first Turn, an item with unmet prerequisites, a duel with a Dazed duelist, Guard in the Full Attack Stance, a second Honor Roll in a session, maneuvers the attack's Raises do not pay for, a spell cast with no slot left (#158), and a prompt card whose time has passed (#179).
+- When the GM rolls Initiative, a player character whose connected player marked a Void Point, with one left, gets a request card that player rolls (p.78). The GM's Roll Contested Strength rolls only the sides no connected player owns, then asks the GM whether to roll the rest (#165).
+- Windows keep what you entered when they refuse it, and mark the field (#141). An action that changes nothing says why, and a choice made for you says what was chosen (#142).
+
+### Fixed
+
+Rolls:
+
+- Keep only applies after the Ten Dice Rule (p.77) (#150)
+- Declared Raises count in contests, grapples, and duels: a roll with Raises wins only by beating the other by 5 per Raise (pp.80, 87) (#166)
+- Free Raises left after the TN and maneuvers become Increased Damage (pp.79, 87) (#157)
+- A grapple Hit can take the grapple Skill's Free Raises (p.88) (#167)
+- A Ring Roll cast as a spell is a Spell Casting Roll, so spell rules, slots, and the School Rank limit apply (pp.163-164) (#194)
+- Every spell cast spends a slot (p.163) (#158)
+- The Fear test posts one Fear card each player rolls from through the roll dialog, so a Void Point can be spent on it (pp.78, 90) (#151)
+- An Honor Roll or re-roll replaces the original in the duel, contest, or grapple that recorded it, and a double click rolls once (p.92) (#169)
+- A Void Point spend that fails gives back what the roll took (p.78) (#138), and Void Points are spent through the GM, so two clients cannot spend the same point (#170)
+- The sheet's roll buttons show the pool the roll uses, with the Ten Dice Rule and every bonus (p.77) (#192)
+
+Combat:
+
+- Lost characters add their Taint Rank to Initiative (pp.81, 279) (#147)
+- Disarm damage rolls 2k1 without the weapon's explode value or rules (p.86) (#148)
+- The -10 for shooting into melee range is offered on every ranged attack, not only bows (p.199) (#149)
+- Range rules apply only to attacks and their damage; ranged Armor TN bonuses stack by type and never take the TN below 5 (#171)
+- A missed attack's card lists its maneuvers and what its Raises paid for (#136), and the attack dialog shows maneuver costs as they are chosen (pp.79, 86) (#135)
+- Using Guard again replaces the old Guard (p.87) (#168). Guard, Full Defense, Void Armor, Center, and effects timed in Rounds or Turns end with their combat (p.84) (#178)
+- Void for Armor TN is allowed during the Round's first Turn, whoever's Turn it is (p.78) (#197)
+- Duel and grapple steps run once and in order, and the GM can redo or end a card (p.87) (#164)
+- A creature with its own Wound list dies at the Wounds that list names (pp.318, 320) (#146)
+- The same condition applied twice is held once (pp.89-90) (#177)
+- Damage, condition, and grapple buttons stay pressable, and the card records what they did (#140, #223). A player's second Apply from a double click asks the GM instead of landing twice, and two results posted together both show on the card (#228)
+
+Characters and XP:
+
+- Kiho are tested, priced, and capped by the buyer's School: another monk school pays 1.5 times, a shugenja or ninja twice, and a buyer outside the Brotherhood knows no more kiho than the School Rank; the GM may still add one (pp.261, 266) (#159)
+- A Skill granted by two items gets no more free ranks than it holds (p.103) (#160)
+- A second School gives no creation Trait bonus (pp.102, 105) (#156)
+- A School's Trait bonus stays in XP prices beside a legacy free Family rank (p.103) (#154)
+- The XP manager shows errors and overspent XP instead of numbers that look real (p.103) (#145)
+- A grant whose item cannot be found is noted to the GM and tried again later (#143)
+- Rank controls reach 10, +1 never lowers a value, and NPC Trait arrows store the Trait without effect bonuses (p.76) (#196)
+- A negative Status is stored and shown as its value (pp.94-95) (#195)
+
+Rules on items and effects:
+
+- A legacy bow's roll rules apply to its own rolls only, as a weapon's do, and a self Cost rule prices only the item that carries it, so an effect's no longer reprices every rank (#174)
+- Rule values are checked: no NaN, Infinity, or fractions where a whole number belongs, the editor shows the error, and unknown fields are refused (#172)
+- Selectors match Skill names and types whatever their case or spacing (#173)
+- Rules that test the Wound Rank or a Ring see it during preparation (#175)
+- Rule summaries describe each rule as the engine applies it (#199)
+- Item effects open in the system's effect sheet with its Rules tab (#179)
+
+Compendium packs:
+
+- Bayushi and Mirumoto bonuses apply; Steel Within Silk and Thousand Fortunes are corrected; the Togashi Tattooed Order is added (#176)
+- Spells show their keywords, and legacy bow items become weapons with weapon preparation (#202, #229)
+
+Sheets and windows:
+
+- Dialogs scroll their fields and keep their buttons in view (#134)
+- Armor, Combat, and Wound configuration save each field as it changes (#137) and edit stored values, so rules no longer count twice (#184)
+- The NPC sheet shows every item it holds, enriches its notes, and binds its portrait once (#183)
+- The weapon sheet keeps its Skill, and NPC and world weapons can set it (#190)
+- A gear button brings the open window to the front instead of opening a second (#189)
+- The Condition manager changes only the conditions it offers, one click at a time (#191)
+- Item chat cards show a bow's damage and only the Masteries reached (pp.133, 199) (#193)
+- The effect panel shows lengths and uses left as they stand (#200)
+- The PC sheet keeps its Clan current, Observers can read its items, and its controls follow ownership changes (#201)
+- Custom Emphases take names in any script, and players change them through the GM (#188); saving a Skill keeps every Emphasis it holds (p.133) (#187)
+- Translated sheets keep units beside their numbers and fit their selects (#161)
+- Notices name the real reason (#144), and cards, the rest card, and the Ring filter show readable text (#185)
+- Each client plays only the animations it may see: hidden attackers and blind rolls stay hidden, arrows point the right way, and auras follow statuses (#198)
+
+Players and the GM:
+
+- A player is told why the GM's side refused a request (#139)
+- The GM's side checks what a player sends: an effect needs a roll that backs it, damage comes only from the player's own roll, flow cards only from the GM with fresh rolls, contest rolls and prompt answers only from who may make them, and a request card's Roll only on cards the GM posted (#162)
+- A player's socket message cannot stop the GM's windows answering (#163), and a GM window in a background tab stays counted, so one client does the GM's work (#186)
+- GM-side writes to one actor run one at a time, so none is lost (#170)
+
+### For module and macro authors
+
+- New GM queries: `l5r4-enhanced.allow`, `.spendVoid`, `.endGuard`, `.startGrapple`, `.replaceContestRoll`, `.changeCustomEmphases`. A refusal is thrown as an i18n key under `l5r4.ui.requests`.
+- `roll` messages store `maneuvers.cost` and `range`.
+- `actor.system.kihoBuyer` reports how a character learns kiho, from its Schools.
+
+---
+
+## [4.0.0] - 2026-11-23
 
 4.0.0 runs on Foundry VTT 14 only and automates most of the Core Rulebook's mechanics: rules carried as data on items and effects, one roll dialog for every roll, effects that expire on their own, and damage that goes from the attack card to the target's Wounds. Page numbers below are the Core Rulebook's printed pages.
 
