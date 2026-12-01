@@ -1,5 +1,6 @@
 <div class="l5r4-check-dialog standard-form" data-check-dialog>
-  <p class="l5r4-check-dialog-pool">{{localize "l5r4.ui.check.pool"}}: <strong>{{pool}}</strong></p>
+  {{!-- The pool the choices below would roll; check/dialog.js keeps it current as they change (#236) --}}
+  <p class="l5r4-check-dialog-pool">{{localize "l5r4.ui.check.pool"}}: <strong data-check-pool aria-live="polite">{{pool}}</strong></p>
 
   {{#if modifiers.length}}
     <fieldset class="l5r4-check-dialog-group">

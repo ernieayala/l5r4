@@ -1,6 +1,41 @@
 import { describe, expect, it } from "vitest";
 import { SYS_ID } from "../../../module/config/constants.js";
-import { migrateLegacyCostSource, toBowWeaponSystem } from "../../../module/utils/item-source.js";
+import {
+  migrateLegacyCostSource,
+  toBowWeaponSystem,
+  buildCopySource
+} from "../../../module/utils/item-source.js";
+
+// #233: a School copied from one character carries that character's grant records
+describe("buildCopySource", () => {
+  it("should drop the flags that describe the item on its last actor and keep the rest", () => {
+    const source = {
+      name: "Akodo Bushi",
+      flags: {
+        core: { sourceId: "Compendium.x" },
+        [SYS_ID]: {
+          grants: [{ uuid: "Compendium.y", rank: 1 }],
+          grantedBy: "abc",
+          waitingFor: ["Kenjutsu"],
+          secondSchool: true,
+          legacyCost: 2,
+          migrationSchema: 3
+        }
+      }
+    };
+    expect(buildCopySource(source).flags).toEqual({
+      core: { sourceId: "Compendium.x" },
+      [SYS_ID]: { legacyCost: 2, migrationSchema: 3 }
+    });
+    expect(source.flags[SYS_ID].grants, "the dragged item's own data is left alone").toHaveLength(
+      1
+    );
+  });
+
+  it("should leave a source with no system flags as it is", () => {
+    expect(buildCopySource({ name: "Tea Set" })).toEqual({ name: "Tea Set" });
+  });
+});
 
 // #182: 3.2.1 charged a kata's or kiho's typed cost; a kiho at 0 was a monk's free School kiho
 describe("migrateLegacyCostSource", () => {

@@ -583,6 +583,43 @@ export function registerXpManagerTests(quench) {
           assert.include(dialog.element.textContent, capped);
         });
 
+        // #241: the history follows a cap change, and the GM's cap control never disappears
+        it("should mark the history again when the cap changes, and keep the cap control at 0", async function () {
+          this.timeout(10_000);
+          await actor.createEmbeddedDocuments("Item", [
+            { name: "Quench Doubt", type: "disadvantage", system: { cost: 6 } },
+            { name: "Quench Phobia", type: "disadvantage", system: { cost: 8 } }
+          ]);
+          dialog = new XpManagerApplication(actor);
+          await dialog.render(true);
+          const overCapText = () =>
+            dialog.element.textContent.includes(
+              game.i18n.localize("l5r4.character.experience.overCap", {
+                name: actor.system._xp.entries.find(e => e.overCap)?.name ?? "-",
+                over: 4
+              })
+            );
+          assert.isTrue(overCapText(), "4 past the cap of 10");
+          const setCap = async cap => {
+            await actor.setFlag(SYS_ID, "disadvantageCap", cap);
+            await dialog.render(true);
+          };
+          await setCap(14);
+          const history = () => actor.getFlag(SYS_ID, "xpSpentCache") ?? [];
+          assert.isTrue(
+            await waitFor(() => history().every(entry => !entry.overCap)),
+            "no Disadvantage past a cap of 14"
+          );
+          await setCap(0);
+          const capButton = () =>
+            dialog.element.querySelector('[data-action="change-disadvantage-cap"]');
+          assert.exists(capButton(), "the GM can raise a cap of 0 again");
+          assert.isTrue(
+            await waitFor(() => history().filter(entry => entry.overCap).length === 2),
+            "both past a cap of 0"
+          );
+        });
+
         it("should say an XP change that could not be saved was not", async () => {
           dialog = new XpManagerApplication(actor);
           await dialog.render(true);

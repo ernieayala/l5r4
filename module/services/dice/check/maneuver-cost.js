@@ -127,10 +127,11 @@ function updateManeuverCost(form, check, attack) {
   });
   const warning = form.querySelector("[data-maneuver-short]");
   warning.hidden = affordable;
-  warning.querySelector("[data-maneuver-short-text]").textContent = F(
-    "l5r4.ui.combat.notEnoughRaises",
-    { cost, raises: terms.raises }
-  );
+  // An Unskilled Roll takes no Raises, so the reason is the Skill, not the count (#237)
+  // game-rules/30_skill_rolls_expanded.md, p.80
+  warning.querySelector("[data-maneuver-short-text]").textContent = terms.raisesAllowed
+    ? F("l5r4.ui.combat.notEnoughRaises", { cost, raises: terms.raises })
+    : F("l5r4.ui.combat.maneuversUnskilled", { cost });
   form.querySelector("[data-action='ok']").disabled = !affordable && !unlocked;
   const locked = updateManeuverChoices(form, check, { ...attack, unlocked });
   form.querySelector("[data-maneuver-ask]").hidden = unlocked || (affordable && !locked);

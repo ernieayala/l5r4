@@ -20,6 +20,7 @@ import {
   createDrawnToken,
   settleChatNotifications,
   waitFor,
+  withConnectedPlayer,
   withGmAnswer
 } from "./helpers.js";
 
@@ -143,6 +144,31 @@ export function registerEffectsTests(quench) {
             await waitFor(() => prompts(actor, "fullDefense").length === 1),
             "asked to roll again for the stance kept"
           );
+        });
+
+        // #240: the roll and its choices are the player's, as for Contested Strength and Initiative (#165)
+        it("should post the Full Defense card for a connected player's character the GM puts in the stance", async function () {
+          this.timeout(10_000);
+          const actor = track(await createTestPC({ name: "Effects player's full defense" }));
+          const rolled = [];
+          const hook = Hooks.on("createChatMessage", m => {
+            if (m.type === "roll" && m.system.actorUuid === actor.uuid) {
+              rolled.push(m);
+            }
+          });
+          try {
+            await withConnectedPlayer(actor, () =>
+              actor.toggleStatusEffect("fullDefenseStance", { active: true })
+            );
+            assert.isTrue(
+              await waitFor(() => prompts(actor, "fullDefense").length === 1),
+              "the card for the player"
+            );
+          } finally {
+            Hooks.off("createChatMessage", hook);
+          }
+          assert.isEmpty(rolled, "no roll on the GM's client");
+          assert.isEmpty(effectsOf(actor, "fullDefense"), "no bonus until the player rolls");
         });
 
         it("should give Center Stance +10 Initiative next Round and offer the bonus unticked on one roll", async function () {

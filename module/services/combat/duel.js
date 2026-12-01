@@ -342,10 +342,14 @@ registerFlow("duel", {
    * game-rules/43_honor.md, p.92
    * @param {object} state
    * @param {{originalId: string, roll: ChatMessage}} replacement
-   * @returns {Promise<object|null>} null when a later step depends on the original
+   * @returns {Promise<object|null>} null when a later step depends on the original, or when no stage holds it, as
+   *   after the GM's Redo cleared its stage (#239)
    */
   async replace(state, { originalId, roll }) {
     const stage = STAGES.find(s => s !== "done" && state.rolls[s].some(r => r?.id === originalId));
+    if (!stage) {
+      return null;
+    }
     const next = STAGES[STAGES.indexOf(stage) + 1];
     // Settled, not ended by the GM: both rolled it, and the stage after it has no roll
     const settled =
@@ -353,7 +357,7 @@ registerFlow("duel", {
       state.rolls[stage].every(r => r !== null) &&
       (next === "done" || state.rolls[next].every(r => r === null));
     const open = stage === state.stage || settled;
-    if (!stage || !open || state.conceded !== null) {
+    if (!open || state.conceded !== null) {
       return null;
     }
     const i = state.rolls[stage].findIndex(r => r?.id === originalId);

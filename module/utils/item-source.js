@@ -1,11 +1,29 @@
 /**
  * @module utils/item-source
  * @description Migrations of a whole Item source, which L5R4Item.migrateData runs before the subtype's schema cleans
- * `system`: only the whole source holds both `system` and `flags`; and a legacy bow's system as a weapon's, which
- * the world migration and item creation both write. Pure functions on plain objects.
+ * `system`: only the whole source holds both `system` and `flags`; a legacy bow's system as a weapon's, which the
+ * world migration and item creation both write; and an item's source without the flags of the actor it came from.
+ * Pure functions on plain objects.
  */
 
-import { SYS_ID } from "../config/constants.js";
+import { ACTOR_ITEM_FLAGS, SYS_ID } from "../config/constants.js";
+
+/**
+ * An item's source without the system flags that describe it on the actor it came from (ACTOR_ITEM_FLAGS), so a copy
+ * added to another actor grants, waits, and counts as a School there afresh (#233). Every other flag is kept.
+ * @param {object} source - An Item source, as `item.toObject()` gives it
+ * @returns {object} A shallow copy whose system flags leave out those keys; the source itself is not changed
+ */
+export function buildCopySource(source) {
+  const flags = source.flags?.[SYS_ID];
+  if (!flags) {
+    return source;
+  }
+  const kept = Object.fromEntries(
+    Object.entries(flags).filter(([key]) => !ACTOR_ITEM_FLAGS.includes(key))
+  );
+  return { ...source, flags: { ...source.flags, [SYS_ID]: kept } };
+}
 
 /**
  * A 3.2.1 kata's or kiho's `cost`, the XP 3.2.1 charged, which 4.0 replaces with the Mastery Level (#43): it moves

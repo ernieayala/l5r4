@@ -19,7 +19,7 @@ The dialog is not a posted card, so every class may change. Classes follow `l5r4
 | Part | Markup | Class | Target, where the class differs |
 | --- | --- | --- | --- |
 | Root | `<div data-check-dialog>` with core's `standard-form` | `l5r4-check-dialog` |  |
-| Pool | `<p>` with the pool in `<strong>` | `l5r4-check-dialog-pool` |  |
+| Pool | `<p>` with the pool in `<strong data-check-pool aria-live="polite">`, rebuilt on every change as the roll builds it (`bindPoolLine`, `module/services/dice/check/dialog.js`; `buildCheckPool`, `pool.js`; a request's `preview` adds what its `prepare` will, #236) | `l5r4-check-dialog-pool` |  |
 | Modifiers | `<fieldset>` with a legend; one `<label>` row per modifier | `l5r4-check-dialog-group` |  |
 | Modifier row | `<label>` wrapping a checkbox, the label, and the value | `l5r4-check-dialog-modifier` |  |
 | Modifier label | `<span>` | `l5r4-check-dialog-modifier-label` |  |
@@ -29,7 +29,7 @@ The dialog is not a posted card, so every class may change. Classes follow `l5r4
 | Hint | `<p>` | `hint` (core) |  |
 | Maneuvers | `<fieldset>` of attack maneuvers | `l5r4-check-dialog-group` |  |
 | Maneuver cost | `<p aria-live="polite">`, hidden while no maneuver costs Raises: the cost, what pays it, and the TN (`l5r4.ui.combat.maneuverCost`) | `hint` (core) | `[data-maneuver-cost]` |
-| Maneuvers not paid | Warning line holding `l5r4.ui.combat.notEnoughRaises`, hidden while the Raises pay | `l5r4-check-dialog-warning` | `[data-maneuver-short]` |
+| Maneuvers not paid | Warning line holding `l5r4.ui.combat.notEnoughRaises`, or on an Unskilled Roll, which takes no Raises, `l5r4.ui.combat.maneuversUnskilled` (#237); hidden while the Raises pay | `l5r4-check-dialog-warning` | `[data-maneuver-short]` |
 | Extras | `<fieldset>` from an extras template; the slot extra is one `form-group` | `l5r4-check-dialog-group`; `l5r4-check-dialog-slot form-group` |  |
 | Warning | `<p role="note">` led by an `inert` `fa-triangle-exclamation` icon: the Void-spent line, the maho blood warning | `l5r4-check-dialog-warning`, icon `l5r4-check-dialog-warning-icon` |  |
 
@@ -74,7 +74,7 @@ Context from `buildDialogContext` (`module/services/dice/check/terms.js`):
 
 | Name | Type | Meaning |
 | --- | --- | --- |
-| `pool` | string | The pool before choices, `XkY` with any bonus |
+| `pool` | string | The pool with the dialog's defaults, `XkY` with any bonus; the dialog keeps it current as choices change |
 | `modifiers` | `{ label, text, enabled, range }[]` | Toggleable modifiers |
 | `substitutes` | `{ label, text }[]` | Trait substitutions, `text` as `from → to` |
 | `hasTn`, `tn`, `tnModifiers`, `woundPenalty` | boolean, number, `{ label, value }[]`, number | TN fields |

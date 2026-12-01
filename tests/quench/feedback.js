@@ -186,6 +186,35 @@ export function registerFeedbackTests(quench) {
           })
         );
 
+        // #243: every client's open sheet redraws from the update, so none keeps the old count
+        it(
+          "should save a Void dot press as an update every open sheet redraws from",
+          clean(async () => {
+            const actor = track(await createTestPC({ name: "Feedback: dots" }));
+            await actor.sheet.render({ force: true });
+            const options = [];
+            const hook = Hooks.on("updateActor", (doc, _change, opts) => {
+              if (doc === actor) {
+                options.push(opts);
+              }
+            });
+            try {
+              await VoidPointsHandler.updateVoidPoints({ actor }, clickEvent(), -1);
+              const dots = () =>
+                actor.sheet.element.querySelector("[data-action='adjust-void-points']");
+              assert.isTrue(
+                await waitFor(() => dots()?.getAttribute("data-value") === "1"),
+                "the sheet shows 1"
+              );
+            } finally {
+              Hooks.off("updateActor", hook);
+              await actor.sheet.close({ animate: false });
+            }
+            assert.lengthOf(options, 1);
+            assert.notStrictEqual(options[0].render, false, "a render no client skips");
+          })
+        );
+
         it(
           "should warn when Void Points or a spell slot go below 0",
           clean(async () => {

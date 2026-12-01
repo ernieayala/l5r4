@@ -169,6 +169,24 @@ export function registerAuthoringTests(quench) {
           })
         );
 
+        // #233: a School dragged from one character's sheet carries that character's grant records
+        it(
+          "should grant a School copied from another character to its new owner",
+          clean(async () => {
+            const { actor } = await schooled();
+            const school = actor.items.find(i => i.type === "school");
+            const other = track(await createTestPC({ name: "Character options: copy" }));
+            await createPurchasedItem(other, school.toObject());
+            assert.isTrue(
+              await waitFor(() => named(other, "Quench Technique 1") && named(other, "Meditation")),
+              "the copy grants its Skills and Rank 1 Technique"
+            );
+            const copy = other.items.find(i => i.type === "school");
+            assert.notOk(copy.getFlag(SYS_ID, "secondSchool"), "the only School is no second one");
+            assert.deepInclude(named(other, "Kenjutsu").system, { rank: 1, freeRanks: 1 });
+          })
+        );
+
         it(
           "should grant the next Technique on a rise in School Rank and say so",
           clean(async () => {
@@ -183,6 +201,60 @@ export function registerAuthoringTests(quench) {
               ),
               "a chat note names the Technique"
             );
+          })
+        );
+
+        // #242, Ernie's ruling: the first School stops where it is; the new one starts at Rank 1 at the next Insight Rank
+        // game-rules/64_advantages.md, p.151
+        it(
+          "should stop the first School and start a School added beside it at Rank 1 from the next Insight Rank",
+          clean(async () => {
+            const { actor, kenjutsu } = await schooled();
+            await actor.update({ "system.insight.autoCalculate": false, "system.insight.rank": 2 });
+            await waitFor(() => Boolean(named(actor, "Quench Technique 2")));
+            const created = await Item.createDocuments([
+              { name: "Quench Second 1", type: "technique", system: { rank: 1 } },
+              { name: "Quench Second 2", type: "technique", system: { rank: 2 } }
+            ]);
+            worldItems.push(...created);
+            const { "Quench Second 1": first, "Quench Second 2": second } = byName(created);
+            const [other] = await Item.createDocuments([
+              createSchoolData("Quench Second School", {
+                system: {
+                  rules: [
+                    { key: "GrantItem", uuid: kenjutsu.uuid },
+                    { key: "GrantItem", uuid: first.uuid, rank: 1 },
+                    { key: "GrantItem", uuid: second.uuid, rank: 2 }
+                  ]
+                }
+              })
+            ]);
+            worldItems.push(other);
+            const answered = new Promise(resolve =>
+              Hooks.once("renderDialogV2", app => {
+                app.element.querySelector("[data-action='add']").click();
+                resolve();
+              })
+            );
+            await createPurchasedItem(actor, other.toObject());
+            await answered;
+            const school = name => actor.items.find(i => i.type === "school" && i.name === name);
+            assert.equal(school("Quench Bushi School").system.rank, 2, "stopped at its Rank 2");
+            assert.equal(school("Quench Second School").system.schoolRank, 0, "not begun");
+            await waitFor(() => false, 500);
+            assert.notOk(
+              named(actor, "Quench Second 1"),
+              "nothing of it before the next Insight Rank"
+            );
+
+            await actor.update({ "system.insight.rank": 3 });
+            assert.isTrue(
+              await waitFor(() => Boolean(named(actor, "Quench Second 1"))),
+              "its Rank 1 Technique at Insight Rank 3"
+            );
+            assert.equal(school("Quench Second School").system.schoolRank, 1);
+            assert.equal(school("Quench Bushi School").system.schoolRank, 2, "the first stays");
+            assert.notOk(named(actor, "Quench Second 2"), "its Rank 2 waits");
           })
         );
 
@@ -638,6 +710,8 @@ export function registerAuthoringTests(quench) {
               "add"
             );
             assert.ok(result, "added beside the first School");
+            // #242: its Rank 1 starts at the next Insight Rank, and its Technique then waits for its Skills
+            await actor.update({ "system.insight.autoCalculate": false, "system.insight.rank": 2 });
             assert.isTrue(
               await waitFor(() =>
                 posted.some(

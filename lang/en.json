@@ -763,7 +763,7 @@
           "name": "Floating Wound and Void numbers"
         },
         "forceMigration": {
-          "hint": "Runs every migration step again on every document the next time the world loads, whatever each document records. Turns itself off afterwards.",
+          "hint": "Runs every migration step again on every document the next time the world loads, whatever each document records and even with Run migrations on startup off. A conversion that would change a value it already converted, such as an NPC's count of Wound Ranks, is not repeated. Turns itself off afterwards.",
           "name": "Force migration on startup"
         },
         "honorRoll": {
@@ -954,8 +954,10 @@
         "maneuvers": "Maneuvers",
         "maneuversAsk": "Maneuvers for {name} beyond what this roll's Raises pay for",
         "maneuversAskGm": "Ask the GM to allow more",
+        "maneuversDeclared": "Declared: {maneuvers}.",
         "maneuversHint": "Free Raises pay for maneuvers first, then declared Raises. Raises left over add +1k0 damage each.",
         "maneuversMissed": "Declared: {maneuvers}. They fail with the attack.",
+        "maneuversUnskilled": "An Unskilled Roll takes no Raises, so the maneuvers' {cost} Raises go unpaid: spend a Void Point on the Skill, or ask the GM.",
         "multipleTargets": "Several targets: set the TN by hand",
         "notEnoughRaises": "The maneuvers cost {cost} Raises; declare enough Raises (or have Free Raises) to pay for them (declared: {raises})",
         "npcInitiative": "0 rolls Insight Rank 1 + Reflexes, keep Reflexes (p.81). Above 0 in both is this NPC's own pool.",
@@ -1339,6 +1341,7 @@
         "declined": "The GM did not allow that",
         "effectApplied": "{effect} applied to {name}",
         "effectAsk": "Put {effect} on {name}. No roll or action of theirs allows it",
+        "effectAtLevel": "{effect} at level {level}",
         "emphasisChanged": "The custom Emphases changed meanwhile: that name is taken, invalid, or gone",
         "failed": "The GM's client could not do this: {reason}",
         "gmCorrects": "Only the GM redoes or ends a duel, grapple, or Fear card",

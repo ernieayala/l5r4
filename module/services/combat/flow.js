@@ -17,7 +17,7 @@ import { toInt } from "../../utils/type-coercion.js";
 import { getSkillItem } from "../../utils/selectors.js";
 import { getEffectiveTrait } from "../../utils/mechanics.js";
 import { hideUnusable } from "../../utils/dom.js";
-import { registerGmQuery, requestGmQuery } from "../gm-client.js";
+import { canReachGm, registerGmQuery, requestGmQuery } from "../gm-client.js";
 import { queueWrite } from "../write-queue.js";
 
 /** Name of the GM query that runs a flow step for a player. */
@@ -216,7 +216,7 @@ export function registerFlowQueries() {
 async function onFlowClick(event, message, handler) {
   event.preventDefault();
   // No roll is made that no GM could record (#164)
-  if (!game.user.isGM && !game.users.activeGM) {
+  if (!canReachGm()) {
     ui.notifications?.warn(T("l5r4.ui.effects.noGM"));
     return;
   }

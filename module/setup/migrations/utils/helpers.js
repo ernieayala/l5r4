@@ -55,7 +55,8 @@ export function migrateWoundLevelData(woundData) {
  * is 0. A source with no version, or one saved by the running version, was made now and is current.
  * @param {object} source - A document's source, or its creation data
  * @param {string|null} [legacyVersion] - The version to read when the source has no LEGACY_MIGRATION_FLAG: for a
- *   Scene, which no runner marked, the version the world last migrated to (the `lastMigratedVersion` setting)
+ *   world document, the version the world last migrated to (the `lastMigratedVersion` setting), since the server
+ *   stamps the running version on every edit and the saved version may say only that it was edited since (#234)
  * @returns {number}
  */
 export function getMigrationSchema(source, legacyVersion = null) {
@@ -68,6 +69,23 @@ export function getMigrationSchema(source, legacyVersion = null) {
     return MIGRATION_SCHEMA;
   }
   return foundry.utils.isNewerVersion(SCHEMA_1_VERSION, version) ? 0 : 1;
+}
+
+/**
+ * The migration a world load runs on this client: none unless it is the active GM's, an ordinary run while Run
+ * migrations is on, and a forced one whenever Force migration is on, even with Run migrations off, since Force is a
+ * request for one run (Ernie's ruling, #235).
+ * @param {object} state
+ * @param {boolean} state.answering - Whether this client is the active GM's
+ * @param {boolean} state.runMigration - The Run migrations on startup setting
+ * @param {boolean} state.forceMigration - The Force migration setting
+ * @returns {{force: boolean}|null} The run's options, or null for none
+ */
+export function getLoadMigration({ answering, runMigration, forceMigration }) {
+  if (!answering || !(runMigration || forceMigration)) {
+    return null;
+  }
+  return { force: forceMigration };
 }
 
 /**

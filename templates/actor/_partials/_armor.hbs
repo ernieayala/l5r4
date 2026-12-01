@@ -30,13 +30,15 @@
         {{/if}}
       </div>
     {{else}}
+      {{!-- The stored value, never the prepared one, so saving another field never writes an effect into it (#232) --}}
       <div class="flexrow l5r4-grid-value"><input
           type="number"
           name="system.armor.armorTn"
-          value="{{system.armor.armorTn}}"
+          value="{{source.armor.armorTn}}"
           data-type="Number"
           aria-label="{{localize "l5r4.ui.mechanics.wounds.armorTn"}}"
         /></div>
+      {{> "systems/l5r4-enhanced/templates/apps/_partials/_added-hint.hbs" added=(lookup added "armor.armorTn") layout="l5r4-grid-value -full"}}
     {{/if}}
     {{#unless (eq actor.type "pc")}}
       {{!-- The part of the NPC's Armor TN that is armor worn, which Grappled and Stunned keep (#152) --}}
@@ -44,12 +46,13 @@
       <div class="flexrow l5r4-grid-value"><input
           type="number"
           name="system.armor.bonus"
-          value="{{system.armor.bonus}}"
+          value="{{source.armor.bonus}}"
           min="0"
           data-type="Number"
           aria-label="{{localize "l5r4.ui.mechanics.wounds.armorWorn"}}"
           data-tooltip="{{localize "l5r4.ui.mechanics.wounds.armorWornHint"}}"
         /></div>
+      {{> "systems/l5r4-enhanced/templates/apps/_partials/_added-hint.hbs" added=(lookup added "armor.bonus") layout="l5r4-grid-value -full"}}
     {{/unless}}
     <span class="l5r4-grid-label">{{localize "l5r4.ui.mechanics.wounds.armorReduction"}}</span>
     {{#if (eq actor.type "pc")}}
@@ -58,10 +61,11 @@
       <div class="flexrow l5r4-grid-value"><input
           type="number"
           name="system.armor.reduction"
-          value="{{system.armor.reduction}}"
+          value="{{source.armor.reduction}}"
           data-type="Number"
           aria-label="{{localize "l5r4.ui.mechanics.wounds.armorReduction"}}"
         /></div>
+      {{> "systems/l5r4-enhanced/templates/apps/_partials/_added-hint.hbs" added=(lookup added "armor.reduction") layout="l5r4-grid-value -full"}}
     {{/if}}
   </div>
 </section>

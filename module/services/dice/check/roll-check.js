@@ -19,11 +19,10 @@
  * game-rules/89_shadowlands_taint.md, p.279
  */
 
-import { SYS_ID } from "../../../config/constants.js";
 import { F, T } from "../../../utils/localization.js";
 import { getEffectiveTrait } from "../../../utils/mechanics.js";
 import { toInt } from "../../../utils/type-coercion.js";
-import { buildPool, getCheckResult, getPoolFormula } from "../../../utils/check.js";
+import { getCheckResult, getPoolFormula } from "../../../utils/check.js";
 import { askGmAllow } from "../../gm-allow.js";
 import { spendVoidPoint } from "../resources/void-points.js";
 import { applyTrackChange } from "../../ledger.js";
@@ -37,6 +36,7 @@ import {
   getCheckTn
 } from "./message-data.js";
 import { buildCheck, buildChosenTerms, buildPreparedTerms, getManeuverPayment } from "./terms.js";
+import { buildCheckPool } from "./pool.js";
 
 /**
  * What a caller asks the pipeline to roll.
@@ -72,6 +72,8 @@ import { buildCheck, buildChosenTerms, buildPreparedTerms, getManeuverPayment } 
  * @property {function(object): Promise<object|null>} [prepare] Runs on the dialog's choices before the roll; may
  *   add `labelSuffix`, `modifiers`, `freeRaises` and the `freeRaisesToTn` of them spent on the TN, or return null
  *   to stop
+ * @property {function(object): {modifiers?: object[]}} [preview] What `prepare` would add for the dialog's choices as
+ *   they stand, with no side effect, for the dialog's Pool line (a cast's School Rank, #236)
  * @property {function(): Promise<void>} [cancel] Runs when the check stops after `prepare` went through and before
  *   the roll (a spell slot `prepare` took is given back)
  * @property {function({success: boolean|null, total: number}): Promise<{labelSuffix?: string}>} [beforePost]
@@ -217,24 +219,14 @@ async function spendCheckVoidPoints(actor, terms) {
  * @returns {Promise<{pool: object, roll: Roll}>}
  */
 async function rollCheckPool(check, terms) {
-  const { request, ctx, basePool, actor } = check;
-  const littleTruths = game.settings.get(SYS_ID, "LtException");
-  const pool = buildPool({
-    ...basePool,
-    modifiers: terms.applied,
-    voidPoint: terms.voidPoint,
-    unskilled: terms.rolledUnskilled,
-    // A weapon whose dice never explode stays so; otherwise the lowest threshold wins
-    // game-rules/74_weapons.md, p.202
-    explode: request.explode === null ? null : Math.min(request.explode ?? 10, ctx.explode ?? 10),
-    rerollOnes: Boolean(terms.emphasis) || ctx.rerollOnes,
-    keepOverride: terms.keepOverride,
-    littleTruths
-  });
+  const pool = buildCheckPool(check, terms);
   const roll = new foundry.dice.Roll(getPoolFormula(pool));
   await roll.evaluate();
   if (terms.embrace) {
-    await applyTrackChange(actor, "taint", { points: 1, reason: T("l5r4.ui.taint.embraceReason") });
+    await applyTrackChange(check.actor, "taint", {
+      points: 1,
+      reason: T("l5r4.ui.taint.embraceReason")
+    });
   }
   return { pool, roll };
 }

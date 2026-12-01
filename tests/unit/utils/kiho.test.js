@@ -98,4 +98,18 @@ describe("getKihoLimits", () => {
       )
     ).toMatchObject({ schoolAllowed: 5, bonusAllowed: 2 });
   });
+
+  // #242: a Monk School added beside another gives its kiho from its Rank 1, at the next Insight Rank
+  it("should count nothing from a Monk School not yet begun", () => {
+    expect(getKihoLimits([{ kiho: 3, rank: 0 }], kiho(0, 0))).toBeNull();
+    expect(
+      getKihoLimits(
+        [
+          { kiho: 3, rank: 2 },
+          { kiho: 2, rank: 0 }
+        ],
+        kiho(5, 2)
+      )
+    ).toMatchObject({ schoolAllowed: 5, bonusAllowed: 2 });
+  });
 });

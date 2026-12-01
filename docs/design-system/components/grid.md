@@ -27,6 +27,7 @@ Cells alternate label, value, label, value. A label cell names the value cell to
 | -------- | ----------------------- | -------------------------------------------------------- |
 | Default  | `l5r4-grid`             | Two equal columns (`1fr 1fr`)                            |
 | Full row | `l5r4-grid-value -full` | A value that spans both columns, as the Wound track does |
+| Hint row | `<p class="hint l5r4-form-field-added l5r4-grid-value -full">` | The Added hint under the field above it (`components/form-field.md`), in the hint's size and color (`patterns/sheets.md` rule 9) |
 
 ## States
 

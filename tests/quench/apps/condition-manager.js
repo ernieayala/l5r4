@@ -376,6 +376,32 @@ export function registerConditionManagerTests(quench) {
             assert.lengthOf(holding("prone"), 1, "one Prone");
           });
 
+          // #245: Guarded is held once per guard, so unticking it takes every copy off
+          it("should take off every copy of a condition held twice when it is unticked", async () => {
+            const guards = [
+              await createTestPC({ name: "Condition manager: guard A" }),
+              await createTestPC({ name: "Condition manager: guard B" })
+            ];
+            try {
+              await actor.createEmbeddedDocuments(
+                "ActiveEffect",
+                guards.map(guard => ({
+                  name: "Guarded",
+                  statuses: ["guarded"],
+                  origin: guard.uuid
+                }))
+              );
+              assert.lengthOf(holding("guarded"), 2, "held from two guards");
+              const manager = new ConditionManagerApplication(actor);
+              await tick(manager, []);
+              assert.lengthOf(holding("guarded"), 0, "both gone with one untick");
+            } finally {
+              for (const guard of guards) {
+                await guard.delete();
+              }
+            }
+          });
+
           it("should enable a disabled condition that is ticked, not add a second", async () => {
             await actor.createEmbeddedDocuments("ActiveEffect", [
               { name: "Stunned", statuses: ["stunned"], disabled: true }

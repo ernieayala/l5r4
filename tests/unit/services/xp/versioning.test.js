@@ -658,4 +658,20 @@ describe("getXpDataVersion", () => {
       expect(hash1).toBe(hash2);
     });
   });
+
+  // #241: a cap change moves the over-cap marks, not the prices, and the history must rebuild
+  describe("Disadvantage cap", () => {
+    it("should change when a Disadvantage's XP past the cap changes", () => {
+      const withEntries = entries => ({ ...createMockActor(), system: { _xp: { entries } } });
+      const capTen = withEntries([
+        { type: "disadvantage", name: "Doubt", delta: -6 },
+        { type: "disadvantage", name: "Idealistic", delta: -8, overCap: 4 }
+      ]);
+      const capFourteen = withEntries([
+        { type: "disadvantage", name: "Doubt", delta: -6 },
+        { type: "disadvantage", name: "Idealistic", delta: -8 }
+      ]);
+      expect(getXpDataVersion(capTen)).not.toBe(getXpDataVersion(capFourteen));
+    });
+  });
 });

@@ -9,7 +9,7 @@ import { DIALOG_TEMPLATES } from "../../../config/templates.js";
 import { F, T } from "../../../utils/localization.js";
 import { askPrompt } from "../../dialog.js";
 import { bindManeuverCost } from "./maneuver-cost.js";
-import { buildDialogContext } from "./terms.js";
+import { buildDialogContext, formatChosenPool } from "./terms.js";
 
 /**
  * Show the check dialog with the check's terms.
@@ -17,8 +17,29 @@ import { buildDialogContext } from "./terms.js";
  * @returns {Promise<object|null>} The form's values, or null when the roller closes the dialog
  */
 export function askCheckChoices(check) {
-  const bind = check.kind === "attack" ? form => bindManeuverCost(form, check, formDataOf) : null;
+  const bind = form => {
+    bindPoolLine(form, check);
+    if (check.kind === "attack") {
+      bindManeuverCost(form, check, formDataOf);
+    }
+  };
   return askChoices(check.request, buildDialogContext(check), bind);
+}
+
+/**
+ * Keep the dialog's Pool line the pool its choices would roll: each change rebuilds it as the roll builds it
+ * (formatChosenPool), so a modifier unticked, a Void Point, Keep only, or a cast's School Rank shows at once (#236).
+ * @param {HTMLFormElement} form
+ * @param {object} check - From buildCheck
+ */
+function bindPoolLine(form, check) {
+  const line = form.querySelector("[data-check-pool]");
+  const update = () => {
+    line.textContent = formatChosenPool(check, formDataOf(form));
+  };
+  form.addEventListener("change", update);
+  form.addEventListener("input", update);
+  update();
 }
 
 /**

@@ -121,7 +121,7 @@ Conforming, modeled on the title row of `templates/actor/_partials/_item-section
     scope="items" label="l5r4.ui.sheets.items" collapsed=collapsedSections.items create=true expand=true}}
   <label class="l5r4-wealth-field">
     {{localize "l5r4.world.wealth.koku"}}
-    <input type="number" name="system.wealth.koku" value="{{system.wealth.koku}}" min="0" step="1" />
+    <input type="number" name="system.wealth.koku" value="{{source.wealth.koku}}" min="0" step="1" />
   </label>
 {{/"systems/l5r4-enhanced/templates/actor/_partials/_section-title.hbs"}}
 ```
@@ -206,6 +206,14 @@ Conforming, from `templates/item/_partials/_tabs.hbs`:
 ```
 
 Non-conforming (modeled): `<a class="item {{tab.cssClass}}" data-action="changeTab">`. Core disables every button of a sheet the viewer cannot edit, so the item sheet enables its tab buttons again after each render (`L5R4ItemSheet#_onRender` (`module/sheets/item-sheet.js`)): a tab writes nothing. Core's ApplicationV2 also offers `static TABS` with its own `tab` action; moving the item sheet onto it is a `docs/code-system/foundry-patterns.md` question, decided in review.
+
+### 9. A named field shows the stored value
+
+A sheet submits every named field whenever one changes, so a field that showed a prepared value would write what rules and Active Effects add into storage (#232). Every named field renders `source`, the actor's stored system data (`BaseActorSheet#_prepareContext` (`module/sheets/base-actor-sheet.js`)), never `system`. What rules and effects add to a number shows as the Added hint (`components/form-field.md`): a full-width grid row under the field (`layout="l5r4-grid-value -full"`), or the field's tooltip where its row has no room, as in the items title. Computed values that are text, not fields, keep showing `system`. Enforced by review and the `sheets.npc-sheet` Quench batch.
+
+Conforming, `templates/actor/_partials/_armor.hbs`: `value="{{source.armor.armorTn}}"`, then the Added hint with `added=(lookup added "armor.armorTn")`.
+
+Non-conforming: `name="system.suffered" value="{{system.suffered}}"`, which saves an effect's Wounds into storage when any other field changes.
 
 ## Partials and parameters
 

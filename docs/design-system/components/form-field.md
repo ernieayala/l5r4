@@ -40,7 +40,7 @@ Core field (apps, dialogs, item sheet):
 | Inline | `l5r4-form-field` | Header fields on the PC and NPC sheets |
 | Read-only | `l5r4-form-field` holding `l5r4-form-field-value` | A computed value: Clan, School, Insight, XP spent of total |
 | Invalid message | `l5r4-form-field-error` after a field | Why what was typed cannot be saved |
-| Added hint | `hint l5r4-form-field-added` after a configuration field's inputs | What rules and Active Effects add to the stored value the field edits, and the total: "Rules and effects add +3, for 5 in all." (`l5r4.ui.mechanics.addedByRules`). Absent when nothing is added (`patterns/panels-and-browsers.md` rule 2) |
+| Added hint | `hint l5r4-form-field-added` after a configuration or sheet field's inputs (`templates/apps/_partials/_added-hint.hbs`; its `layout` parameter adds placing classes, such as a sheet grid's full-width row) | What rules and Active Effects add to the stored value the field edits, and the total: "Rules and effects add +3, for 5 in all." (`l5r4.ui.mechanics.addedByRules`). Absent when nothing is added (`patterns/panels-and-browsers.md` rule 2, `patterns/sheets.md` rule 9) |
 | Core | `form-group` | Every field in apps, dialogs, and the item sheet |
 | Row select | A `<select data-action="update-item-field">` in an item row cell | A stored field edited in place: a Skill's Trait, a bow's arrow |
 | Grid value | An input in a `l5r4-grid-value` cell | Sidebar values: Wounds suffered, NPC Armor TN, Fear Rank (`grid.md`) |

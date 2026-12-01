@@ -195,6 +195,10 @@ export default class DesignGalleryApplication extends HandlebarsApplicationMixin
       { inplace: false }
     );
     const context = prepareItemSheetOptions(formatPhrases(merged));
+    // A sample is an actor with no rules or effects: its stored values, which a sheet's fields show (#232), are its
+    // system values, and nothing is added to them unless the sample says so
+    context.source ??= context.system;
+    context.added ??= {};
     context.config.stances = STANCES;
     context.SYS_ID = SYS_ID;
     // A form's labels point at their controls by id, so each rendered sample gets ids of its own

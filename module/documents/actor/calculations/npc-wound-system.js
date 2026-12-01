@@ -49,16 +49,16 @@ export function prepareNpcManualWounds(sys, order) {
 
 /**
  * Prepare an NPC's Wound Ranks in formula mode, from its Earth Ring, Wounds multiplier, and Wounds modifier. Ranks
- * out of use are hidden and hold the previous threshold. When the GM sets a maximum other than the Out threshold,
- * every threshold scales by the same factor, rounded up and kept strictly increasing, so a GM can make an NPC
- * tougher or frailer without changing the spacing of its ranks.
+ * out of use are hidden and hold the previous threshold. A custom maximum is a manual-mode entry
+ * (prepareWoundState), so one left stored from manual mode changes nothing here, and the ranks the rolls use are the
+ * ranks the sheet shows (#244).
+ * game-rules/33_wounds.md, p.82
  * @param {object} sys - Actor's system data
  * @param {string[]} order - Ordered array of wound level keys
  */
 export function prepareNpcFormulaWounds(sys, order) {
   try {
     prepareFormulaWoundLevels(sys, order);
-    prepareScaledWoundLevels(sys, order);
   } catch (err) {
     logError("Failed to prepare NPC formula wounds", err);
     // Leave sys.woundLevels unchanged or provide minimal fallback
@@ -138,19 +138,25 @@ function prepareManualWoundDefaults(sys, order) {
 
 /**
  * Copy the GM's manual thresholds, penalties, and use onto the prepared Wound Ranks; every manual rank is visible.
+ * A Wounds rule's Wounds per rank (`sys.ruleWoundsPerRank`) adds to each rank in use as the formula adds it, the
+ * k-th rank k times, so a rule means the same on every actor (Ernie's ruling, #246).
+ * game-rules/33_wounds.md, p.82
  * @param {object} sys - Actor's system data
  * @param {string[]} order - Ordered array of wound level keys
  */
 function prepareManualWoundLevels(sys, order) {
+  const perRank = toInt(sys.ruleWoundsPerRank);
+  let ranksInUse = 0;
   for (const key of order) {
     const manual = sys.manualWoundLevels[key];
     const lvl =
       sys.woundLevels[key] ?? (sys.woundLevels[key] = { value: 0, penalty: 0, current: false });
 
-    lvl.value = Math.max(0, toInt(manual.value));
-    lvl.penalty = Math.max(0, toInt(manual.penalty));
-
     lvl.isActive = manual.active === true;
+    ranksInUse += lvl.isActive ? 1 : 0;
+    const added = lvl.isActive ? perRank * ranksInUse : 0;
+    lvl.value = Math.max(0, toInt(manual.value) + added);
+    lvl.penalty = Math.max(0, toInt(manual.penalty));
     lvl.isVisible = true;
   }
 }
@@ -210,33 +216,6 @@ function prepareFormulaWoundLevels(sys, order) {
       lvl.penalty = 0;
       lvl.isActive = false;
       lvl.isVisible = false;
-    }
-  }
-}
-
-/**
- * Scale every threshold by the GM's custom maximum over the Out threshold, when they differ, rounded up and kept
- * strictly increasing, so a GM adjusts an NPC's durability and keeps the spacing of its ranks.
- * @param {object} sys - Actor's system data
- * @param {string[]} order - Ordered array of wound level keys
- */
-function prepareScaledWoundLevels(sys, order) {
-  const npcMax = toInt(sys.wounds?.max);
-  const outDerived = toInt(sys.woundLevels.out?.value);
-  if (npcMax > 0 && outDerived > 0 && npcMax !== outDerived) {
-    // Scale all thresholds proportionally to match custom max
-    // Example: If "Out" calculated as 40 but GM set max to 60, scale factor is 1.5
-    const factor = npcMax / outDerived;
-    let prevScaled = 0;
-    for (const key of order) {
-      const lvl = sys.woundLevels[key];
-      const orig = toInt(lvl.value);
-      let scaled = Math.ceil(orig * factor);
-      // Ensure strictly increasing and minimum values
-      // Healthy must be at least 1, others must exceed previous level
-      scaled = key === "healthy" ? Math.max(1, scaled) : Math.max(prevScaled + 1, scaled);
-      lvl.value = scaled;
-      prevScaled = scaled;
     }
   }
 }

@@ -47,6 +47,50 @@ export function toSelector(selector) {
 }
 
 /**
+ * The selectors a check reads rules for: "any" (every roll), its kind, and what it rolls. A Skill's item adds its type
+ * (`skill-type:<type>`) and tags (`skill-tag:social`, `skill-tag:school`; roadmap/STAGE-11 decision 9). An attack with
+ * a Weapon Skill is a Skill roll too, so it reads `skill` rules (Ernie's ruling, #173); a stat block's attack has none.
+ * A roll and the sheet's label for it read the same ones (#236).
+ * game-rules/29_types_of_rolls.md, p.80
+ * game-rules/32_attack_and_defense.md, p.82
+ * @param {object} spec
+ * @param {string} spec.kind - skill, trait, ring, spell, maho, attack, damage, or roll
+ * @param {string} [spec.skill] - Skill name
+ * @param {string} [spec.trait] - Trait key
+ * @param {string} [spec.ring] - Ring key
+ * @param {{type: string, social: boolean, school: boolean}} [spec.skillData] - The Skill item's data
+ * @returns {string[]}
+ */
+export function buildCheckSelectors({ kind, skill, trait, ring, skillData }) {
+  const selectors = ["any", kind];
+  if (kind === "maho") {
+    selectors.push("spell");
+  }
+  if (kind === "attack" && skill) {
+    selectors.push("skill");
+  }
+  if (skill) {
+    selectors.push(`skill:${toSkillKey(skill)}`);
+  }
+  if (skillData) {
+    selectors.push(`skill-type:${toSkillType(skillData.type)}`);
+    if (skillData.social) {
+      selectors.push("skill-tag:social");
+    }
+    if (skillData.school) {
+      selectors.push("skill-tag:school");
+    }
+  }
+  if (trait) {
+    selectors.push(`trait:${trait}`);
+  }
+  if (ring) {
+    selectors.push(`ring:${ring}`);
+  }
+  return selectors;
+}
+
+/**
  * The pairs of rules that differ only in one having the selector "skill" and the other "attack". Before an attack
  * with a Weapon Skill read "skill" rules, such a pair covered every Skill roll once; now an attack would take both
  * (#173). The world migration resolves each pair (module/setup/migrations/items/skill-attack-rules.js).

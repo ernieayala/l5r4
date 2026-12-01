@@ -109,6 +109,7 @@
   --l5r4-color-ring-rank-face: var(--content-link-background);
   --l5r4-color-row-alt: var(--table-row-color-even);
   --l5r4-color-text: var(--color-text-primary);
+  --l5r4-color-text-muted: var(--color-text-subtle);
   --l5r4-color-text-on-header: var(--color-light-1);
   --l5r4-font-code: var(--font-monospace);
   --l5r4-font-display: var(--font-h1);
@@ -489,6 +490,12 @@ body > * {
   color: var(--l5r4-color-warning);
 }
 
+.l5r4-form-field-added {
+  color: var(--l5r4-color-text-muted);
+  font-size: var(--l5r4-font-size-meta);
+  margin: 0;
+}
+
 .l5r4-form-field-error {
   color: var(--l5r4-color-danger);
   font-size: var(--l5r4-font-size-meta);
@@ -584,6 +591,9 @@ body > * {
 }
 .l5r4-grid:not(:where(.l5r4-wound-config .l5r4-grid)) .l5r4-grid-value.-full {
   grid-column: 1/-1;
+}
+.l5r4-grid:not(:where(.l5r4-wound-config .l5r4-grid)) .l5r4-grid-value.l5r4-form-field-added {
+  font-size: var(--l5r4-font-size-meta);
 }
 .l5r4-grid:not(:where(.l5r4-wound-config .l5r4-grid)) .l5r4-grid-value > input,
 .l5r4-grid:not(:where(.l5r4-wound-config .l5r4-grid)) .l5r4-grid-value > select {
