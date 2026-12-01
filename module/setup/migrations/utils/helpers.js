@@ -72,6 +72,23 @@ export function getMigrationSchema(source, legacyVersion = null) {
 }
 
 /**
+ * The migration a world load runs on this client: none unless it is the active GM's, an ordinary run while Run
+ * migrations is on, and a forced one whenever Force migration is on, even with Run migrations off, since Force is a
+ * request for one run (Ernie's ruling, #235).
+ * @param {object} state
+ * @param {boolean} state.answering - Whether this client is the active GM's
+ * @param {boolean} state.runMigration - The Run migrations on startup setting
+ * @param {boolean} state.forceMigration - The Force migration setting
+ * @returns {{force: boolean}|null} The run's options, or null for none
+ */
+export function getLoadMigration({ answering, runMigration, forceMigration }) {
+  if (!answering || !(runMigration || forceMigration)) {
+    return null;
+  }
+  return { force: forceMigration };
+}
+
+/**
  * The system version a document was saved with: its export's when it was exported, "0.0.0" when another system
  * saved it, null when none is recorded.
  * @param {object|undefined} stats - The source's `_stats`

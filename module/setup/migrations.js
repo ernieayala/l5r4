@@ -19,7 +19,7 @@ import { CHAT_TEMPLATES } from "../config/templates.js";
 import { pluralKeyOf } from "../utils/localization.js";
 import { getMigrationSchema } from "./migrations/utils/helpers.js";
 import { getTokenDeltaDocuments } from "./migrations/actors/unlinked-tokens.js";
-import { migrateDocument, migrateSteps } from "./migrations/run-steps.js";
+import { isMigrationDue, migrateDocument, migrateSteps } from "./migrations/run-steps.js";
 import { ACTOR_STEPS, EFFECT_STEPS, ITEM_STEPS, TOKEN_STEPS } from "./migrations/steps.js";
 
 /**
@@ -33,7 +33,8 @@ import { ACTOR_STEPS, EFFECT_STEPS, ITEM_STEPS, TOKEN_STEPS } from "./migrations
  * effects, the scenes' unlinked tokens, and the unlocked Actor and Item compendiums. A summary notification follows
  * when it changed or failed anything.
  * @param {object} [options]
- * @param {boolean} [options.force] - Run every step again on every document, whatever schema it records
+ * @param {boolean} [options.force] - Run every step again on every document, whatever schema it records, but a
+ *   `once` step (#235)
  * @returns {Promise<MigrationRun>}
  */
 export async function migrateWorld({ force = false } = {}) {
@@ -45,7 +46,7 @@ export async function migrateWorld({ force = false } = {}) {
   for (const item of game.items) {
     await migrateDocument(item, ITEM_STEPS, {
       run,
-      schema: getRunSchema(item._source, run, legacyVersion)
+      schema: getMigrationSchema(item._source, legacyVersion)
     });
   }
   for (const actor of game.actors) {
@@ -69,7 +70,7 @@ export async function migrateWorld({ force = false } = {}) {
  * @returns {Promise<void>}
  */
 export async function migrateActor(actor, run, legacyVersion = null) {
-  const schema = getRunSchema(actor._source, run, legacyVersion);
+  const schema = getMigrationSchema(actor._source, legacyVersion);
   const children = { items: actor.items.contents, effects: actor.effects.contents };
   if (await migrateChildren(children, { run, schema })) {
     await migrateDocument(actor, ACTOR_STEPS, { run, schema });
@@ -100,17 +101,6 @@ export async function onCreateMigrateDocument(doc) {
   const run = { force: false, migrated: 0, failed: 0, notes: [] };
   await migrateAnyDocument(doc, run);
   await warnMigrationResult({ ...run, migrated: 0 });
-}
-
-/**
- * The schema a run treats a document as at: 0 when forced, else the schema it records.
- * @param {object} source
- * @param {MigrationRun} run
- * @param {string|null} [legacyVersion] - For a world document, the version the world last migrated to
- * @returns {number}
- */
-function getRunSchema(source, run, legacyVersion = null) {
-  return run.force ? 0 : getMigrationSchema(source, legacyVersion);
 }
 
 /**
@@ -146,7 +136,7 @@ async function migrateChildren({ items, effects }, { run, schema }) {
  * @returns {Promise<void>}
  */
 async function migrateScene(scene, run, legacyVersion) {
-  const schema = getRunSchema(scene._source, run, legacyVersion);
+  const schema = getMigrationSchema(scene._source, legacyVersion);
   let current = true;
   for (const token of scene.tokens) {
     const delta = getTokenDeltaDocuments(token);
@@ -173,7 +163,7 @@ async function migratePack(pack, run) {
   }
   try {
     const index = await pack.getIndex({ fields: ["flags", "_stats"] });
-    for (const entry of index.filter(e => getRunSchema(e, run) < MIGRATION_SCHEMA)) {
+    for (const entry of index.filter(e => isMigrationDue(getMigrationSchema(e), run))) {
       await migrateAnyDocument(await pack.getDocument(entry._id), run);
     }
   } catch (err) {
@@ -194,7 +184,7 @@ async function migrateAnyDocument(doc, run) {
   } else if (doc.documentName === "Scene") {
     await migrateScene(doc, run, game.settings.get(SYS_ID, "lastMigratedVersion"));
   } else {
-    await migrateDocument(doc, ITEM_STEPS, { run, schema: getRunSchema(doc._source, run) });
+    await migrateDocument(doc, ITEM_STEPS, { run, schema: getMigrationSchema(doc._source) });
   }
 }
 
