@@ -16,6 +16,7 @@ export const EVERY_ACTION = Object.freeze([
   "apply-healing",
   "apply-stance",
   "cast-spell",
+  "change-disadvantage-cap",
   "change-tab",
   "convert-down",
   "convert-up",
