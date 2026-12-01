@@ -7,8 +7,8 @@
 import { migrateStoredSystem } from "./schema/persist.js";
 import { migrateLegacyNpcWounds } from "./actors/npc-wounds.js";
 import { migrateNpcInitiative } from "./actors/npc-initiative.js";
-import { migrateNpcWoundCount } from "./actors/npc-wound-count.js";
-import { migrateRankPoints } from "./actors/rank-points.js";
+import { migrateNpcWoundCount, migrateTokenWoundCount } from "./actors/npc-wound-count.js";
+import { migrateRankPoints, migrateTokenRankPoints } from "./actors/rank-points.js";
 import { migrateEffectFreeTraitBase } from "./actors/xp-free-trait-base.js";
 import { migrateStatusEffectRules } from "./actors/status-effect-rules.js";
 import { migrateBowToWeapon } from "./items/bow-to-weapon.js";
@@ -73,4 +73,15 @@ export const ACTOR_STEPS = Object.freeze([
   { schema: 2, migrate: migrateNpcWoundCount },
   { schema: 3, migrate: migrateRankPoints },
   { schema: 3, migrate: migrateStoredSystem }
+]);
+
+/**
+ * The steps an unlinked token's own system values run, at its scene's schema: the actor steps that convert a value
+ * the token may have set on its own sheet, reading only what its delta holds (#234).
+ * @type {ReadonlyArray<{schema: number, migrate: function(TokenDocument, import("../migrations.js").MigrationRun):
+ *   Promise<void>}>}
+ */
+export const TOKEN_STEPS = Object.freeze([
+  { schema: 2, migrate: migrateTokenWoundCount },
+  { schema: 3, migrate: migrateTokenRankPoints }
 ]);
