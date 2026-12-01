@@ -4,8 +4,9 @@
  * (MIGRATION_FLAG; getMigrationSchema reads it, or the version an older document was migrated or saved with). Each
  * step names the schema it brings a document to and runs on a document below it, so it runs once per document,
  * however many releases follow. A document is marked only after all its steps succeed: one that fails is logged and
- * tried again the next time a GM loads the world. An actor's items and effects run first, at their own schema or the
- * actor's when that is lower; an unlinked token's delta items and effects run at their scene's.
+ * tried again the next time a GM loads the world (migrations/run-steps.js). An actor's items and effects run first, at
+ * their own schema or the actor's when that is lower; an unlinked token's delta items and effects, and the system
+ * values it set on its own sheet, run at their scene's.
  *
  * The active GM's client runs it on every world load (runMigration), over the world, the scenes' unlinked tokens,
  * and the unlocked Actor and Item compendiums; documents already current cost a read. A locked compendium is never
@@ -18,7 +19,8 @@ import { CHAT_TEMPLATES } from "../config/templates.js";
 import { pluralKeyOf } from "../utils/localization.js";
 import { getMigrationSchema } from "./migrations/utils/helpers.js";
 import { getTokenDeltaDocuments } from "./migrations/actors/unlinked-tokens.js";
-import { ACTOR_STEPS, EFFECT_STEPS, ITEM_STEPS } from "./migrations/steps.js";
+import { migrateDocument, migrateSteps } from "./migrations/run-steps.js";
+import { ACTOR_STEPS, EFFECT_STEPS, ITEM_STEPS, TOKEN_STEPS } from "./migrations/steps.js";
 
 /**
  * One migration run: whether every step runs again whatever a document's schema, the documents it brought up to date
@@ -36,14 +38,21 @@ import { ACTOR_STEPS, EFFECT_STEPS, ITEM_STEPS } from "./migrations/steps.js";
  */
 export async function migrateWorld({ force = false } = {}) {
   const run = { force, migrated: 0, failed: 0, notes: [] };
+  // An unmarked world document was made before this version first ran here: the server stamps the running version
+  // on every edit, so its saved version may say only that it was edited since, and the version the world last
+  // migrated to is the one it is at (#234)
+  const legacyVersion = game.settings.get(SYS_ID, "lastMigratedVersion");
   for (const item of game.items) {
-    await migrateDocument(item, ITEM_STEPS, { run, schema: getRunSchema(item._source, run) });
+    await migrateDocument(item, ITEM_STEPS, {
+      run,
+      schema: getRunSchema(item._source, run, legacyVersion)
+    });
   }
   for (const actor of game.actors) {
-    await migrateActor(actor, run);
+    await migrateActor(actor, run, legacyVersion);
   }
   for (const scene of game.scenes) {
-    await migrateScene(scene, run);
+    await migrateScene(scene, run, legacyVersion);
   }
   for (const pack of game.packs) {
     await migratePack(pack, run);
@@ -53,42 +62,14 @@ export async function migrateWorld({ force = false } = {}) {
 }
 
 /**
- * Run the steps above `schema` on one document, then mark it current. A step that throws is logged and leaves the
- * document unmarked, so the next run tries it again.
- * @param {Document} doc
- * @param {ReadonlyArray<import("./migrations/steps.js").MigrationStep>} steps
- * @param {{run: MigrationRun, schema: number}} context - The run to count it in, and the schema the document is at
- * @returns {Promise<boolean>} Whether the document is current
- */
-export async function migrateDocument(doc, steps, { run, schema }) {
-  if (schema >= MIGRATION_SCHEMA) {
-    return true;
-  }
-  try {
-    for (const step of steps.filter(s => s.schema > schema)) {
-      await step.migrate(doc, run);
-    }
-    await doc.setFlag(SYS_ID, MIGRATION_FLAG, MIGRATION_SCHEMA);
-    run.migrated++;
-    return true;
-  } catch (err) {
-    run.failed++;
-    console.warn(`${SYS_ID} | Migration failed, to be tried again on the next world load`, {
-      uuid: doc.uuid,
-      err
-    });
-    return false;
-  }
-}
-
-/**
  * Migrate an actor: its items and effects first, then the actor once they are all current.
  * @param {Actor} actor
  * @param {MigrationRun} run
+ * @param {string|null} [legacyVersion] - For a world actor, the version the world last migrated to
  * @returns {Promise<void>}
  */
-export async function migrateActor(actor, run) {
-  const schema = getRunSchema(actor._source, run);
+export async function migrateActor(actor, run, legacyVersion = null) {
+  const schema = getRunSchema(actor._source, run, legacyVersion);
   const children = { items: actor.items.contents, effects: actor.effects.contents };
   if (await migrateChildren(children, { run, schema })) {
     await migrateDocument(actor, ACTOR_STEPS, { run, schema });
@@ -125,7 +106,7 @@ export async function onCreateMigrateDocument(doc) {
  * The schema a run treats a document as at: 0 when forced, else the schema it records.
  * @param {object} source
  * @param {MigrationRun} run
- * @param {string|null} [legacyVersion] - For a Scene, the version the world last migrated to
+ * @param {string|null} [legacyVersion] - For a world document, the version the world last migrated to
  * @returns {number}
  */
 function getRunSchema(source, run, legacyVersion = null) {
@@ -156,19 +137,23 @@ async function migrateChildren({ items, effects }, { run, schema }) {
 }
 
 /**
- * Migrate a scene's unlinked tokens' delta items and effects, then mark the scene. A scene saved before any scene was
- * marked is at the schema of the version the world last migrated to, since that run reached its tokens.
+ * Migrate a scene's unlinked tokens: their delta items and effects, and the system values each set on its own sheet
+ * (TOKEN_STEPS, #234); then mark the scene. A scene saved before any scene was marked is at the schema of the version
+ * the world last migrated to, since that run reached its tokens.
  * @param {Scene} scene
  * @param {MigrationRun} run
+ * @param {string|null} legacyVersion - The version the world last migrated to
  * @returns {Promise<void>}
  */
-async function migrateScene(scene, run) {
-  const legacyVersion = game.settings.get(SYS_ID, "lastMigratedVersion");
+async function migrateScene(scene, run, legacyVersion) {
   const schema = getRunSchema(scene._source, run, legacyVersion);
   let current = true;
   for (const token of scene.tokens) {
     const delta = getTokenDeltaDocuments(token);
-    current = (!delta || (await migrateChildren(delta, { run, schema }))) && current;
+    if (delta) {
+      current = (await migrateChildren(delta, { run, schema })) && current;
+      current = (await migrateSteps(token, TOKEN_STEPS, { run, schema })) && current;
+    }
   }
   if (current && schema < MIGRATION_SCHEMA) {
     await scene.setFlag(SYS_ID, MIGRATION_FLAG, MIGRATION_SCHEMA);
@@ -207,7 +192,7 @@ async function migrateAnyDocument(doc, run) {
   if (doc.documentName === "Actor") {
     await migrateActor(doc, run);
   } else if (doc.documentName === "Scene") {
-    await migrateScene(doc, run);
+    await migrateScene(doc, run, game.settings.get(SYS_ID, "lastMigratedVersion"));
   } else {
     await migrateDocument(doc, ITEM_STEPS, { run, schema: getRunSchema(doc._source, run) });
   }

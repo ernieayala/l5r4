@@ -48,8 +48,9 @@ export function registerMigrationSettings() {
     default: false
   });
 
-  // The version a world last migrated to under 4.0.0 and before, which wrote it; read for Scenes saved before scenes
-  // carried a migration schema (module/setup/migrations.js migrateScene). Hidden from the settings menu
+  // The version a world last migrated to under 4.0.0 and before, which wrote it; read for world documents that carry
+  // no migration schema, whose saved version an edit may have stamped since (module/setup/migrations.js migrateWorld,
+  // #234). Hidden from the settings menu
   game.settings.register(SYS_ID, "lastMigratedVersion", {
     scope: "world", // Shared setting across all users in this world
     config: false, // Hidden - internal system setting

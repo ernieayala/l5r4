@@ -9,7 +9,8 @@ import {
   MIGRATION_FLAG,
   MIGRATION_SCHEMA
 } from "../../../module/config/constants.js";
-import { migrateActor, migrateDocument, migrateWorld } from "../../../module/setup/migrations.js";
+import { migrateActor, migrateWorld } from "../../../module/setup/migrations.js";
+import { migrateDocument } from "../../../module/setup/migrations/run-steps.js";
 import { ITEM_STEPS } from "../../../module/setup/migrations/steps.js";
 import { getMigrationSchema } from "../../../module/setup/migrations/utils/helpers.js";
 import { createTestNPC, createTestPC } from "../../fixtures/actor-fixtures.js";
@@ -268,6 +269,64 @@ export function registerMigrationEdgeCaseTests(quench) {
           );
           assert.deepInclude(npc._source.system.initiative, { roll: 0, keep: 0 });
           assert.isTrue(isLuckyCharmMigrated(npc.items.contents[0]));
+        });
+
+        // #234: the server stamps the running version on every edit, so an unmarked world document edited before the
+        // GM's migration reached it reads its schema from the version the world last migrated to
+        it("should convert an unmarked world actor edited since the world last migrated", async function () {
+          this.timeout(10_000);
+          const npc = track(
+            await createTestNPC({ name: "Migration: edited 4.0.0 NPC", system: { nrWoundLvls: 2 } })
+          );
+          // As 4.0.0 left an NPC made in play: no mark; the edit stamps the running version
+          await npc.update({ [`flags.${SYS_ID}.-=${MIGRATION_FLAG}`]: null });
+          assert.notExists(npc.getFlag(SYS_ID, MIGRATION_FLAG), "unmarked");
+          const last = game.settings.get(SYS_ID, "lastMigratedVersion");
+          await game.settings.set(SYS_ID, "lastMigratedVersion", "4.0.0");
+          try {
+            await migrateWorld();
+          } finally {
+            await game.settings.set(SYS_ID, "lastMigratedVersion", last);
+          }
+          assert.equal(npc._source.system.nrWoundLvls, 3, "the schema 2 step ran");
+          assert.equal(npc.getFlag(SYS_ID, MIGRATION_FLAG), MIGRATION_SCHEMA);
+        });
+
+        // #234: a token's own count, which the actor steps never reach, converts; one it inherits does not
+        it("should convert the Wound Rank count an unlinked token set on its own sheet", async function () {
+          this.timeout(10_000);
+          const npc = track(
+            await createTestNPC({
+              name: "Migration: token wound count",
+              system: { nrWoundLvls: 2 },
+              prototypeToken: { actorLink: false }
+            })
+          );
+          const scene = track(
+            await foundry.documents.Scene.implementation.create({ name: "Migration: tokens" })
+          );
+          const data = (await npc.getTokenDocument()).toObject();
+          const tokens = await scene.createEmbeddedDocuments("Token", [
+            { ...data, x: 0, y: 0 },
+            { ...data, x: 200, y: 0 }
+          ]);
+          // The server does not always return them in request order
+          const inherits = tokens.find(token => token.x === 0);
+          const own = tokens.find(token => token.x === 200);
+          // As 4.0.0 left it: the second token set its own count of 1, the scene not yet marked by 4.0.1
+          await own.actor.update({ "system.nrWoundLvls": 1 });
+          assert.equal(own.delta._source.system.nrWoundLvls, 1, "held by the token");
+          await scene.setFlag(SYS_ID, MIGRATION_FLAG, 1);
+          const run = await migrateWorld();
+          assert.equal(run.failed, 0);
+          assert.equal(own.delta._source.system.nrWoundLvls, 2, "the token's own count converts");
+          assert.notExists(
+            inherits.delta._source.system?.nrWoundLvls,
+            "nothing copied into the delta"
+          );
+          // Converted again, the actor's current 2 would read 3
+          assert.equal(inherits.actor.system.nrWoundLvls, 2, "an inherited count is left alone");
+          assert.equal(scene.getFlag(SYS_ID, MIGRATION_FLAG), MIGRATION_SCHEMA);
         });
 
         it("should leave an import alone while runMigration is off, and convert it on the next world load", async () => {

@@ -55,7 +55,8 @@ export function migrateWoundLevelData(woundData) {
  * is 0. A source with no version, or one saved by the running version, was made now and is current.
  * @param {object} source - A document's source, or its creation data
  * @param {string|null} [legacyVersion] - The version to read when the source has no LEGACY_MIGRATION_FLAG: for a
- *   Scene, which no runner marked, the version the world last migrated to (the `lastMigratedVersion` setting)
+ *   world document, the version the world last migrated to (the `lastMigratedVersion` setting), since the server
+ *   stamps the running version on every edit and the saved version may say only that it was edited since (#234)
  * @returns {number}
  */
 export function getMigrationSchema(source, legacyVersion = null) {
