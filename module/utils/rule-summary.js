@@ -67,10 +67,7 @@ const LINE_BUILDERS = Object.freeze({
   ApplyCondition: (rule, { main, rolls }) =>
     main({ condition: buildConditionPhrase(rule.condition), rolls: rolls() }),
   ConditionImmunity: (rule, { main }) => main({ condition: buildConditionPhrase(rule.condition) }),
-  PeriodicSave: (rule, { main }) => {
-    const [kind, value] = String(rule.roll ?? "").split(":");
-    return main({ roll: buildNamePhrase(kind, value), tn: rule.tn ?? 20 });
-  },
+  PeriodicSave: buildPeriodicSaveLines,
   Resource: (rule, { main }) =>
     main({
       max: String(rule.max ?? 1),
@@ -78,7 +75,17 @@ const LINE_BUILDERS = Object.freeze({
       per: buildPhrase(`l5r4.ui.ruleSummary.per.${rule.per ?? "round"}`)
     }),
   DamageSource: buildDamageSourceLines,
-  Invulnerability: (rule, { main }) => main({ harmedBy: formatTagList(rule.harmedBy) }),
+  // With `only`, it covers damage from those sources alone (#199)
+  // game-rules/99_creatures.md, p.319
+  Invulnerability: (rule, { main }) =>
+    rule.only?.length
+      ? [
+          buildPhrase("l5r4.ui.ruleSummary.invulnerableOnly", {
+            only: formatTagList(rule.only),
+            harmedBy: formatTagList(rule.harmedBy)
+          })
+        ]
+      : main({ harmedBy: formatTagList(rule.harmedBy) }),
   Spirit: (rule, { main }) => main({ harmedBy: formatTagList(rule.harmedBy) }),
   RaiseRule: buildRaiseRuleLines,
   UnskilledAs: (rule, { main, rolls }) => main({ rank: String(rule.rank ?? 1), rolls: rolls() }),
@@ -99,12 +106,19 @@ const LINE_BUILDERS = Object.freeze({
     }),
   Prerequisite: (rule, { main }) =>
     main({ requires: rule.label || formatPredicate(rule.requires ?? []) }),
-  ChoiceSet: (rule, { main }) =>
+  ChoiceSet: (rule, { main, itemName }) =>
     rule.selection
-      ? [buildPhrase("l5r4.ui.ruleSummary.chosen", { selection: String(rule.selection) })]
+      ? [
+          buildPhrase("l5r4.ui.ruleSummary.chosen", {
+            selection: buildChoicePhrase(rule, itemName)
+          })
+        ]
       : main({ prompt: rule.prompt || String(rule.flag ?? "") }),
+  // Rank 0 grants it at once (#199)
   GrantItem: (rule, { main, itemName }) =>
-    main({ item: itemName(String(rule.uuid ?? "")), rank: rule.rank ?? 0 })
+    rule.rank
+      ? main({ item: itemName(String(rule.uuid ?? "")), rank: rule.rank })
+      : [buildPhrase("l5r4.ui.ruleSummary.grantNow", { item: itemName(String(rule.uuid ?? "")) })]
 });
 
 /**
@@ -260,22 +274,74 @@ function formatPredicate(predicate) {
 }
 
 /**
- * What a Cost rule prices, as a phrase.
+ * What a Cost rule prices, as a phrase: a Trait, Ring, or Skill by its name, which the rule prices one rank at a time,
+ * not the rolls a selector names (#199).
+ * game-rules/48_character_creation_expanded.md, p.102-103
  * @param {string} selector
  * @returns {Phrase}
  */
 function buildPricedPhrase(selector) {
   const text = String(selector ?? "");
-  if (text === "self") {
-    return buildPhrase("l5r4.ui.ruleSummary.priced.self");
+  const [kind, value] = text.split(/:(.*)/s);
+  if (text === "self" || text === "emphasis") {
+    return buildPhrase(`l5r4.ui.ruleSummary.priced.${text}`);
   }
-  if (text === "emphasis") {
-    return buildPhrase("l5r4.ui.ruleSummary.priced.emphasis");
+  if (kind === "item") {
+    return buildPhrase("l5r4.ui.ruleSummary.priced.items", { type: value });
   }
-  if (text.startsWith("item:")) {
-    return buildPhrase("l5r4.ui.ruleSummary.priced.items", { type: text.slice(5) });
+  if (value && (kind === "trait" || kind === "ring" || kind === "skill")) {
+    return buildNamePhrase(kind, value);
+  }
+  if (value && kind === "skill-type") {
+    return buildPhrase("l5r4.ui.ruleSummary.priced.skillType", { name: formatTitleCase(value) });
   }
   return buildSelectorPhrase(text);
+}
+
+/**
+ * A ChoiceSet's pick by name: the label of its option, or the Trait, Ring, or Skill item it names, never the stored
+ * key or UUID (#199).
+ * @param {object} rule - A ChoiceSet with a selection
+ * @param {function(string): string} itemName - The name of the item a uuid names
+ * @returns {Phrase}
+ */
+function buildChoicePhrase(rule, itemName) {
+  const selection = String(rule.selection);
+  const option = (rule.options ?? []).find(o => o.value === selection);
+  if (option?.label) {
+    return buildPhrase("l5r4.ui.ruleSummary.text", { text: option.label });
+  }
+  if (rule.list === "traits" || rule.list === "rings") {
+    return buildNamePhrase(rule.list === "traits" ? "trait" : "ring", selection);
+  }
+  return buildPhrase("l5r4.ui.ruleSummary.text", {
+    text: rule.list === "skills" ? itemName(selection) : selection
+  });
+}
+
+/**
+ * A PeriodicSave's lines: the roll that ends the effect and its TN, how a failure moves the TN, and what else a
+ * failure does (#199).
+ * game-rules/41_conditional_effects.md, p.89
+ * @param {object} rule
+ * @param {LineTerms} terms
+ * @returns {Phrase[]}
+ */
+function buildPeriodicSaveLines(rule, { main }) {
+  const [kind, value] = String(rule.roll ?? "").split(":");
+  const lines = main({ roll: buildNamePhrase(kind, value), tn: rule.tn ?? 20 });
+  if (rule.step) {
+    lines.push(
+      buildPhrase("l5r4.ui.ruleSummary.saveStep", {
+        step: formatSigned(rule.step),
+        min: rule.min ?? 5
+      })
+    );
+  }
+  if (rule.onFailure === "endNextRound") {
+    lines.push(buildPhrase("l5r4.ui.ruleSummary.saveEndsNextRound"));
+  }
+  return lines;
 }
 
 /**
@@ -361,7 +427,10 @@ function buildDiceRuleLines(rule, { rolls }) {
   if (rule.rerollOnes) {
     lines.push(buildPhrase("l5r4.ui.ruleSummary.rerollOnes", { rolls: rolls() }));
   }
-  return lines;
+  // Neither set: the engine leaves the dice alone (module/services/dice/check/collect.js), and the line says so (#199)
+  return lines.length
+    ? lines
+    : [buildPhrase("l5r4.ui.ruleSummary.diceUnchanged", { rolls: rolls() })];
 }
 
 /**

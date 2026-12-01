@@ -5,14 +5,17 @@
  */
 
 import { SYS_ID } from "../../config/constants.js";
-import { getClamped } from "../../utils/type-coercion.js";
+import { MAX_RANK } from "../../config/game-mechanics.js";
+import { T } from "../../utils/localization.js";
+import { getStepped } from "../../utils/type-coercion.js";
+import { warnAtLimit } from "./trait-handler.js";
 
 /**
  * Handles Void Point adjustments and visual representation updates.
  *
  * Provides methods to increment/decrement a character's current Void Points
  * and synchronize the UI dot display. Void Points are stored in the actor's
- * system data at `system.rings.void.value` and are clamped between 0 and 9.
+ * system data at `system.rings.void.value` and are kept between 0 and 10.
  *
  * Usage pattern:
  * - Called from sheet event handlers when void dot is clicked
@@ -24,12 +27,10 @@ export class VoidPointsHandler {
   /**
    * Adjusts an actor's Void Points by the specified delta amount.
    *
-   * Increments or decrements the actor's current Void Points, clamping the result
-   * between 0 (spent all points) and 9 (maximum). Updates the actor document via
-   * Foundry's Actor#update API and triggers a UI repaint.
+   * Increments or decrements the actor's current Void Points, kept between 0 (spent all points) and 10, a Void
+   * Ring of 10's. Updates the actor document via Foundry's Actor#update API and triggers a UI repaint.
    *
-   * Game Rules: Characters have Void Points equal to their Void Ring (max 10 in rules,
-   * but clamped to 9 here). Void Points refresh daily after rest.
+   * Game Rules: Characters have Void Points equal to their Void Ring. Void Points refresh daily after rest.
    *
    * @param {object} context - Sheet context containing actor and element references
    * @param {L5R4Actor} context.actor - The actor document to update
@@ -44,8 +45,11 @@ export class VoidPointsHandler {
     // The stored value, not the prepared one, so an Active Effect on Void Points is never written into
     // storage (B6)
     const cur = context.actor._source.system.rings.void.value;
-    const next = getClamped(cur + delta, 0, 9); // Max 9 Void Points (system constraint)
+    // As many as a Void Ring of 10 gives, and +1 never lowers a count above that (#196)
+    // game-rules/25_rings_and_traits.md, p.78
+    const next = getStepped(cur, delta, { min: 0, max: MAX_RANK });
     if (next === cur) {
+      warnAtLimit(T("l5r4.ui.mechanics.rings.voidPoints"), delta);
       return;
     }
 

@@ -19,6 +19,8 @@
         data-field="system.trait"
         data-type="String"
         aria-label="{{localize "l5r4.character.skills.properties.trait"}}"
+        {{!-- The full Trait where a translation is longer than the column (#161) --}}
+        data-tooltip="{{localize (lookup @root.config.traits system.trait)}}"
       >
         {{selectOptions @root.config.traits selected=system.trait localize=true}}
       </select>
@@ -42,14 +44,13 @@
     {{/if}}
   {{/if}}
   {{#unless inSheet}}
-    <p><strong>{{localize "l5r4.character.skills.properties.trait"}}:</strong> {{localize (concat "l5r4.ui.mechanics.traits." system.trait)}}</p>
+    <p><strong>{{localize "l5r4.character.skills.properties.trait"}}:</strong> {{localize (lookup @root.config.traits system.trait)}}</p>
     <p><strong>{{localize "l5r4.character.skills.properties.type"}}:</strong> {{localize (concat "l5r4.character.skillTypes." system.type)}}</p>
 {{> "systems/l5r4-enhanced/templates/cards/_partials/_text-section.hbs" label="l5r4.ui.sheets.rulesSummary" text=system.specialRules}}
-    {{#if (gte system.rank 3)}}
-{{> "systems/l5r4-enhanced/templates/cards/_partials/_text-section.hbs" label="l5r4.character.skills.properties.mastery3" text=system.mastery3}}
-    {{/if}}
-{{> "systems/l5r4-enhanced/templates/cards/_partials/_text-section.hbs" label="l5r4.character.skills.properties.mastery5" text=system.mastery5}}
-{{> "systems/l5r4-enhanced/templates/cards/_partials/_text-section.hbs" label="l5r4.character.skills.properties.mastery7" text=system.mastery7}}
+    {{!-- The Mastery Abilities the rank has reached, as the sheet's row lists them (#193) --}}
+    {{#each system.reachedMasteries}}
+{{> "systems/l5r4-enhanced/templates/cards/_partials/_text-section.hbs" label=(concat "l5r4.character.skills.properties." field) text=text}}
+    {{/each}}
 {{> "systems/l5r4-enhanced/templates/cards/_partials/_text-section.hbs" label="l5r4.ui.sheets.description" text=system.description}}
   {{/unless}}
 </div>

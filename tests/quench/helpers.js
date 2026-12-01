@@ -5,7 +5,7 @@ import { getSlotStatus, spendSlot } from "../../module/services/dice/check/spell
 
 /**
  * Spend a spell slot the way a cast does (module/services/dice/check/spell-slots.js): the slot the choice names,
- * then the spend under the caster's lock, which checks the count again.
+ * then the spend in the caster's write queue, which checks the count again.
  * @param {Actor|object} actor  The caster
  * @param {string} ring  The Ring the spell is cast in
  * @param {{isVoid?: boolean}} [options]  Spend a Void slot in place of the Ring's
@@ -70,6 +70,27 @@ export async function withGmAnswer(answer, body) {
     return { result: await body(), asked };
   } finally {
     foundry.applications.api.DialogV2.confirm = confirm;
+  }
+}
+
+/**
+ * Run a function while a player owns an actor and counts as connected on this client, so a GM's roll treats the actor
+ * as that player's (module/utils/ownership.js, #165). Core sets `User#active` from the server; this client's copy is
+ * set for the function's run and restored after. The ownership stays with the actor, which the test deletes.
+ * @template T
+ * @param {Actor} actor
+ * @param {function(User): Promise<T>} fn - Gets the player
+ * @returns {Promise<T>}
+ */
+export async function withConnectedPlayer(actor, fn) {
+  const player = game.users.players[0];
+  const wasActive = player.active;
+  await actor.update({ [`ownership.${player.id}`]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER });
+  player.active = true;
+  try {
+    return await fn(player);
+  } finally {
+    player.active = wasActive;
   }
 }
 
@@ -414,14 +435,16 @@ export function watchConsole(levels) {
  * leaves a promise rejection or an error unhandled (an async click handler that throws reaches neither console
  * method). Info and warning notifications are the system telling the user why an action did nothing, so they are
  * not echoed to the console during the test; core echoes a notification only once it is displayed, which can be
- * after the test ends [src: client/applications/ui/notifications.mjs:278-281]. The body runs with Mocha's test
- * context, so it can call `this.timeout()`.
+ * after the test ends [src: client/applications/ui/notifications.mjs:278-281]. For the same reason the test starts
+ * with the notifications cleared: one an earlier test queued would otherwise be echoed during this one (#226). The
+ * body runs with Mocha's test context, so it can call `this.timeout()`.
  * @param {object} assert  Chai assert from the Quench context.
  * @returns {(body: () => Promise<void>) => () => Promise<void>}
  */
 export function cleanTest(assert) {
   return body =>
     async function () {
+      ui.notifications.clear();
       const watch = watchConsole(["error", "warn"]);
       const onRejection = event =>
         watch.messages.push(`unhandled rejection: ${event.reason?.stack ?? event.reason}`);

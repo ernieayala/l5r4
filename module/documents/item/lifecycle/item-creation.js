@@ -1,11 +1,13 @@
 /**
  * @module documents/item/lifecycle/item-creation
- * @description What L5R4Item's `_preCreate` and `_onCreate` do for an item: before creation, the item type's
- * default icon in place of core's bag icon and an Advantage or Disadvantage cost of at least 0; after creation of an
+ * @description What L5R4Item's `_preCreate` and `_onCreate` do for an item: before creation, a legacy bow made a
+ * weapon with `isBow`, the item type's default icon in place of core's bag icon, and an Advantage or Disadvantage
+ * cost of at least 0; after creation of an
  * owned Skill, Advantage, or Disadvantage, the owner's XP history marked for rebuilding (xp-tracking.js).
  */
 
 import { DEFAULT_ICONS } from "../../../config/item-types.js";
+import { toBowWeaponSystem } from "../../../utils/item-source.js";
 import { toInt } from "../../../utils/type-coercion.js";
 import {
   updateXpAfterSkillCreate,
@@ -14,7 +16,8 @@ import {
 } from "./xp-tracking.js";
 
 /**
- * Prepare an item's source before creation: an item with no image or core's bag icon takes its type's default icon
+ * Prepare an item's source before creation: a legacy bow becomes a weapon with `isBow`; an item with no image or
+ * core's bag icon takes its type's default icon
  * (a weapon with `system.isBow` the bow icon), and an Advantage's or Disadvantage's cost is clamped to 0 or more, so
  * a negative cost never adds XP. Changes the item with `updateSource()`.
  * @param {L5R4Item} item - The item document being created (mutable during preCreate)
@@ -25,6 +28,8 @@ import {
  * @returns {void} Modifies item in-place via updateSource()
  */
 export function onItemPreCreate(item, data) {
+  updateLegacyBowSource(item);
+
   // Assign L5R4-specific default icon if using Foundry's generic icon
   const isUnsetOrBag = !item.img || item.img === "icons/svg/item-bag.svg";
   if (isUnsetOrBag) {
@@ -43,6 +48,23 @@ export function onItemPreCreate(item, data) {
     const clamped = Math.max(0, toInt(raw, 0));
     item.updateSource({ "system.cost": clamped });
   }
+}
+
+/**
+ * Make a legacy bow about to be created (an old export, a macro, a module's compendium) the weapon with `isBow` the
+ * world migration turns stored bows into, so it prepares and shows as one (#202, #229). Called for an item created on
+ * its own and for each item of an actor created with its items, whose own `_preCreate` core does not call. A type
+ * change replaces `system` [src: common/abstract/document.mjs:558-566].
+ * @param {L5R4Item} item - An item before creation; anything but a bow is left alone
+ */
+export function updateLegacyBowSource(item) {
+  if (item.type !== "bow") {
+    return;
+  }
+  item.updateSource({
+    type: "weapon",
+    system: foundry.data.operators.ForcedReplacement.create(toBowWeaponSystem(item._source.system))
+  });
 }
 
 /**

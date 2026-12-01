@@ -8,6 +8,9 @@ import WealthManagerApplication from "../../module/apps/wealth-manager.js";
 import WoundConfigApplication from "../../module/apps/wound-config.js";
 import XpManagerApplication from "../../module/apps/xp-manager.js";
 import { ItemCrudHandler } from "../../module/sheets/handlers/item-crud-handler.js";
+import { AppLauncherHandler } from "../../module/sheets/handlers/app-launcher-handler.js";
+import { PcContextBuilder } from "../../module/sheets/pc-context-builder.js";
+import { PcAdjustmentHandler } from "../../module/sheets/handlers/pc-adjustment-handler.js";
 import { createTestNPC, createTestPC } from "../fixtures/actor-fixtures.js";
 import {
   createArmorData,
@@ -22,6 +25,7 @@ import {
   buttonLabelsOf,
   changeThroughSheet,
   cleanTest,
+  createDrawnToken,
   nextUpdate,
   settleChatNotifications,
   waitFor
@@ -41,6 +45,12 @@ const SKIPPED_ACTIONS = new Set(["close", "editImage"]);
 const ran = new Set();
 
 const settle = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+/** The rendered file pickers. */
+const openFilePickers = () =>
+  [...foundry.applications.instances.values()].filter(
+    app => app instanceof foundry.applications.apps.FilePicker && app.rendered
+  );
 
 /**
  * Close every window opened since `baseline` except `keep`, the way a user dismisses a dialog, until no new one
@@ -209,9 +219,11 @@ export function registerSheetsAndAppsTests(quench) {
               created.push(item);
               const sheet = item.sheet;
               await sheet.render({ force: true });
+              // A legacy bow is created as a weapon with isBow (#202), so its sheet is a weapon's
+              assert.equal(item.type, type === "bow" ? "weapon" : type);
               assertTitle(sheet, "l5r4.ui.sheets.itemTitle", {
                 item: `Sheets ${type}`,
-                type: game.i18n.localize(`TYPES.Item.${type}`)
+                type: game.i18n.localize(`TYPES.Item.${item.type}`)
               });
               await changeThroughSheet(sheet, 'input[name="name"]', `Renamed ${type}`);
               assert.equal(item.name, `Renamed ${type}`);
@@ -242,19 +254,39 @@ export function registerSheetsAndAppsTests(quench) {
             const item = await Item.create({ name: "Sheets image", type: "skill" });
             created.push(item);
             await item.sheet.render({ force: true });
-            const pickers = () =>
-              [...foundry.applications.instances.values()].filter(
-                app => app instanceof foundry.applications.apps.FilePicker && app.rendered
-              );
-            const open = pickers().length;
+            const open = openFilePickers().length;
             item.sheet.element.querySelector('[data-action="editImage"]').click();
-            assert.isTrue(await waitFor(() => pickers().length > open), "the picker opens");
+            assert.isTrue(await waitFor(() => openFilePickers().length > open), "the picker opens");
             // Closing before the picker lists its directory errors in core, so it is left to finish first
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            for (const picker of pickers()) {
+            await settle(1000);
+            for (const picker of openFilePickers()) {
               await picker.close({ animate: false });
             }
             await item.sheet.close({ animate: false });
+          })
+        );
+
+        // #201: ApplicationV2 reads `position`, so the picker opens by the sheet, not at its default spot
+        it(
+          "should open the actor portrait's file picker beside the sheet",
+          clean(async function () {
+            this.timeout(SURFACE_TIMEOUT_MS);
+            const sheet = pc.sheet;
+            await sheet.render({ force: true });
+            const before = openFilePickers();
+            sheet.element.querySelector("[data-edit='img']").click();
+            assert.isTrue(
+              await waitFor(() => openFilePickers().length > before.length),
+              "the picker opens"
+            );
+            const picker = openFilePickers().find(app => !before.includes(app));
+            assert.deepInclude(picker.options.position, {
+              top: sheet.position.top + 40,
+              left: sheet.position.left + 10
+            });
+            await settle(1000);
+            await picker.close({ animate: false });
+            await sheet.close({ animate: false });
           })
         );
 
@@ -820,6 +852,160 @@ export function registerSheetsAndAppsTests(quench) {
           await saved;
         };
 
+        // #195: each step moves Status by exactly 0.1 below zero, and the sheet shows what is stored
+        // game-rules/45_status.md, p.95
+        it(
+          "should step Status by 0.1 across zero and show the value it stores",
+          clean(async () => {
+            await pc.update({ "system.status": { rank: -1, points: 0 } });
+            const sheet = pc.sheet;
+            await sheet.render({ force: true });
+            try {
+              const button = () =>
+                sheet.element.querySelector(
+                  "[data-action='adjust-rank-points'][data-key='status']"
+                );
+              const shown = () => button().querySelector("span:last-child").textContent.trim();
+              const step = delta =>
+                PcAdjustmentHandler.updateRankPoints(
+                  { actor: pc },
+                  { shiftKey: true },
+                  button(),
+                  delta
+                );
+              assert.equal(shown(), "-1.0");
+              await step(0.1);
+              assert.deepEqual(pc._source.system.status, { rank: 0, points: -9 });
+              assert.isTrue(await waitFor(() => shown() === "-0.9"), "up by 0.1");
+              await step(-0.1);
+              await step(-0.1);
+              assert.deepEqual(pc._source.system.status, { rank: -1, points: -1 });
+              assert.isTrue(await waitFor(() => shown() === "-1.1"), "down by 0.1");
+            } finally {
+              await sheet.close({ animate: false });
+              await pc.update({ "system.status": { rank: 1, points: 0 } });
+            }
+          })
+        );
+
+        // #192: the Damage column shows the derived damage, Strength included, and sorts by it
+        it(
+          "should sort weapons by the damage the Damage column shows",
+          clean(async () => {
+            const saved = game.user.getFlag(SYS_ID, "sortByActor");
+            await game.user.setFlag(SYS_ID, "sortByActor", {
+              ...saved,
+              [pc.id]: { weapons: { key: "damage", dir: "desc" } }
+            });
+            try {
+              const sorted = PcContextBuilder.buildSortedItems(pc, [...pc.items]).weapons;
+              const shown = sorted.map(
+                w => w.system.derivedDamageRoll * 10 + w.system.derivedDamageKeep
+              );
+              assert.isAtLeast(sorted.length, 2, "the batch's PC holds a katana and a bow");
+              assert.deepEqual(
+                shown,
+                [...shown].sort((a, b) => b - a),
+                "descending by derived damage"
+              );
+            } finally {
+              await game.user.unsetFlag(SYS_ID, "sortByActor");
+              if (saved) {
+                await game.user.setFlag(SYS_ID, "sortByActor", saved);
+              }
+            }
+          })
+        );
+
+        // #189: one window per actor, found among core's open ApplicationV2 windows
+        it(
+          "should bring an actor's open window to the front, not open a second where the first was",
+          clean(async () => {
+            const launchers = {
+              openArmorConfig: ArmorConfigApplication,
+              openCombatConfig: CombatConfigApplication,
+              openConditionManager: ConditionManagerApplication,
+              openWoundConfig: WoundConfigApplication,
+              openXpManager: XpManagerApplication,
+              openWealthManager: WealthManagerApplication
+            };
+            for (const [launch, AppClass] of Object.entries(launchers)) {
+              const id = AppClass.getWindowId(pc);
+              await AppLauncherHandler[launch]({ actor: pc });
+              const first = foundry.applications.instances.get(id);
+              first.setPosition({ left: 50, top: 50 });
+              await AppLauncherHandler[launch]({ actor: pc });
+              try {
+                assert.strictEqual(foundry.applications.instances.get(id), first, launch);
+                assert.equal(first.position.left, 50, `${launch}: it stays where it was`);
+              } finally {
+                await first.close({ animate: false });
+              }
+            }
+          })
+        );
+
+        it(
+          "should give each unlinked token of one actor its own window",
+          clean(async () => {
+            const tokens = [];
+            try {
+              for (const x of [100, 300]) {
+                tokens.push(
+                  await createDrawnToken({ actorId: npc.id, actorLink: false, x, y: 100 })
+                );
+              }
+              const [a, b] = tokens.map(token => token.actor);
+              await AppLauncherHandler.openConditionManager({ actor: a });
+              await AppLauncherHandler.openConditionManager({ actor: b });
+              const windows = [a, b].map(actor =>
+                foundry.applications.instances.get(ConditionManagerApplication.getWindowId(actor))
+              );
+              assert.notStrictEqual(windows[0], windows[1]);
+              assert.isTrue(
+                windows.every(app => app?.rendered),
+                "both stay open"
+              );
+              for (const app of windows) {
+                await app.close({ animate: false });
+              }
+            } finally {
+              await canvas.scene.deleteEmbeddedDocuments(
+                "Token",
+                tokens.map(token => token.id)
+              );
+            }
+          })
+        );
+
+        it(
+          "should redraw the Wealth manager on a change from elsewhere, keeping a fraction typed on the sheet",
+          clean(async () => {
+            await pc.update({ "system.wealth": { koku: 2.5, bu: 0, zeni: 0 } });
+            await AppLauncherHandler.openWealthManager({ actor: pc });
+            const app = foundry.applications.instances.get(
+              WealthManagerApplication.getWindowId(pc)
+            );
+            try {
+              // The koku, bu, and zeni shown, each the value after its label
+              const shown = () =>
+                [...app.element.querySelectorAll("label + div")]
+                  .slice(0, 3)
+                  .map(value => value.textContent.trim());
+              assert.deepEqual(shown(), ["2.5", "0", "0"], "the fraction shows as stored");
+              await pc.update({ "system.wealth.bu": 3 });
+              assert.isTrue(await waitFor(() => shown()[1] === "3"), "the window shows the new bu");
+              const saved = nextUpdate(pc);
+              app.element.querySelector("[data-action='convert-down'][data-from='bu']").click();
+              await saved;
+              assert.deepEqual(pc._source.system.wealth, { koku: 2.5, bu: 2, zeni: 10 });
+            } finally {
+              await app.close({ animate: false });
+              await pc.update({ "system.wealth": { koku: 0, bu: 0, zeni: 0 } });
+            }
+          })
+        );
+
         it(
           "should save a combat config field and run every action",
           clean(async function () {
@@ -1235,7 +1421,10 @@ export function registerSheetsAndAppsTests(quench) {
             let labels = {};
             const answered = answerDialog(dialog => {
               labels = buttonLabelsOf(dialog);
-              dialog.element.querySelector('[name="itemName"]').value = "Sheets Lantern";
+              // Typed as a user types it: Add waits for a name (#142)
+              const name = dialog.element.querySelector('[name="itemName"]');
+              name.value = "Sheets Lantern";
+              name.dispatchEvent(new Event("input", { bubbles: true }));
               dialog.element.querySelector('[data-action="ok"]').click();
             });
             const [item] = await create();
