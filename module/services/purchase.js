@@ -77,7 +77,7 @@ export async function createPurchasedItem(actor, itemSource) {
     return null;
   }
   const { replaces } = placement;
-  const data = placement.second ? buildSecondSchoolData(chosen) : chosen;
+  const data = placement.second ? await startSecondSchool(actor, chosen) : chosen;
   if (replaces) {
     const prior = actor.items.filter(item => item.type === data.type).map(item => item.id);
     if (prior.length) {
@@ -119,16 +119,42 @@ async function askPlacement(actor, source) {
 }
 
 /**
- * A second School's data, marked so it gives no free Skills (module/documents/item/lifecycle/second-school.js).
+ * A second School's data, marked so it gives no free Skills (module/documents/item/lifecycle/second-school.js), and
+ * starting at School Rank 1 at the character's next Insight Rank (Ernie's ruling, #242).
+ * game-rules/64_advantages.md, p.151
+ * @param {Actor} actor - The character the School joins
  * @param {object} data - The School's source data, choices made
- * @returns {object} A copy with `flags.l5r4-enhanced.secondSchool`
+ * @returns {object} A copy with `flags.l5r4-enhanced.secondSchool` and `firstInsightRank`
  */
-function buildSecondSchoolData(data) {
+function buildSecondSchoolData(actor, data) {
+  const firstInsightRank = actor.system.insight.rank + 1;
   return foundry.utils.mergeObject(
     data,
-    { flags: { [SYS_ID]: { secondSchool: true } } },
+    { flags: { [SYS_ID]: { secondSchool: true, firstInsightRank } } },
     { inplace: false }
   );
+}
+
+/**
+ * Start a School beside the character's others: their progress stops, each School whose rank follows the Insight Rank
+ * keeping the School Rank it has now, and the new School's data is marked as a second School (Ernie's ruling, #242). A
+ * School not yet begun is left to start at its first Insight Rank. The GM may change any School's rank on its sheet.
+ * game-rules/64_advantages.md, p.151
+ * @param {Actor} actor
+ * @param {object} data - The new School's source data, choices made
+ * @returns {Promise<object>} The new School's data (buildSecondSchoolData)
+ */
+async function startSecondSchool(actor, data) {
+  const following = actor.items.filter(
+    item => item.type === "school" && !item._source.system.rank && item.system.schoolRank > 0
+  );
+  if (following.length) {
+    await actor.updateEmbeddedDocuments(
+      "Item",
+      following.map(item => ({ _id: item.id, "system.rank": item.system.schoolRank }))
+    );
+  }
+  return buildSecondSchoolData(actor, data);
 }
 
 /**

@@ -52,8 +52,9 @@ export const MIGRATION_FLAG = "migrationSchema";
 
 /**
  * The system flag keys that describe an item on the actor that holds it: what it granted there (`grants`), the item
- * that granted it (`grantedBy`), the School Skills its Techniques wait for (`waitingFor`), and whether it is that
- * character's second School (`secondSchool`). A copy added to another actor starts without them (#233).
+ * that granted it (`grantedBy`), the School Skills its Techniques wait for (`waitingFor`), whether it is that
+ * character's second School (`secondSchool`), and the Insight Rank its School Rank 1 starts at (`firstInsightRank`).
+ * A copy added to another actor starts without them (#233).
  * @type {ReadonlyArray<string>}
  * @constant
  */
@@ -61,7 +62,8 @@ export const ACTOR_ITEM_FLAGS = Object.freeze([
   "grants",
   "grantedBy",
   "waitingFor",
-  "secondSchool"
+  "secondSchool",
+  "firstInsightRank"
 ]);
 
 /**
