@@ -23,7 +23,8 @@
   <ul class="l5r4-xp-manager-breakdown">
     <li><span><strong>{{localize "l5r4.character.experience.breakdown.base"}}</strong>:</span>
       <span>{{xp.breakdown.base}}</span></li>
-    {{#if xp.breakdown.disadvantagesGranted}}<li><span><strong>{{localize
+    {{!-- A GM always sees the row, so a cap of 0, or none yet taken, can still be changed (#241) --}}
+    {{#if (or isGM xp.breakdown.disadvantagesGranted)}}<li><span><strong>{{localize
               "l5r4.character.experience.breakdown.disadvantagesGrant"
             }}</strong>:</span>
         <span>{{xp.breakdown.disadvantagesGranted}}
