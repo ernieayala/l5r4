@@ -174,7 +174,7 @@ export function registerEffectQueries() {
 
 /**
  * Ask the GM to allow an effect no proof covers, such as a condition the GM narrated (#223). The GM sees who asks and
- * for what; the level comes from the request, which the GM has seen.
+ * for what, the level the request carries included (#238): Fear by its leveled name, any other status as "at level N".
  * @param {User} user - The requesting user
  * @param {object} request
  * @param {Actor} request.actor - The actor the effect goes on
@@ -185,9 +185,14 @@ export function registerEffectQueries() {
 async function askEffectAllowed(user, { actor, id, options }) {
   const level = Number.isInteger(options?.level) ? options.level : undefined;
   const data = await buildBaseEffectData(actor, id);
+  const effect =
+    formatLeveledName(id, level) ??
+    (level === undefined
+      ? data.name
+      : F("l5r4.ui.requests.effectAtLevel", { effect: data.name, level }));
   const allowed = await askGmFor(user, {
-    title: data.name,
-    reason: F("l5r4.ui.requests.effectAsk", { effect: data.name, name: actor.name }),
+    title: effect,
+    reason: F("l5r4.ui.requests.effectAsk", { effect, name: actor.name }),
     ask: T("l5r4.ui.requests.allowRequest")
   });
   return allowed ? { level } : null;

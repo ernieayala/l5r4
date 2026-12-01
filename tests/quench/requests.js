@@ -100,6 +100,31 @@ export function registerRequestsTests(quench) {
           })
         );
 
+        // #238: the GM allows the effect as it will be applied, its level included
+        it(
+          "should name the level the player asks for in the GM's question",
+          clean(async () => {
+            const npc = track(await createTestNPC({ name: "Requests: leveled" }));
+            const { asked } = await withGmAnswer(true, () =>
+              askEffect(npc, "fatigued", { level: 5 })
+            );
+            const status = game.i18n.localize(CONFIG.statusEffects.fatigued.name);
+            assert.include(
+              asked[0],
+              game.i18n.localize("l5r4.ui.requests.effectAtLevel", { effect: status, level: 5 })
+            );
+            assert.equal(npc.effects.find(e => e.statuses.has("fatigued")).system.level, 5);
+            const fear = await withGmAnswer(false, () =>
+              refusalOf(askEffect(npc, "feared", { level: 3 }))
+            );
+            assert.include(
+              fear.asked[0],
+              game.i18n.localize("l5r4.ui.mechanics.fear.label", { rank: 3 }),
+              "Fear by its own name"
+            );
+          })
+        );
+
         it(
           "should put a condition a successful roll offers on its target, and ask the GM about one it does not",
           clean(async () => {
