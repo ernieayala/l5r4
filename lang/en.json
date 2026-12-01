@@ -1341,6 +1341,7 @@
         "declined": "The GM did not allow that",
         "effectApplied": "{effect} applied to {name}",
         "effectAsk": "Put {effect} on {name}. No roll or action of theirs allows it",
+        "effectAtLevel": "{effect} at level {level}",
         "emphasisChanged": "The custom Emphases changed meanwhile: that name is taken, invalid, or gone",
         "failed": "The GM's client could not do this: {reason}",
         "gmCorrects": "Only the GM redoes or ends a duel, grapple, or Fear card",
