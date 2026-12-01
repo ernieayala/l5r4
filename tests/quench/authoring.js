@@ -169,6 +169,24 @@ export function registerAuthoringTests(quench) {
           })
         );
 
+        // #233: a School dragged from one character's sheet carries that character's grant records
+        it(
+          "should grant a School copied from another character to its new owner",
+          clean(async () => {
+            const { actor } = await schooled();
+            const school = actor.items.find(i => i.type === "school");
+            const other = track(await createTestPC({ name: "Character options: copy" }));
+            await createPurchasedItem(other, school.toObject());
+            assert.isTrue(
+              await waitFor(() => named(other, "Quench Technique 1") && named(other, "Meditation")),
+              "the copy grants its Skills and Rank 1 Technique"
+            );
+            const copy = other.items.find(i => i.type === "school");
+            assert.notOk(copy.getFlag(SYS_ID, "secondSchool"), "the only School is no second one");
+            assert.deepInclude(named(other, "Kenjutsu").system, { rank: 1, freeRanks: 1 });
+          })
+        );
+
         it(
           "should grant the next Technique on a rise in School Rank and say so",
           clean(async () => {

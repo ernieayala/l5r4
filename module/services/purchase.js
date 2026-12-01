@@ -10,6 +10,7 @@
 import { SYS_ID } from "../config/constants.js";
 import { DIALOG_TEMPLATES } from "../config/templates.js";
 import { F, R, T } from "../utils/localization.js";
+import { buildCopySource } from "../utils/item-source.js";
 import { getKihoCap, isKihoMasteryMet } from "../utils/kiho.js";
 import { ringRankOf } from "../utils/mechanics.js";
 import { getUnmetPrerequisites } from "../utils/purchase.js";
@@ -54,16 +55,18 @@ export async function preparePurchase(actor, data) {
  * Add an item to an actor: its prerequisites first; then, for a School when the character has one, whether it
  * replaces it or is added beside it, asked before the School's choices so closing it wastes none (roadmap/STAGE-18
  * decision 9); then its choices. A character's Clan or Family replaces the old one, and the character's links point
- * at the new one.
+ * at the new one. A copy of another actor's item leaves that actor's grant records and School marks behind, so its
+ * grants run here (#233).
  * @param {Actor} actor
- * @param {object} source - The item's source data, as `item.toObject()` gives it
+ * @param {object} itemSource - The item's source data, as `item.toObject()` gives it
  * @returns {Promise<Item|null>} The new item, or null when it is not added
  */
-export async function createPurchasedItem(actor, source) {
+export async function createPurchasedItem(actor, itemSource) {
   if (!actor.isOwner) {
     ui.notifications?.warn(T("l5r4.ui.notifications.noPermission"));
     return null;
   }
+  const source = buildCopySource(itemSource);
   const rules = rulesOf(source);
   if (!(await canAddItem(actor, source, rules))) {
     return null;

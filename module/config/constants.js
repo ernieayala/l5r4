@@ -51,6 +51,20 @@ export const PATHS = Object.freeze({
 export const MIGRATION_FLAG = "migrationSchema";
 
 /**
+ * The system flag keys that describe an item on the actor that holds it: what it granted there (`grants`), the item
+ * that granted it (`grantedBy`), the School Skills its Techniques wait for (`waitingFor`), and whether it is that
+ * character's second School (`secondSchool`). A copy added to another actor starts without them (#233).
+ * @type {ReadonlyArray<string>}
+ * @constant
+ */
+export const ACTOR_ITEM_FLAGS = Object.freeze([
+  "grants",
+  "grantedBy",
+  "waitingFor",
+  "secondSchool"
+]);
+
+/**
  * Flag key of the system version 3.x and 4.0.0 marked a migrated document with; read only, to find the schema of a
  * document that has no MIGRATION_FLAG.
  * @type {string}
