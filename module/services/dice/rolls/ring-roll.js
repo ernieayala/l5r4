@@ -98,11 +98,19 @@ function buildRingRequest({ roller, ring, rank, ringName, askForOptions }, drawn
  * game-rules/66_magic_and_spell_casting.md, p.163-164
  * @param {L5R4Actor} roller - The roller
  * @param {{ring: string, ringName: string}} ringData - The Ring's key and display name
- * @returns {{prepare: Function, cancel: Function}} rollCheck's `prepare` and `cancel`
+ * @returns {{preview: Function, prepare: Function, cancel: Function}} rollCheck's `preview`, `prepare`, and `cancel`
  */
 function buildCastingHooks(roller, { ring, ringName }) {
   let slotPath = null;
   return {
+    // The School Rank a cast adds, for the dialog's Pool line, while the cast can be made (#236)
+    preview: choices => {
+      const schoolRank = getCastingSchoolRank(roller);
+      const shift = getCastingShift(choices);
+      return choices.spellCasting && !getCastingRankRefusal(schoolRank, shift, ringName)
+        ? { modifiers: [buildCastingModifier({ schoolRank, shift })] }
+        : {};
+    },
     prepare: async choices => {
       if (!choices.spellCasting) {
         return {};
@@ -255,15 +263,23 @@ function formValuesOf(form) {
 function buildCastingTerms({ schoolRank, shift }, slot) {
   const casting = formatShiftedLabel(T("l5r4.ui.mechanics.rolls.castingSuffix"), shift);
   return {
-    modifiers: [
-      {
-        label: T("l5r4.ui.check.schoolRank"),
-        roll: schoolRank + shift,
-        keep: 0,
-        total: 0,
-        enabled: true
-      }
-    ],
+    modifiers: [buildCastingModifier({ schoolRank, shift })],
     labelSuffix: formatLabelWithSuffix(casting, slot.label)
+  };
+}
+
+/**
+ * The shifted School Rank a Spell Casting Roll rolls on top of the Ring, as a modifier.
+ * game-rules/66_magic_and_spell_casting.md, p.163-164
+ * @param {{schoolRank: number, shift: number}} ranks - The School Rank and its shift
+ * @returns {object}
+ */
+function buildCastingModifier({ schoolRank, shift }) {
+  return {
+    label: T("l5r4.ui.check.schoolRank"),
+    roll: schoolRank + shift,
+    keep: 0,
+    total: 0,
+    enabled: true
   };
 }

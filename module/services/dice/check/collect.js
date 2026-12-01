@@ -12,7 +12,7 @@ import { ARROW_ARMOR_FACTOR, RANGED_IN_MELEE_PENALTY } from "../../../config/gam
 import { F, T } from "../../../utils/localization.js";
 import { toInt } from "../../../utils/type-coercion.js";
 import { getBagEntries } from "../../../utils/rule-bag.js";
-import { getSkillItem, toSkillKey, toSkillType } from "../../../utils/selectors.js";
+import { buildCheckSelectors, getSkillItem, toSkillKey } from "../../../utils/selectors.js";
 import { getArmorTnPenalty } from "../../../utils/armor-penalties.js";
 
 /**
@@ -47,49 +47,6 @@ import { getArmorTnPenalty } from "../../../utils/armor-penalties.js";
  * @property {Array<{label: string, action: string, range?: string}>} actions  ActionCost rules, shown on the card;
  *   one with a range only on an attack of that range
  */
-
-/**
- * The selectors a check reads rules for: "any" (every roll), its kind, and what it rolls. A Skill's item adds its type
- * (`skill-type:<type>`) and tags (`skill-tag:social`, `skill-tag:school`; roadmap/STAGE-11 decision 9). An attack with
- * a Weapon Skill is a Skill roll too, so it reads `skill` rules (Ernie's ruling, #173); a stat block's attack has none.
- * game-rules/29_types_of_rolls.md, p.80
- * game-rules/32_attack_and_defense.md, p.82
- * @param {object} spec
- * @param {string} spec.kind - skill, trait, ring, spell, maho, attack, damage, or roll
- * @param {string} [spec.skill] - Skill name
- * @param {string} [spec.trait] - Trait key
- * @param {string} [spec.ring] - Ring key
- * @param {{type: string, social: boolean, school: boolean}} [spec.skillData] - The Skill item's data
- * @returns {string[]}
- */
-export function buildCheckSelectors({ kind, skill, trait, ring, skillData }) {
-  const selectors = ["any", kind];
-  if (kind === "maho") {
-    selectors.push("spell");
-  }
-  if (kind === "attack" && skill) {
-    selectors.push("skill");
-  }
-  if (skill) {
-    selectors.push(`skill:${toSkillKey(skill)}`);
-  }
-  if (skillData) {
-    selectors.push(`skill-type:${toSkillType(skillData.type)}`);
-    if (skillData.social) {
-      selectors.push("skill-tag:social");
-    }
-    if (skillData.school) {
-      selectors.push("skill-tag:school");
-    }
-  }
-  if (trait) {
-    selectors.push(`trait:${trait}`);
-  }
-  if (ring) {
-    selectors.push(`ring:${ring}`);
-  }
-  return selectors;
-}
 
 /**
  * The roll options a check's predicates test: the actor's, `check:<kind>`; with a weapon `weapon:size:<size>`

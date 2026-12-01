@@ -10,17 +10,12 @@ import { toInt } from "../../../utils/type-coercion.js";
 import { formatPool } from "../../../utils/check.js";
 import { logError } from "../../../utils/error-logging.js";
 import { T } from "../../../utils/localization.js";
-import {
-  getFormulaBonus,
-  getEffectiveTrait,
-  getWeaponSkillTrait,
-  ringRankOf
-} from "../../../utils/mechanics.js";
+import { getCheckBonus } from "../../../utils/check-bonus.js";
+import { getEffectiveTrait, getWeaponSkillTrait, ringRankOf } from "../../../utils/mechanics.js";
 import {
   getCastingSchoolRank,
   getAffinityDeficiencyModifier
 } from "../../../utils/spell-casting.js";
-import { getSelectorBonus } from "../../../utils/rule-bag.js";
 import { prepareWeaponDamage } from "../../item/preparation/derived-data.js";
 
 /**
@@ -73,7 +68,8 @@ function prepareOwnedItemFormula(actor, item) {
 
 /**
  * Set a Skill's `roll`, `keep`, and `rollFormula`: Trait + rank + roll bonuses, keep Trait + keep bonuses,
- * each at least 0. The bonuses are the Skill's and the Trait's from Active Effects and rules.
+ * each at least 0. The bonuses are those the Skill Roll adds (getCheckBonus): Fear and Dazed on every roll, the Skill's
+ * type and tags, the Skill and its Trait (#236).
  * @param {Actor} actor - The actor who owns the skill
  * @param {Item} skill - The skill item to enrich
  */
@@ -82,14 +78,15 @@ function prepareSkillFormula(actor, skill) {
   const traitEff = getEffectiveTrait(actor, traitKey);
   const rank = toInt(skill.system?.rank);
 
-  // Skill and Trait bonuses from Active Effects and rules, as the roll pipeline starts from
   const {
     roll: rollBonus,
     keep: keepBonus,
     total: totalBonus
-  } = getFormulaBonus(actor, {
-    skill: String(skill.name).toLowerCase(),
-    trait: traitKey
+  } = getCheckBonus(actor, {
+    kind: "skill",
+    skill: skill.name,
+    trait: traitKey,
+    skillData: skill.system
   });
 
   // Calculate final roll/keep values (minimum 0)
@@ -128,40 +125,38 @@ function prepareSpellFormula(actor, spell) {
   }
 
   // The same pool the Spell Casting Roll rolls (module/services/dice/rolls/spell-cast-roll.js): Ring + School Rank,
-  // keep Ring, the School Rank moved by Affinity or Deficiency
+  // keep Ring, the School Rank moved by Affinity or Deficiency, with the bonuses the cast adds (#236)
   // game-rules/29_types_of_rolls.md, p.80
   // game-rules/66_magic_and_spell_casting.md, p.163-164
   const ring = ringRankOf(actor, ringKey);
   const schoolRank = getCastingSchoolRank(actor) + getAffinityDeficiencyModifier(actor, ringKey);
-  spell.system.castRoll = Math.max(0, ring + schoolRank);
-  spell.system.castKeep = Math.max(0, ring);
+  const bonus = getCheckBonus(actor, { kind: "spell", ring: ringKey });
+  spell.system.castRoll = Math.max(0, ring + schoolRank + bonus.roll);
+  spell.system.castKeep = Math.max(0, ring + bonus.keep);
   spell.system.castFormula = formatLabel({
     roll: spell.system.castRoll,
-    keep: spell.system.castKeep
+    keep: spell.system.castKeep,
+    bonus: bonus.total
   });
 }
 
 /**
  * Set a weapon's attack pool (`attackRoll`, `attackKeep`, `attackFormula`) and `damageFormula`. The attack is the
- * weapon Skill and Trait (getWeaponSkillTrait) plus the RollModifier rules on every attack, such as the Full Attack
- * Stance's +2k1; optional and range-limited rules wait for the roll dialog. The damage is the weapon's prepared
- * damage.
+ * weapon Skill and Trait with the bonuses the attack roll adds (getWeaponSkillTrait, getCheckBonus), such as the Full
+ * Attack Stance's +2k1; optional and range-limited rules wait for the roll dialog. The damage is the weapon's
+ * prepared damage.
  * game-rules/36_stances.md, p.84
  * @param {Actor} actor - The actor who owns the weapon
  * @param {Item} weapon - The weapon or bow item to enrich
  */
 function prepareWeaponFormula(actor, weapon) {
   const weaponSkill = getWeaponSkillTrait(actor, weapon);
-  const attack = getSelectorBonus(actor.ruleBag, ["any", "attack"], {
-    options: actor.rollOptions,
-    weaponId: weapon.id
-  });
-  weapon.attackRoll = weaponSkill.rollBonus + attack.roll;
-  weapon.attackKeep = weaponSkill.keepBonus + attack.keep;
+  weapon.attackRoll = weaponSkill.rollBonus;
+  weapon.attackKeep = weaponSkill.keepBonus;
   weapon.attackFormula = formatLabel({
     roll: weapon.attackRoll,
     keep: weapon.attackKeep,
-    bonus: weaponSkill.totalBonus + attack.total
+    bonus: weaponSkill.totalBonus
   });
 
   // Recompute damage now that the owner's Active Effects apply: item preparation ran before them (issue #29)
