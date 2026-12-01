@@ -81,7 +81,7 @@ export async function renderCheckCard(system, roll, { actorId = "", used = {} } 
       .map(m => ({ label: m.label, text: formatModifier(m) })),
     roll: await roll.render(),
     damageButton: hit && !maneuvers.grapple ? (system.damage?.label ?? "") : "",
-    maneuverNotes: hit ? formatManeuverNotes(maneuvers) : formatMissedManeuvers(maneuvers),
+    maneuverNotes: hit ? formatManeuverNotes(maneuvers) : formatUnhitManeuvers(maneuvers, success),
     contest: hit && Boolean(system.target?.uuid) && (maneuvers.knockdown || maneuvers.disarm),
     grappleButton: hit && Boolean(system.target?.uuid) && maneuvers.grapple,
     applyTarget: system.kind === "damage" ? system.target?.name : "",
@@ -209,13 +209,15 @@ function formatRaisesNote(system) {
 }
 
 /**
- * The line a missed attack's card shows for the maneuvers it declared: they failed with it (#136). None when it
- * declared none, and on any roll that is not an attack.
+ * The line an attack's card shows for the maneuvers it declared when it did not hit: they failed with a miss (#136),
+ * and are only listed when the attack had no TN, so neither hit nor missed (#237). None when it declared none, and on
+ * any roll that is not an attack.
  * game-rules/38_maneuvers.md, p.86-87
  * @param {object} maneuvers
+ * @param {boolean|null} success - The attack's outcome: false a miss, null no TN
  * @returns {string[]}
  */
-function formatMissedManeuvers(maneuvers) {
+function formatUnhitManeuvers(maneuvers, success) {
   const declared = [];
   if (maneuvers.calledShot) {
     declared.push(
@@ -233,9 +235,15 @@ function formatMissedManeuvers(maneuvers) {
   if (maneuvers.grapple) {
     declared.push(T("l5r4.ui.combat.grapple.title"));
   }
-  return declared.length
-    ? [F("l5r4.ui.combat.maneuversMissed", { maneuvers: declared.join(", ") })]
-    : [];
+  if (!declared.length) {
+    return [];
+  }
+  const data = { maneuvers: declared.join(", ") };
+  return [
+    success === null
+      ? F("l5r4.ui.combat.maneuversDeclared", data)
+      : F("l5r4.ui.combat.maneuversMissed", data)
+  ];
 }
 
 /**
