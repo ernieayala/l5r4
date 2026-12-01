@@ -90,8 +90,7 @@ export function applyInitialRules(actor) {
 }
 
 /**
- * Run the rules the Wound Rank depends on, once Traits and Rings are known: the rank roll options, the RollOption
- * rules not testing it, then the Wounds rules' Wounds per rank and TN penalty onto the prepared data (#175).
+ * Run the Wound Rank's rules: rank options, RollOptions not testing it, Wounds per rank (#246) and penalty (#175).
  * @param {Actor} actor
  * @param {object} sys - The actor's prepared system data, after prepareTraitsAndRings.
  */
@@ -107,6 +106,7 @@ export function applyWoundRules(actor, sys) {
     onRuleProblem(actor, source, message);
   }
   sys.woundsMod += out.woundsPerRank;
+  sys.ruleWoundsPerRank = out.woundsPerRank;
   sys.woundsPenaltyMod += out.woundPenalty;
 }
 

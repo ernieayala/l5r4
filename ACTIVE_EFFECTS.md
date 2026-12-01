@@ -444,13 +444,15 @@ PC Armor TN and Reduction come from worn armor items.
 
 #### Wounds
 
-| Attribute Key             | What It Affects                           |
-| ------------------------- | ----------------------------------------- |
-| `system.wounds.mod`       | Wound threshold modifier                  |
-| `system.woundsMultiplier` | Wound level multiplier (×3 instead of ×2) |
-| `system.woundsMod`        | Wounds added to every level               |
-| `system.woundsPenaltyMod` | Added to every level's TN penalty         |
-| `system.suffered`         | Current damage                            |
+| Attribute Key             | What It Affects                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------- |
+| `system.wounds.mod`       | Healing rate: Wounds healed per night's rest                                                      |
+| `system.woundsMultiplier` | Wound level multiplier (×3 instead of ×2)                                                         |
+| `system.woundsMod`        | Wounds added to every level, from the Earth Ring formula; a manual-mode NPC's levels are the GM's |
+| `system.woundsPenaltyMod` | Added to every level's TN penalty                                                                 |
+| `system.suffered`         | Current damage                                                                                    |
+
+To add Wounds to every Wound Rank of any actor, a manual-mode NPC included, use the `Wounds` rule's `perRank`.
 
 #### Insight
 

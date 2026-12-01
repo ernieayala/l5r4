@@ -138,19 +138,25 @@ function prepareManualWoundDefaults(sys, order) {
 
 /**
  * Copy the GM's manual thresholds, penalties, and use onto the prepared Wound Ranks; every manual rank is visible.
+ * A Wounds rule's Wounds per rank (`sys.ruleWoundsPerRank`) adds to each rank in use as the formula adds it, the
+ * k-th rank k times, so a rule means the same on every actor (Ernie's ruling, #246).
+ * game-rules/33_wounds.md, p.82
  * @param {object} sys - Actor's system data
  * @param {string[]} order - Ordered array of wound level keys
  */
 function prepareManualWoundLevels(sys, order) {
+  const perRank = toInt(sys.ruleWoundsPerRank);
+  let ranksInUse = 0;
   for (const key of order) {
     const manual = sys.manualWoundLevels[key];
     const lvl =
       sys.woundLevels[key] ?? (sys.woundLevels[key] = { value: 0, penalty: 0, current: false });
 
-    lvl.value = Math.max(0, toInt(manual.value));
-    lvl.penalty = Math.max(0, toInt(manual.penalty));
-
     lvl.isActive = manual.active === true;
+    ranksInUse += lvl.isActive ? 1 : 0;
+    const added = lvl.isActive ? perRank * ranksInUse : 0;
+    lvl.value = Math.max(0, toInt(manual.value) + added);
+    lvl.penalty = Math.max(0, toInt(manual.penalty));
     lvl.isVisible = true;
   }
 }

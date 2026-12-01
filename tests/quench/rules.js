@@ -279,6 +279,29 @@ export function registerRulesTests(quench) {
           })
         );
 
+        // #246, Ernie's ruling: a Wounds rule means the same on a manual-mode NPC, its Wounds per rank added to the
+        // GM's ranks as the formula adds them
+        it(
+          "should add a Wounds rule's Wounds per rank to a manual-mode NPC's ranks",
+          clean(async () => {
+            const npc = track(
+              await createTestNPC({
+                name: "Rule engine: manual NPC",
+                system: { woundMode: "manual" }
+              })
+            );
+            const ranks = () =>
+              ["healthy", "nicked", "out"].map(key => npc.system.woundLevels[key].value);
+            const before = ranks();
+            await npc.createEmbeddedDocuments("Item", [ruleItem([{ key: "Wounds", perRank: 4 }])]);
+            assert.deepEqual(
+              ranks(),
+              before.map((value, i) => value + 4 * (i + 1)),
+              "+4, +8, +12"
+            );
+          })
+        );
+
         it(
           "should not apply a disabled effect's rules",
           clean(async () => {
