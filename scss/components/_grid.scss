@@ -38,6 +38,11 @@
       grid-column: 1 / -1;
     }
 
+    // The Added hint as the row under its field keeps the hint's size, which the value cell's would override
+    &.l5r4-form-field-added {
+      font-size: var(--l5r4-font-size-meta);
+    }
+
     > input,
     > select {
       height: auto;

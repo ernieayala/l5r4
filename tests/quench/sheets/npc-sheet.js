@@ -76,6 +76,38 @@ export function registerNpcSheetTests(quench) {
           assert.equal(nameInput.value, "Test NPC", "Name displays correctly");
         });
 
+        // #232: the form submits every named field, so a field shows the stored value, never the effect's
+        it("should keep an effect's Armor TN out of storage when another field is saved", async function () {
+          this.timeout(10_000);
+          await actor.update({ "system.armor.armorTn": 20 });
+          await actor.createEmbeddedDocuments("ActiveEffect", [
+            {
+              name: "Quench Armor",
+              system: {
+                changes: [
+                  { key: "system.armor.armorTn", type: "override", value: "30", phase: "initial" }
+                ]
+              }
+            }
+          ]);
+          await sheet.render(true);
+          const field = sheet.element.querySelector("[name='system.armor.armorTn']");
+          assert.equal(field.value, "20", "the field shows the stored Armor TN");
+          const hint = game.i18n.localize("l5r4.ui.mechanics.addedByRules", {
+            value: (10).signedString(),
+            total: 30
+          });
+          assert.include(sheet.element.textContent, hint, "the effect's +10 shows");
+          const suffered = sheet.element.querySelector("[name='system.suffered']");
+          suffered.value = "3";
+          suffered.dispatchEvent(new Event("change", { bubbles: true }));
+          assert.isTrue(
+            await waitFor(() => actor._source.system.suffered === 3),
+            "the other field saves"
+          );
+          assert.equal(actor._source.system.armor.armorTn, 20, "the stored Armor TN is unchanged");
+        });
+
         it("should have NPC roll buttons", async () => {
           await sheet.render(true);
           await new Promise(resolve => setTimeout(resolve, 100));

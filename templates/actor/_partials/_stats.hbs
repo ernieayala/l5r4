@@ -44,7 +44,7 @@
               class="flex1"
               type="number"
               name="system.insight.rank"
-              value="{{system.insight.rank}}"
+              value="{{source.insight.rank}}"
               aria-label="{{localize "l5r4.ui.common.insightRank"}}"
             />
           {{/if}}
@@ -61,6 +61,9 @@
             </button>
           {{/if}}
         </div>
+        {{#unless system.insight.autoCalculate}}
+          {{> "systems/l5r4-enhanced/templates/apps/_partials/_added-hint.hbs" added=(lookup added "insight.rank")}}
+        {{/unless}}
         <div class="l5r4-form-field flexrow -gap-sm">
           <span class="flex0 l5r4-form-field-label">{{localize "l5r4.ui.common.xp"}}</span>
           <div class="flexrow flex1 -gap-xs l5r4-form-field-value">
@@ -97,5 +100,5 @@
   {{> "systems/l5r4-enhanced/templates/actor/_partials/_item-sections.hbs" wealth=true}}
   {{> "systems/l5r4-enhanced/templates/actor/_partials/_bio.hbs"}}
 
-  {{> "systems/l5r4-enhanced/templates/actor/_partials/_note-section.hbs" system=system actor=actor enriched=enriched editable=editable}}
+  {{> "systems/l5r4-enhanced/templates/actor/_partials/_note-section.hbs" source=source actor=actor enriched=enriched editable=editable}}
 </section>

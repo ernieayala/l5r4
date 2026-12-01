@@ -24,10 +24,11 @@
     <div class="flexrow l5r4-grid-value"><input
         type="number"
         name="system.suffered"
-        value="{{system.suffered}}"
+        value="{{source.suffered}}"
         data-type="Number"
         aria-label="{{localize "l5r4.ui.mechanics.wounds.suffered"}}"
       /></div>
+    {{> "systems/l5r4-enhanced/templates/apps/_partials/_added-hint.hbs" added=(lookup added "suffered") layout="l5r4-grid-value -full"}}
 
     {{#if (eq actor.type "pc")}}
       <span class="l5r4-grid-label" data-tooltip="{{localize "l5r4.ui.mechanics.wounds.healRateBreakdown" sta=system._derived.healingStamina rank=system.insight.rank mod=system.wounds.mod}}">{{localize "l5r4.ui.mechanics.wounds.woundHealRate"}}</span>

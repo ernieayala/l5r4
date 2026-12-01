@@ -7,6 +7,7 @@
  */
 import { SYS_ID } from "../config/constants.js";
 import { SORT_COLUMNS, SORT_KEYS } from "../config/sort-keys.js";
+import { buildAddedValues } from "../utils/added-values.js";
 import { getIconPath } from "../utils/icons.js";
 import { formatInitiativePool } from "../utils/initiative.js";
 import { on } from "../utils/dom.js";
@@ -29,6 +30,24 @@ import { TRAIT_DRAG_TYPE } from "./ui/macros.js";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { TextEditor } = foundry.applications.ux;
+
+/**
+ * The number fields the actor sheets edit by name, as paths under `system`. Each shows its stored value, and what
+ * rules and Active Effects add shows beside it, since a form submits every named field and would write a prepared
+ * value into storage (#232).
+ * @type {ReadonlyArray<string>}
+ */
+const SHEET_NUMBER_FIELDS = Object.freeze([
+  "armor.armorTn",
+  "armor.bonus",
+  "armor.reduction",
+  "fear.rank",
+  "insight.rank",
+  "suffered",
+  "wealth.koku",
+  "wealth.bu",
+  "wealth.zeni"
+]);
 
 /**
  * The shared base of the L5R4 actor sheets.
@@ -116,15 +135,19 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
    * section partials pass to templates/actor/_partials/_sort-header.hbs; the Initiative pool as one string, so
    * the template does no arithmetic (components/initiative-block.md C1); the kata, kiho, and tattoos in effect; and
    * the notes enriched with core's links, `@UUID` references, and inline rolls, which a viewer who cannot edit the
-   * actor reads (templates/actor/_partials/_note-section.hbs). Secrets show to a user who can edit it.
+   * actor reads (templates/actor/_partials/_note-section.hbs). Secrets show to a user who can edit it. The named
+   * fields show the stored system data, `source`, and what rules and Active Effects add to each number, `added`, so
+   * saving any field never writes a prepared value into storage (#232, patterns/sheets.md).
    *
    * @param {object} options - Rendering options
    * @returns {Promise<object>} The context, with `sortColumns`, `sortState`, `initiativeFormula`, `activeItemIds`,
-   *   and `enriched.notes`
+   *   `enriched.notes`, `source`, and `added`
    * @override
    */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
+    context.source = this.actor._source.system;
+    context.added = buildAddedValues(context.source, this.actor.system, SHEET_NUMBER_FIELDS);
     context.sortColumns = SORT_COLUMNS;
     context.sortState = getSortPrefs(this.actor.id);
     context.initiativeFormula = formatInitiativePool(this.actor.system.initiative, {

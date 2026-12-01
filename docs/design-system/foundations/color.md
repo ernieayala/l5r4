@@ -92,7 +92,7 @@ Canvas text cannot read CSS, so the floating numbers' colors live in `COLORS` (`
 | `--l5r4-color-line-muted` | `--content-link-border-color` | `#444444` | `#816b66` | Text link chips, item summary divider, rule cards |
 | `--l5r4-color-divider` | `--color-border` | `#302831` | `#302831` | XP manager headings and lists |
 | `--l5r4-color-text` | `--color-text-primary` | `#222222` | `#efe6d8` | Body text, Ring rank numbers, the clan, school, and Insight fields |
-| `--l5r4-color-text-muted` | `--color-text-subtle` | `#555555` | `#9f8475` | Reserved |
+| `--l5r4-color-text-muted` | `--color-text-subtle` | `#555555` | `#9f8475` | The Added hint under a sheet field (`.l5r4-form-field-added`) |
 | `--l5r4-color-header` | `--color-header-background` | `#333333` | `rgba(0, 0, 0, 0.5)` | Section titles, rank block and mask-button frames |
 | `--l5r4-color-text-on-header` | `--color-light-1` | `#f7f3e8` | `#f7f3e8` | Section title text, rank block names |
 | `--l5r4-color-action` | `--l5r4-palette-brick-500`, the hue core gives `--button-hover-background-color` | `#ba4d34` | `#ba4d34` | Mask-sprite roll buttons in item rows (Skills, spells, weapons) and NPC attacks |
