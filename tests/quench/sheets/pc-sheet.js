@@ -71,6 +71,38 @@ export function registerPcSheetTests(quench) {
           assert.exists(sheet.element, "Sheet element exists");
         });
 
+        // #245: each render draws a new portrait, which falls back to the default as the first one did
+        it("should fall back to the default portrait on every render", async function () {
+          this.timeout(15_000);
+          await actor.update({ img: "quench/missing-portrait.webp" });
+          await sheet.render(true);
+          const portrait = () => sheet.element.querySelector("[data-actor-image]");
+          const isDefault = () => Boolean(portrait()?.src.endsWith("pc.webp"));
+          assert.isTrue(await waitFor(isDefault), "the first render");
+          const first = portrait();
+          await actor.update({ name: "Test Character renamed" });
+          assert.isTrue(
+            await waitFor(() => portrait() !== first),
+            "the update drew a new portrait"
+          );
+          assert.isTrue(await waitFor(isDefault), "which falls back too");
+        });
+
+        // #245: a School's special rules open from its Bio row, as every other row's do
+        it("should open a School's special rules from its Bio row", async () => {
+          const [school] = await actor.createEmbeddedDocuments("Item", [
+            {
+              name: "Quench School",
+              type: "school",
+              system: { specialRules: "Quench starting Honor" }
+            }
+          ]);
+          await sheet.render(true);
+          const row = sheet.element.querySelector(`[data-item-id="${school.id}"]`);
+          assert.exists(row.querySelector('[data-action="expand-item"]'), "it expands");
+          assert.include(row.textContent, "Quench starting Honor");
+        });
+
         it("should display actor name", async () => {
           await sheet.render(true);
           await new Promise(resolve => setTimeout(resolve, 100));
