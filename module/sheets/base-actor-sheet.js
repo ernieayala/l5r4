@@ -192,6 +192,8 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
   async _onRender(context, options) {
     await super._onRender(context, options);
     const root = this.element;
+    // Each render draws a new portrait, so its fallback is set up every time; each image takes it once (#245)
+    this._setupImageErrorHandling(root);
 
     if (this._boundRoot === root) {
       return;
@@ -199,8 +201,6 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
     this._boundRoot = root;
 
     this.#bindActionEvents(root);
-
-    this._setupImageErrorHandling(root);
 
     this._setupConditionalCursor(root);
   }

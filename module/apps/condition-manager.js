@@ -301,17 +301,17 @@ async function applyConditions(actor, conditionIds) {
 }
 
 /**
- * Delete the enabled ActiveEffect that carries each deselected condition.
+ * Delete every enabled ActiveEffect that carries a deselected condition: one held once per origin, as Guarded and
+ * Concentration are, can be on several, and the box stays unticked only when none is left (#245).
  * @param {Actor} actor
  * @param {string[]} conditionIds - Ids active before the change
  * @returns {Promise<void>}
  */
 async function deleteConditions(actor, conditionIds) {
-  for (const conditionId of conditionIds) {
-    const effectToRemove = actor.effects.find(e => !e.disabled && e.statuses?.has(conditionId));
-
-    if (effectToRemove) {
-      await effectToRemove.delete();
-    }
+  const ids = actor.effects
+    .filter(e => !e.disabled && conditionIds.some(id => e.statuses?.has(id)))
+    .map(e => e.id);
+  if (ids.length) {
+    await actor.deleteEmbeddedDocuments("ActiveEffect", ids);
   }
 }

@@ -231,10 +231,13 @@ describe("buildRuleSummary", () => {
 });
 
 describe("The formatSigned and formatPool helpers", () => {
-  it("should sign numbers and keep formulas as written", () => {
+  // #245: a formula sits in parentheses, its sign outside, so it never runs into the "k"
+  it("should sign numbers and set formulas apart", () => {
     expect(formatSigned(2)).toBe("+2");
     expect(formatSigned(-1)).toBe("-1");
-    expect(formatSigned("@rings.air")).toBe("@rings.air");
+    expect(formatSigned("3")).toBe("+3");
+    expect(formatSigned("@rings.air")).toBe("+(@rings.air)");
+    expect(formatSigned("-@level")).toBe("-(@level)");
   });
 
   it("should write a pool as dice and a flat bonus", () => {
@@ -242,5 +245,14 @@ describe("The formatSigned and formatPool helpers", () => {
     expect(formatPool({ keep: 1, total: 5 })).toBe("+0k1+5");
     expect(formatPool({ total: -5 })).toBe("-5");
     expect(formatPool({})).toBe("+0");
+  });
+
+  it("should keep formula dice apart from the k", () => {
+    expect(formatPool({ roll: "@rings.air", keep: "@rings.air" })).toBe(
+      "+(@rings.air)k(@rings.air)"
+    );
+    expect(formatPool({ keep: "floor(@traits.str / 2)" })).toBe("+0k(floor(@traits.str / 2))");
+    expect(formatPool({ roll: "-@level" })).toBe("-(@level)k0");
+    expect(formatPool({ roll: "@school.rank" })).toBe("+(@school.rank)k0");
   });
 });

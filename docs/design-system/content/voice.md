@@ -154,14 +154,15 @@ The stored field for a Wound Rank is `woundLevel` (a fixed name, decision 2); on
 
 ## Numbers and dice
 
-**Rule.** Numbers are digits. A modifier carries its sign (`+5`, `-5`); a TN, a rank, or a count does not. A dice pool is `XkY`: rolled dice, a lowercase `k`, kept dice, no spaces (`game-rules/26_special_dice_rules.md`, p.77). A pool modifier is signed (`+1k1`, `+0k1`); a flat bonus joins the pool with its sign and no space (`5k3+2`). Multiplication is `×`, a change is `→`, a range is "1 to 10", a ratio of current to maximum is `{current}/{max}`.
+**Rule.** Numbers are digits. A modifier carries its sign (`+5`, `-5`); a TN, a rank, or a count does not. A dice pool is `XkY`: rolled dice, a lowercase `k`, kept dice, no spaces (`game-rules/26_special_dice_rules.md`, p.77). A pool modifier is signed (`+1k1`, `+0k1`); a flat bonus joins the pool with its sign and no space (`5k3+2`). A formula in a pool sits in parentheses, its sign outside, so it never runs into the `k`: `+(@rings.air)k(@rings.air)`, `-(@level)k0` (#245). Multiplication is `×`, a change is `→`, a range is "1 to 10", a ratio of current to maximum is `{current}/{max}`.
 
 |  | Example | Source |
 | --- | --- | --- |
 | Conforming | "Spend a Void Point (+1k1)" | `l5r4.ui.check.void` (`lang/en.json`) |
 | Conforming | "up to 5 × Insight Rank" | `l5r4.ui.combat.feintNote` (`lang/en.json`) |
 | Conforming | "{label} {from}→{to}" | `l5r4.character.experience.traitChange` (`lang/en.json`) |
-| Conforming | `formatSigned(roll)` + `k` + `keep`, then the bonus: "+0k1+5" | `formatPool` (`module/utils/rule-summary.js`) |
+| Conforming | `formatSigned(roll)` + `k` + `keep`, then the bonus: "+0k1+5", and with formulas "+(@rings.air)k(@rings.air)" | `formatPool` (`module/utils/rule-summary.js`) |
+| Non-conforming | A formula glued to the `k`: "@rings.airk@rings.air" | modeled on `formatPool` before #245 |
 | Non-conforming | "-{penalty}kO" (the letter O; write "-{penalty}k0") | modeled on `l5r4.ui.mechanics.fear.penaltySuffix` (`lang/en.json`) |
 | Non-conforming | "x 2 +" (write "× 2 +") | modeled on `l5r4.ui.mechanics.wounds.healRateBreakdown` (`lang/en.json`) |
 | Non-conforming | "gains two Free Raises" (write "gains 2 Free Raises") | modeled on `l5r4.ui.combat.grapple.weaponLost` (`lang/en.json`) |

@@ -130,24 +130,30 @@ export const SUMMARY_KEYS = Object.freeze(
 );
 
 /**
- * A rule value with its sign: "+2", "-1", or a formula as written.
+ * A rule value with its sign: "+2", "-1", or a formula in parentheses, its sign outside: "+(@rings.air)",
+ * "-(@level)", so it never runs into the text beside it (#245).
  * @param {number|string} value
  * @returns {string}
  */
 export function formatSigned(value) {
-  if (typeof value === "number") {
-    return value < 0 ? String(value) : `+${value}`;
+  const number = toNumber(value);
+  if (number !== null) {
+    return number < 0 ? String(number) : `+${number}`;
   }
-  return String(value ?? 0);
+  const formula = String(value).trim();
+  const sign = formula.startsWith("-") ? "-" : "+";
+  return `${sign}(${formula.replace(/^[+-]\s*/, "")})`;
 }
 
 /**
- * A roll, keep, and total bonus as one pool: "+1k1", "+0k1+5", "+5".
+ * A roll, keep, and total bonus as one pool: "+1k1", "+0k1+5", "+5", or with formulas set apart,
+ * "+(@rings.air)k(@rings.air)" (#245).
  * @param {{roll?: number|string, keep?: number|string, total?: number|string}} bonus
  * @returns {string}
  */
 export function formatPool({ roll = 0, keep = 0, total = 0 }) {
-  const dice = roll || keep ? `${formatSigned(roll)}k${keep}` : "";
+  const kept = toNumber(keep) ?? `(${String(keep).trim()})`;
+  const dice = roll || keep ? `${formatSigned(roll)}k${kept}` : "";
   const flat = total ? formatSigned(total) : "";
   return dice + flat || "+0";
 }
@@ -480,4 +486,18 @@ function buildRaiseRuleLines(rule, { rolls }) {
     );
   }
   return lines;
+}
+
+/**
+ * A rule value as a number, when it is one or a numeric string, 0 when unset; null for a formula. Rule values are
+ * stored item data.
+ * @param {number|string|null|undefined} value
+ * @returns {number|null}
+ */
+function toNumber(value) {
+  if (value === null || value === undefined || value === "") {
+    return 0;
+  }
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
 }
