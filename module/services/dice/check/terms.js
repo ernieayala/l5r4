@@ -189,7 +189,7 @@ export function getManeuverPayment(check, choices, terms) {
     return null;
   }
   const { raises, totalFreeRaises, freeRaisesToTn } = terms;
-  const maneuvers = buildManeuvers(choices.maneuver ?? {}, { raisesAllowed: terms.raisesAllowed });
+  const maneuvers = buildManeuvers(choices.maneuver ?? {});
   const cost = getManeuverCost(maneuvers, check.ctx.raises.maneuverCosts);
   const { affordable, increasedDamage } = getRaiseAllocation({
     raises,
@@ -304,19 +304,18 @@ function voidOf(actor) {
 }
 
 /**
- * An attack's maneuvers from the dialog's choices, bounded (user input). Without Raises allowed (an Unskilled
- * attack) only Grapple, which costs none, remains.
+ * An attack's maneuvers from the dialog's choices, bounded (user input). They are kept on an Unskilled attack too,
+ * which takes no Raises to pay for them: its payment comes up short, so the dialog says why and leaves it to the GM
+ * as for any attack its Raises do not pay for, never dropping the picks unseen (#237, #135, #223).
  * game-rules/30_skill_rolls_expanded.md, p.80
  * @param {object} choice - `maneuver.*` fields of the dialog
- * @param {object} roll
- * @param {boolean} roll.raisesAllowed - The roll allows Raises
  * @returns {object}
  */
-function buildManeuvers(choice, { raisesAllowed }) {
-  const isPicked = key => raisesAllowed && Boolean(choice[key]);
+function buildManeuvers(choice) {
+  const isPicked = key => Boolean(choice[key]);
   return {
-    calledShot: raisesAllowed ? Math.min(4, Math.max(0, toInt(choice.calledShot))) : 0,
-    location: raisesAllowed ? String(choice.location ?? "").trim() : "",
+    calledShot: Math.min(4, Math.max(0, toInt(choice.calledShot))),
+    location: String(choice.location ?? "").trim(),
     disarm: isPicked("disarm"),
     extraAttack: isPicked("extraAttack"),
     feint: isPicked("feint"),

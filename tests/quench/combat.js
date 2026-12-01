@@ -1121,6 +1121,81 @@ export function registerCombatTests(quench) {
           })
         );
 
+        // #237: an Unskilled attack takes no Raises, so its maneuvers go unpaid and the dialog says why, never dropping
+        // them unseen; the GM may still allow them
+        // game-rules/30_skill_rolls_expanded.md, p.80
+        it(
+          "should say an Unskilled attack's maneuvers go unpaid, and keep them when the GM allows",
+          clean(async () => {
+            const { actor, katana } = await attacker();
+            const target = await defender();
+            const opened = new Promise(resolve => Hooks.once("renderDialogV2", resolve));
+            const rolled = rollCheck({
+              actor,
+              kind: "attack",
+              label: "Attack",
+              base: { roll: 4, keep: 4 },
+              skill: "kenjutsu",
+              trait: "agi",
+              weapon: katana,
+              target,
+              tn: 20,
+              unskilled: true
+            });
+            const form = (await opened).element.querySelector("form");
+            const calledShot = form.elements.namedItem("maneuver.calledShot");
+            calledShot.value = "1";
+            calledShot.dispatchEvent(new Event("change", { bubbles: true }));
+            const short = form.querySelector("[data-maneuver-short]");
+            assert.isFalse(short.hidden, "the cost goes unpaid");
+            assert.equal(
+              short.textContent.trim(),
+              F("l5r4.ui.combat.maneuversUnskilled", { cost: 1 })
+            );
+            // The GM's dialog is unlocked (#223), so the Called Shot rolls as the GM allows
+            form.querySelector("[data-action='ok']").click();
+            const message = await rolled;
+            assert.equal(message.system.maneuvers.calledShot, 1, "the pick is kept");
+          })
+        );
+
+        // #237: an attack with no TN neither hits nor misses, so its maneuvers are listed, not failed
+        it(
+          "should list an attack's maneuvers without failing them when it has no TN",
+          clean(async () => {
+            const { actor, katana } = await attacker();
+            const answered = answerCheckDialog({ tn: 0, raises: 1, "maneuver.calledShot": "1" });
+            const message = await rollCheck({
+              actor,
+              kind: "attack",
+              label: "Attack",
+              base: { roll: 6, keep: 4 },
+              skill: "kenjutsu",
+              trait: "agi",
+              weapon: katana,
+              target: null,
+              tn: 0
+            });
+            await answered;
+            const card = foundry.utils.parseHTML(message.content);
+            const declared = F("l5r4.ui.combat.calledShotDeclared", {
+              raises: 1,
+              location: game.i18n.localize("l5r4.ui.combat.calledShotUnnamed")
+            });
+            assert.include(card.textContent, game.i18n.localize("l5r4.ui.combat.attackNoTn"));
+            assert.include(
+              card.textContent,
+              F("l5r4.ui.combat.maneuversDeclared", { maneuvers: declared }),
+              "listed"
+            );
+            assert.notInclude(
+              card.textContent,
+              F("l5r4.ui.combat.maneuversMissed", { maneuvers: declared }),
+              "not failed"
+            );
+          })
+        );
+
         // roadmap/STAGE-10 decision 1
         it(
           "should post the Called Shot and Extra Attack notes for the GM",

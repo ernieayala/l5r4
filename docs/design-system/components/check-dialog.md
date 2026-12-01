@@ -29,7 +29,7 @@ The dialog is not a posted card, so every class may change. Classes follow `l5r4
 | Hint | `<p>` | `hint` (core) |  |
 | Maneuvers | `<fieldset>` of attack maneuvers | `l5r4-check-dialog-group` |  |
 | Maneuver cost | `<p aria-live="polite">`, hidden while no maneuver costs Raises: the cost, what pays it, and the TN (`l5r4.ui.combat.maneuverCost`) | `hint` (core) | `[data-maneuver-cost]` |
-| Maneuvers not paid | Warning line holding `l5r4.ui.combat.notEnoughRaises`, hidden while the Raises pay | `l5r4-check-dialog-warning` | `[data-maneuver-short]` |
+| Maneuvers not paid | Warning line holding `l5r4.ui.combat.notEnoughRaises`, or on an Unskilled Roll, which takes no Raises, `l5r4.ui.combat.maneuversUnskilled` (#237); hidden while the Raises pay | `l5r4-check-dialog-warning` | `[data-maneuver-short]` |
 | Extras | `<fieldset>` from an extras template; the slot extra is one `form-group` | `l5r4-check-dialog-group`; `l5r4-check-dialog-slot form-group` |  |
 | Warning | `<p role="note">` led by an `inert` `fa-triangle-exclamation` icon: the Void-spent line, the maho blood warning | `l5r4-check-dialog-warning`, icon `l5r4-check-dialog-warning-icon` |  |
 
