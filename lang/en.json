@@ -1353,6 +1353,7 @@
         "notDamageResult": "That card is not a damage result",
         "notDamageRoll": "That card is not a damage roll against an actor",
         "notDuelistRoll": "That roll is not the duelist's",
+        "notFearTest": "That is not a Fear test: it needs characters and a Fear Rank of 1 or more",
         "notFlowCard": "That card is not a duel, grapple, or Fear card",
         "notFreshRoll": "That step needs a new roll of its own, made after the card",
         "notGrappleHit": "That card is not a hit with the Grapple maneuver against a target",

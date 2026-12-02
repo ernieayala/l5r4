@@ -37,6 +37,7 @@ import { registerPromptQueries } from "../module/services/effects/prompts.js";
 import { COMBAT_EVENTS, registerCombatQueries } from "../module/services/effects/combat-events.js";
 import { registerDamageQueries } from "../module/services/combat/damage.js";
 import { registerFlowQueries } from "../module/services/combat/flow.js";
+import { registerFearQueries } from "../module/services/fear-card.js";
 import { registerGrappleQueries } from "../module/services/combat/grapple-start.js";
 import { registerGuardQueries } from "../module/services/combat/guard.js";
 import { registerContestQueries } from "../module/services/combat/contest.js";
@@ -188,6 +189,7 @@ function registerQueries() {
   registerCombatQueries();
   registerDamageQueries();
   registerFlowQueries();
+  registerFearQueries();
   registerGrappleQueries();
   registerGuardQueries();
   registerContestQueries();

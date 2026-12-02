@@ -6,7 +6,7 @@ A card that runs a flow of several steps, an iaijutsu duel, a grapple, or a grou
 | --- | --- |
 | Template | `templates/chat/flow.hbs`, `CHAT_TEMPLATES.flowCard`: no `-card` suffix ([naming.md](../../code-system/naming.md#templates-and-actions)). Preloaded in `PRELOAD_TEMPLATES` (`module/config/templates.js`) |
 | Flows | `module/services/combat/duel.js`, `module/services/combat/grapple.js`, and `module/services/fear-card.js`, each with its `render`, registered with `registerFlow` (`module/services/combat/flow.js`) |
-| Posted by | `startFlow` (`module/services/combat/flow.js`) |
+| Posted by | `startFlow` (`module/services/combat/flow.js`), always on the GM's client: a duel from the GM's control, a grapple and a Fear test through their GM queries (`startGrapple` (`module/services/combat/grapple-start.js`), `startFearTest` (`module/services/fear-card.js`)), since a card a player wrote takes no steps (#162, #250) |
 | Stored in | `flags.l5r4-enhanced.flow` (fixed flag): the flow's name and state |
 | Wired by | `bindFlowCards` (`module/services/combat/flow.js`): each `[data-flow-action]` calls the flow's `click` with the button and whether Shift was held, then `requestStep` |
 | SCSS | `.l5r4-flow-card` (`scss/components/_flow-card.scss`); its note lines share the chat card shell's italic (`scss/components/_chat-card.scss`) |

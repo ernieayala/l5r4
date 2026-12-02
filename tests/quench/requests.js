@@ -9,6 +9,7 @@ import {
 } from "../../module/services/dice/resources/void-points.js";
 import { startDuel } from "../../module/services/combat/duel.js";
 import { startFlow } from "../../module/services/combat/flow.js";
+import { FEAR_QUERY } from "../../module/services/fear-card.js";
 import { contestRollsOf } from "../../module/services/combat/contest-rolls.js";
 import { CUSTOM_EMPHASES_QUERY } from "../../module/services/custom-emphases.js";
 import { createTestNPC, createTestPC } from "../fixtures/actor-fixtures.js";
@@ -697,6 +698,65 @@ export function registerRequestsTests(quench) {
               )
             );
             assert.equal(refusal, "l5r4.ui.requests.notDuelistRoll");
+          })
+        );
+      });
+
+      // #250: a player's Fear link asks the GM's client to post the card, so its steps run
+      describe("Fear cards", () => {
+        const askFear = request => CONFIG.queries[FEAR_QUERY](request, { user: player });
+
+        it(
+          "should post a player's Fear test as the GM's card, its rolls recorded",
+          clean(async () => {
+            const actor = await playersCharacter();
+            const creature = track(await createTestNPC({ name: "Requests: fearsome" }));
+            const posted = [];
+            const hook = Hooks.on("createChatMessage", message => posted.push(track(message)));
+            let cardId;
+            try {
+              cardId = await askFear({
+                characters: [actor.uuid],
+                fearRank: 2,
+                tn: null,
+                speakerUuid: creature.uuid
+              });
+            } finally {
+              Hooks.off("createChatMessage", hook);
+            }
+            const card = game.messages.get(cardId);
+            assert.isTrue(card.author.isGM, "the GM's client posted it");
+            const state = card.getFlag(SYS_ID, "flow").state;
+            assert.equal(state.tn, 15, "TN 5 + 5 × Rank");
+            assert.notEqual(state.results[0], null, "no player is connected, so the GM rolled");
+            assert.equal(
+              state.label,
+              game.i18n.localize("l5r4.ui.mechanics.fear.testResult", { rank: 2 }),
+              "a creature the player does not own gives no title"
+            );
+          })
+        );
+
+        it(
+          "should refuse a Fear test with no actors, a bad Rank, or a bad TN",
+          clean(async () => {
+            const actor = await playersCharacter();
+            const base = { characters: [actor.uuid], fearRank: 2, tn: null, speakerUuid: null };
+            const before = game.messages.size;
+            for (const bad of [
+              { characters: [] },
+              { characters: ["Actor.notAnActorHere"] },
+              { fearRank: 0 },
+              { fearRank: "2" },
+              { tn: -5 }
+            ]) {
+              assert.equal(
+                await refusalOf(askFear({ ...base, ...bad })),
+                "l5r4.ui.requests.notFearTest",
+                JSON.stringify(bad)
+              );
+            }
+            assert.equal(game.messages.size, before, "nothing posted");
           })
         );
       });
