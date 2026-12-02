@@ -1438,6 +1438,26 @@
           "turn": "Turn"
         },
         "PeriodicSave": "Ends on a successful {roll} roll against TN {tn}",
+        "predicate": {
+          "and": "{a}, {b}",
+          "armorWorn": "wearing armor",
+          "check": "on {rolls}",
+          "clan": "{name} Clan",
+          "duel": "the duel's {stage}",
+          "eq": "{subject} {value}",
+          "family": "{name} Family",
+          "gt": "{subject} above {value}",
+          "gte": "{subject} {value} or higher",
+          "lt": "{subject} below {value}",
+          "lte": "{subject} {value} or lower",
+          "not": "not {term}",
+          "or": "{a} or {b}",
+          "target": "with a target",
+          "targetStatus": "against a target that is {status}",
+          "weapon": "with a {name} weapon",
+          "weaponName": "with a {name}",
+          "wound": "while {rank}"
+        },
         "Prerequisite": "Requires {requires}",
         "priced": {
           "emphasis": "an Emphasis",

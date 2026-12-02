@@ -212,8 +212,48 @@ describe("buildRuleSummary", () => {
       predicate: ["status:mounted"]
     });
     expect(line.key).toBe("l5r4.ui.ruleSummary.when");
-    expect(line.data.when).toBe("status:mounted");
+    expect(line.data.when).toEqual({ key: "l5r4.ui.statusEffects.mounted", data: {} });
     expect(line.data.rule.key).toBe("l5r4.ui.ruleSummary.RollModifier");
+  });
+
+  // A card or sheet says a rule's conditions in words, never as the rule's JSON
+  describe("Predicates in words", () => {
+    const strings = JSON.parse(readFileSync("lang/en.json", "utf8"));
+    const lookup = key => key.split(".").reduce((node, part) => node?.[part], strings);
+    const words = phrase => {
+      if (typeof phrase !== "object" || phrase === null) {
+        return String(phrase);
+      }
+      const template = lookup(phrase.key);
+      expect(template, phrase.key).toBeTypeOf("string");
+      return template.replace(/\{(\w+)\}/g, (_m, name) => words(phrase.data[name]));
+    };
+    const when = predicate =>
+      words(
+        buildRuleSummary({ key: "RollModifier", selector: "damage", roll: 1, predicate })[0].data
+          .when
+      );
+
+    it("should name a Weapon Skill's rank and weapon, as Kenjutsu's pack rules write them", () => {
+      expect(when([{ gte: ["skill:kenjutsu", 3] }, "weapon:skill:kenjutsu"])).toBe(
+        "Kenjutsu 3 or higher, with a Kenjutsu weapon"
+      );
+    });
+
+    it("should name ranks, statuses, Wound Ranks, targets, and alternatives", () => {
+      expect(when(["ring:fire:3", { lt: ["insight", 2] }])).toBe("Fire 3, Insight Rank below 2");
+      expect(when(["status:prone", "wound:nicked"])).toBe("Prone, while Nicked");
+      expect(when(["target:status:prone", { not: "armor:worn" }])).toBe(
+        "against a target that is Prone, not wearing armor"
+      );
+      expect(when([{ or: ["check:attack", "duel:strike"] }])).toBe(
+        "on attack rolls or the duel's Strike"
+      );
+    });
+
+    it("should leave an option it cannot name as written", () => {
+      expect(when(["quench:custom", { odd: 1 }])).toBe('quench:custom, {"odd":1}');
+    });
   });
 
   it("should give a line, not an error, for an unknown or broken rule", () => {

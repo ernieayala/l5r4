@@ -9,5 +9,5 @@
   "module/sheets/base-actor-sheet.js": "One base class of the PC and NPC sheets: the [data-action] delegation, the click actions both sheets share, and the shared members each sheet's actions call, every one routed to a handler in module/sheets/handlers/",
   "module/sheets/item-sheet.js": "One sheet class: its options, parts, tabs, and context, and its action table; a set of actions one class uses stays as that class's static #on<Action> members (foundry-patterns.md, Actions), and the effect actions already delegate to ItemEffectsHandler in module/sheets/handlers/",
   "module/utils/rule-engine.js": "What each rule key produces (CLAUDE.md Layers): one output per key from validated rule data, the derived outputs in one pass over the rules; reading the finished bag is rule-bag.js",
-  "module/utils/rule-summary.js": "The summary of every rule key: one line builder per key in RULE_KEYS and the phrase builders those lines share, split by nothing but size; the book citation is source-citation.js"
+  "module/utils/rule-summary.js": "The summary of every rule key: one line builder per key in RULE_KEYS, split by nothing but size; the names and predicate phrases those lines share are rule-phrases.js, the book citation source-citation.js"
 }

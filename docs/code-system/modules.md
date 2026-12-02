@@ -126,7 +126,7 @@ Each layer has a soft limit in lines. A file over its limit passes only with a w
 | Layer | Limit | Largest | Over the limit |
 | --- | --- | --- | --- |
 | `module/config/` | 300 | `status-effects.js` 290 | none |
-| `module/utils/` | 300 | `rule-summary.js` 414 | `rule-summary.js`, `rule-engine.js` 389 |
+| `module/utils/` | 300 | `rule-summary.js` 449 | `rule-summary.js`, `rule-engine.js` 389 |
 | `module/data/` | 200 | `rules/rule-models.js` 609 | `rules/rule-models.js` |
 | `module/documents/` | 300 | `actor/calculations/npc-wound-system.js` 300 | none |
 | `module/services/` | 350 | `combat/duel.js` 396 | `combat/duel.js`, `dice/check/collect.js` 392 |

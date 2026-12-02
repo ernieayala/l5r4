@@ -8,7 +8,13 @@
  */
 
 import { RULE_KEYS } from "../config/rule-keys.js";
-import { STATUS_EFFECTS } from "../config/status-effects.js";
+import {
+  buildConditionPhrase,
+  buildNamePhrase,
+  buildPhrase,
+  buildPredicatePhrase,
+  formatTitleCase
+} from "./rule-phrases.js";
 
 /**
  * @typedef {object} Phrase
@@ -24,12 +30,6 @@ import { STATUS_EFFECTS } from "../config/status-effects.js";
  * @property {function(Phrase[]): Phrase[]} ranged - The lines with the rule's attack range added, when it has one
  * @property {function(string): string} itemName - The name of the item a uuid names
  */
-
-/** Trait keys, each named by `l5r4.ui.mechanics.traits.<key>`. */
-const TRAITS = Object.freeze(new Set(["sta", "wil", "str", "per", "ref", "awa", "agi", "int"]));
-
-/** Ring keys, each named by `l5r4.ui.mechanics.rings.<key>`. */
-const RINGS = Object.freeze(new Set(["air", "earth", "fire", "water", "void"]));
 
 /**
  * The line builder of each rule key: the rule and its LineTerms in, its summary lines out (linesOf).
@@ -105,7 +105,7 @@ const LINE_BUILDERS = Object.freeze({
       value: String(rule.value ?? "@points")
     }),
   Prerequisite: (rule, { main }) =>
-    main({ requires: rule.label || formatPredicate(rule.requires ?? []) }),
+    main({ requires: rule.label || buildPredicatePhrase(rule.requires) }),
   ChoiceSet: (rule, { main, itemName }) =>
     rule.selection
       ? [
@@ -202,7 +202,7 @@ export function buildRuleSummary(rule, { itemName = uuid => uuid } = {}) {
   if (lines.length && predicate.length) {
     lines[0] = buildPhrase("l5r4.ui.ruleSummary.when", {
       rule: lines[0],
-      when: formatPredicate(predicate)
+      when: buildPredicatePhrase(predicate)
     });
   }
   return lines;
@@ -219,65 +219,11 @@ export function buildRulesSummary(rules, options) {
 }
 
 /**
- * A phrase.
- * @param {string} key
- * @param {Record<string, string|number|Phrase>} [data={}]
- * @returns {Phrase}
- */
-const buildPhrase = (key, data = {}) => ({ key, data });
-
-/**
- * The name of a Trait, a Ring, or a Skill as a phrase; a Skill name is the item's, as the selector writes it.
- * @param {string} kind - trait, ring, or skill
- * @param {string} value
- * @returns {Phrase}
- */
-function buildNamePhrase(kind, value) {
-  if (kind === "trait" && TRAITS.has(value)) {
-    return buildPhrase(`l5r4.ui.mechanics.traits.${value}`);
-  }
-  if (kind === "ring" && RINGS.has(value)) {
-    return buildPhrase(`l5r4.ui.mechanics.rings.${value}`);
-  }
-  return buildPhrase("l5r4.ui.ruleSummary.text", { text: formatTitleCase(value) });
-}
-
-/**
- * Title Case for a lower-case Skill or tag name.
- * @param {string} text
- * @returns {string}
- */
-function formatTitleCase(text) {
-  return String(text).replace(/(^|[\s:-])([a-z])/g, (_m, sep, ch) => sep + ch.toUpperCase());
-}
-
-/**
- * A status effect's name, as a phrase.
- * @param {string} id
- * @returns {Phrase}
- */
-function buildConditionPhrase(id) {
-  const status = STATUS_EFFECTS.find(s => s.id === id);
-  return status
-    ? buildPhrase(status.name)
-    : buildPhrase("l5r4.ui.ruleSummary.text", { text: String(id) });
-}
-
-/**
  * A list of tags, as text.
  * @param {string[]} tags
  * @returns {string}
  */
 const formatTagList = tags => (Array.isArray(tags) ? tags.join(", ") : "");
-
-/**
- * The text of a predicate's terms: option strings as written, other terms as JSON.
- * @param {Array} predicate
- * @returns {string}
- */
-function formatPredicate(predicate) {
-  return predicate.map(term => (typeof term === "string" ? term : JSON.stringify(term))).join(", ");
-}
 
 /**
  * What a Cost rule prices, as a phrase: a Trait, Ring, or Skill by its name, which the rule prices one rank at a time,
