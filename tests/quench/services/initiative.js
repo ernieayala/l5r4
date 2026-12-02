@@ -739,6 +739,38 @@ export function registerInitiativeTests(quench) {
           }
         });
 
+        // #251, Ernie's ruling: the GM's reroll clears the Initiative and sends the card, whose press then rolls
+        // game-rules/31_combat_round.md, p.81
+        it("should clear a connected player's Initiative on the GM's reroll, so the card rolls it again", async () => {
+          actor = await createTestPC({ name: "Initiative: reroll player's Void Point" });
+          await actor.update({ "system.initiative.useVoid": true });
+          combat = await Combat.create({ scene: null, active: false });
+          const [combatant] = await combat.createEmbeddedDocuments("Combatant", [
+            { actorId: actor.id, initiative: 12 }
+          ]);
+          const cardsFor = () =>
+            game.messages.filter(
+              m => m.getFlag(SYS_ID, "initiativeRequest")?.combatantId === combatant.id
+            );
+          try {
+            await withConnectedPlayer(actor, async () => {
+              await withGmAnswer(true, () => combat.rollInitiative([combatant.id]));
+              assert.isNull(combatant.initiative, "the reroll cleared the old Initiative");
+              assert.lengthOf(cardsFor(), 1, "and sent the card");
+              const html = await cardsFor()[0].renderHTML();
+              const { result } = await withGmAnswer(true, async () => {
+                html.querySelector("[data-action='initiative-request-roll']").click();
+                return waitFor(() => combatant.initiative !== null);
+              });
+              assert.isTrue(result, "the card's press rolls it again");
+            });
+          } finally {
+            for (const card of cardsFor()) {
+              await card.delete();
+            }
+          }
+        });
+
         // #165: a PC with no Void Point left has nothing to choose, so it rolls at once
         it("should roll a connected player's PC at once when it has no Void Point left", async () => {
           actor = await createTestPC({ name: "Initiative: no Void Point" });
