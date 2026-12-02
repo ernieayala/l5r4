@@ -35,7 +35,8 @@ import { migrateActorIcon, migrateItemIcon } from "./icons/icon-paths.js";
 
 /**
  * The steps an item runs, in order. Free Raises are backfilled before the item rules move them into a rule; the
- * migrated `system` is written back last, once every step has read the legacy values (#182).
+ * migrated `system` is written back last, once every step has read the legacy values (#182). The item rules step
+ * fills rules a GM may delete afterwards, so a forced run leaves it out (Ernie's ruling, #235, #262).
  * @type {ReadonlyArray<MigrationStep>}
  */
 export const ITEM_STEPS = Object.freeze([
@@ -46,29 +47,31 @@ export const ITEM_STEPS = Object.freeze([
   { schema: 1, migrate: migrateFreeRaisesDefault },
   { schema: 1, migrate: migrateItemIcon },
   { schema: 1, migrate: migrateWeaponSize },
-  { schema: 1, migrate: migrateItemRules },
+  { schema: 1, once: true, migrate: migrateItemRules },
   { schema: 3, migrate: migrateItemSkillAttackRules },
   { schema: 3, migrate: migrateLegacyCost },
   { schema: 3, migrate: migrateStoredSystem }
 ]);
 
 /**
- * The steps an actor's or a token delta's effect runs.
+ * The steps an actor's or a token delta's effect runs. The status effect rules step fills rules, a group, and a
+ * level a GM may change afterwards, so a forced run leaves it out (Ernie's ruling, #235, #262).
  * @type {ReadonlyArray<MigrationStep>}
  */
 export const EFFECT_STEPS = Object.freeze([
-  { schema: 1, migrate: migrateStatusEffectRules },
+  { schema: 1, once: true, migrate: migrateStatusEffectRules },
   { schema: 3, migrate: migrateEffectSkillAttackRules }
 ]);
 
 /**
  * The steps an actor runs, after its items and effects: the free Trait rank flags read the rules the item steps add.
- * The migrated `system` is written back last, which removes the legacy keys (#182).
+ * The migrated `system` is written back last, which removes the legacy keys (#182). The NPC Initiative step resets a
+ * value a GM sets afterwards, so a forced run leaves it out (Ernie's ruling, #235, #262).
  * @type {ReadonlyArray<MigrationStep>}
  */
 export const ACTOR_STEPS = Object.freeze([
   { schema: 1, migrate: migrateLegacyNpcWounds },
-  { schema: 1, migrate: migrateNpcInitiative },
+  { schema: 1, once: true, migrate: migrateNpcInitiative },
   { schema: 1, migrate: migrateEffectFreeTraitBase },
   { schema: 1, migrate: migrateActorIcon },
   { schema: 2, once: true, migrate: migrateNpcWoundCount },

@@ -763,7 +763,7 @@
           "name": "Floating Wound and Void numbers"
         },
         "forceMigration": {
-          "hint": "Runs every migration step again on every document the next time the world loads, whatever each document records and even with Run migrations on startup off. A conversion that would change a value it already converted, such as an NPC's count of Wound Ranks, is not repeated. Turns itself off afterwards.",
+          "hint": "Runs every migration step again on every document the next time the world loads, whatever each document records and even with Run migrations on startup off. A conversion that would undo a value it already converted or a change made since, such as an NPC's count of Wound Ranks or Initiative, or rules removed from an item or status, is not repeated. Turns itself off afterwards.",
           "name": "Force migration on startup"
         },
         "honorRoll": {

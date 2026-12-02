@@ -195,7 +195,8 @@ export function registerMigrationEdgeCaseTests(quench) {
           );
         });
 
-        it("should run every step again when forced", async () => {
+        // #262, Ernie's ruling (#235): a forced run keeps the GM's edits the once steps would undo
+        it("should keep a GM's NPC Initiative, emptied status rules, and deleted item rules when forced", async () => {
           const npc = track(
             await createTestNPC({
               name: "Migration: forced",
@@ -203,14 +204,16 @@ export function registerMigrationEdgeCaseTests(quench) {
             })
           );
           assert.equal(npc.getFlag(SYS_ID, MIGRATION_FLAG), MIGRATION_SCHEMA, "made now");
-          await migrateActor(npc, newRun());
-          assert.deepInclude(
-            npc._source.system.initiative,
-            { roll: 2, keep: 2 },
-            "current: left alone"
-          );
+          await npc.toggleStatusEffect("dazed", { active: true });
+          const dazed = npc.effects.find(e => e.statuses.has("dazed"));
+          await dazed.update({ "system.rules": [] });
+          const [blood] = await npc.createEmbeddedDocuments("Item", [
+            { name: "Master of Blood", type: "advantage", system: { rules: [] } }
+          ]);
           await migrateActor(npc, newRun(true));
-          assert.deepInclude(npc._source.system.initiative, { roll: 0, keep: 0 }, "forced");
+          assert.deepInclude(npc._source.system.initiative, { roll: 2, keep: 2 }, "Initiative");
+          assert.deepEqual(npc.effects.get(dazed.id)._source.system.rules, [], "status rules");
+          assert.deepEqual(npc.items.get(blood.id)._source.system.rules, [], "item rules");
         });
 
         // #235, Ernie's ruling: a forced run never repeats a step that would rewrite a current value
