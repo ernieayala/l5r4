@@ -119,6 +119,31 @@ export default class XpManagerApplication extends foundry.applications.api.Handl
   }
 
   /**
+   * Registers the window with its actor, as core's document sheets do
+   * [src: client/applications/api/document-sheet.mjs:243-246], so a purchase on the sheet or XP another user adds
+   * re-renders it (#264); a click on the sheet's XP button only brings it to the front (#189).
+   *
+   * @param {object} context - Render context
+   * @param {object} options - Render options
+   * @returns {Promise<void>}
+   */
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    this.actor.apps[this.id] = this;
+  }
+
+  /**
+   * Removes the window from its actor's registered apps
+   * [src: client/applications/api/document-sheet.mjs:259-262].
+   *
+   * @param {object} options - Close options
+   */
+  _onClose(options) {
+    super._onClose(options);
+    delete this.actor.apps[this.id];
+  }
+
+  /**
    * Retrieve actor flags for the system.
    *
    * @returns {object} Actor flags object or empty object if unavailable

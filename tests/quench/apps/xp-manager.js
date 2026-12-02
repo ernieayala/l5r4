@@ -71,6 +71,24 @@ export function registerXpManagerTests(quench) {
           assert.isTrue(element.offsetHeight > 0, "Dialog is visible");
         });
 
+        // #264: an open window shows a purchase made elsewhere, as the wealth manager does
+        it("should re-render with the new spent XP when the actor changes elsewhere", async () => {
+          dialog = new XpManagerApplication(actor);
+          await dialog.render(true);
+          assert.equal(actor.apps[dialog.id], dialog, "registered with its actor");
+          const spent = () => actor.system._xp.spent;
+          const before = spent();
+          const rendered = new Promise(resolve =>
+            Hooks.once(`render${XpManagerApplication.name}`, resolve)
+          );
+          await actor.update({ "system.traits.agi": actor._source.system.traits.agi + 1 });
+          await rendered;
+          assert.isAbove(spent(), before, "the purchase is priced");
+          assert.include(dialog.element.textContent, String(spent()), "and shown");
+          await dialog.close({ animate: false });
+          assert.notExists(actor.apps[dialog.id], "unregistered on close");
+        });
+
         it("should have XP management interface", async () => {
           dialog = new XpManagerApplication(actor);
           await dialog.render(true);

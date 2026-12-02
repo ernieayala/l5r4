@@ -604,6 +604,8 @@ export function registerInitiativeTests(quench) {
           } finally {
             await game.settings.set(SYS_ID, "LtException", setting);
           }
+          // #264: the sheet's pool labels read it when an actor is prepared, so changing it asks for a reload
+          assert.isTrue(game.settings.settings.get(`${SYS_ID}.LtException`).requiresReload);
         });
 
         it("should prompt once for a marked Void Point, spend it, and add +10 to that roll only", async () => {

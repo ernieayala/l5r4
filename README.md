@@ -203,7 +203,7 @@ Add `{label}` for your own text, as in `@Check[trait=ref]{Dodge}`. A Check link 
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
-| Apply Little Truths exception | Off | A pool the Ten Dice Rule cut down gets +2 |
+| Apply Little Truths exception | Off | A pool the Ten Dice Rule cut down gets +2. Changing it reloads the world, so the sheets' pools show it |
 | Optional rule: Honor Roll | Off | The GM starts each session with the New session token control |
 | Floating Wound and Void numbers | On | Shows Wound and Void Point changes over tokens (per player) |
 | Run migrations on startup | On | Converts older world data when the GM loads the world |
