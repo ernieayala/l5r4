@@ -921,6 +921,7 @@
           "pass": "Pass",
           "passed": "{name} keeps control.",
           "rollControl": "Control roll: {name}",
+          "sideGone": "The grapple ends: one side no longer exists.",
           "throw": "Throw",
           "thrown": "{name} is thrown Prone.",
           "title": "Grapple",
@@ -1373,6 +1374,7 @@
         "onlyRollerUndoes": "Only the one who rolled the damage, or the GM, undoes it",
         "playerAsks": "{name} asks to go ahead: {reason}",
         "replacedTooLate": "{name}'s new roll came after the next step was taken, so it changes nothing here. The GM can Redo the step.",
+        "sideGone": "One side of that contest or grapple no longer exists",
         "unknownAction": "That action is not known"
       },
       "rules": {

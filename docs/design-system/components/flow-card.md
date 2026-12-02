@@ -39,6 +39,7 @@ All classes and attributes are fixed names ([chat card](chat-card.md#fixed-names
 | In progress | Stage in the title, buttons for the allowed steps |
 | Step running | The clicker's roll dialog or roll; the card re-renders when the GM applies the step (`applyFlowStep` (`module/services/combat/flow.js`)) |
 | No GM connected | Warning `l5r4.ui.effects.noGM` on a player's step; the card does not change |
+| A grapple side gone | Any step by the remaining side ends the grapple: the log reads `l5r4.ui.combat.grapple.sideGone` and the remaining side loses Grappled (#252) |
 | Done | Final stage word, the log, no buttons |
 
 ## Parameters
