@@ -37,6 +37,29 @@ export function getCreationFreeBonus(actor, key) {
 }
 
 /**
+ * The Family or School item an actor's flag points at. A flag naming an item embedded in an actor means this actor's
+ * own item with that id: a duplicated or imported actor keeps the flags of the one it was copied from, whose items
+ * have the same ids, so it never reads another actor's item (#253). A flag naming a world or compendium item reads
+ * that item.
+ * @param {object} actor - Foundry actor document
+ * @param {"familyItemUuid"|"schoolItemUuid"} flagKey
+ * @returns {object|null} The item, or null when the flag is unset or names nothing
+ */
+export function getFlaggedItem(actor, flagKey) {
+  const uuid = actor?.getFlag?.(SYS_ID, flagKey);
+  if (typeof uuid !== "string" || !uuid) {
+    return null;
+  }
+  const parts = uuid.split(".");
+  // Actor.<id>.Item.<id>, also inside a token or a compendium; a compendium's own Item is Compendium.<pack>.Item.<id>
+  const embedded = parts.at(-2) === "Item" && parts.at(-4) === "Actor";
+  if (embedded) {
+    return [...(actor.items ?? [])].find(item => item?.id === parts.at(-1)) ?? null;
+  }
+  return globalThis.fromUuidSync?.(uuid) ?? null;
+}
+
+/**
  * Internal helper to calculate creation bonuses from Family/School.
  *
  * Aggregates bonuses from:
@@ -79,11 +102,7 @@ function creationDocsOf(actor) {
   const docs = [];
   // Check flagged Family/School items (may be in compendiums)
   for (const flagKey of ["familyItemUuid", "schoolItemUuid"]) {
-    const uuid = actor.getFlag(SYS_ID, flagKey);
-    if (!uuid || !globalThis.fromUuidSync) {
-      continue;
-    }
-    docs.push(globalThis.fromUuidSync(uuid));
+    docs.push(getFlaggedItem(actor, flagKey));
   }
   // Check owned Family/School items
   for (const it of actor.items ?? []) {

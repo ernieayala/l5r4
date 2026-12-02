@@ -10,7 +10,8 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
   getCreationFreeBonus,
-  getCreationFreeBonusSources
+  getCreationFreeBonusSources,
+  getFlaggedItem
 } from "../../../module/utils/xp-calculations.js";
 
 /** A Family or School item whose Trait bonus is a TraitAdjust rule, as the rule engine reads it. */
@@ -141,6 +142,49 @@ describe("getCreationFreeBonus", () => {
       };
 
       expect(getCreationFreeBonus(actor, "sta")).toBe(1);
+    });
+
+    // #253: a duplicated actor's flag still names the original's item, whose id its own copy shares
+    it("should read a flag naming another actor's item as this actor's own item", () => {
+      const original = ruleItem("family", "agi", 1, {
+        id: "fam1",
+        uuid: "Actor.ORIG.Item.fam1"
+      });
+      const own = ruleItem("family", "agi", 1, { id: "fam1", uuid: "Actor.COPY.Item.fam1" });
+      global.fromUuidSync = vi.fn(() => original);
+      const actor = {
+        items: [own],
+        getFlag: vi.fn((sys, key) => (key === "familyItemUuid" ? "Actor.ORIG.Item.fam1" : null))
+      };
+
+      expect(getCreationFreeBonus(actor, "agi")).toBe(1);
+      expect(global.fromUuidSync).not.toHaveBeenCalled();
+    });
+
+    it("should still read a flag naming a compendium item through its UUID", () => {
+      const uuid = "Compendium.l5r4-enhanced.families.Item.abc123";
+      const familyItem = ruleItem("family", "ref", 1, { uuid });
+      global.fromUuidSync = vi.fn(() => familyItem);
+      const actor = {
+        items: [],
+        getFlag: vi.fn((sys, key) => (key === "familyItemUuid" ? uuid : null))
+      };
+
+      expect(getCreationFreeBonus(actor, "ref")).toBe(1);
+      expect(global.fromUuidSync).toHaveBeenCalledWith(uuid);
+    });
+  });
+
+  describe("getFlaggedItem", () => {
+    it("should find this actor's own item for an embedded UUID, and nothing when it has none", () => {
+      const own = { id: "sch1", type: "school" };
+      const flagged = uuid => ({ items: [own], getFlag: () => uuid });
+      expect(getFlaggedItem(flagged("Actor.OTHER.Item.sch1"), "schoolItemUuid")).toBe(own);
+      expect(getFlaggedItem(flagged("Scene.s.Token.t.Actor.a.Item.sch1"), "schoolItemUuid")).toBe(
+        own
+      );
+      expect(getFlaggedItem(flagged("Actor.OTHER.Item.gone"), "schoolItemUuid")).toBeNull();
+      expect(getFlaggedItem(flagged(null), "schoolItemUuid")).toBeNull();
     });
   });
 

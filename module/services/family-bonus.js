@@ -8,6 +8,7 @@
 
 import { SYS_ID } from "../config/constants.js";
 import { getTraitAdjustTotal } from "../utils/rule-engine.js";
+import { getFlaggedItem } from "../utils/xp-calculations.js";
 
 /**
  * Service for managing family trait bonuses applied to L5R4 actors.
@@ -116,11 +117,9 @@ export class FamilyBonusService {
   /**
    * Retrieves the family Item associated with an actor.
    *
-   * Reads the family Item UUID from actor flags (flags.l5r4.familyItemUuid) and
-   * resolves it using Foundry's fromUuidSync. Validates that the item exists and
-   * has type "family".
-   *
-   * Requires Foundry v13+ (uses fromUuidSync).
+   * Reads the family Item UUID from actor flags (flags.l5r4.familyItemUuid) through getFlaggedItem, which reads an
+   * embedded item as the actor's own, so a duplicated actor never reads the original's (#253). Validates that the
+   * item exists and has type "family".
    *
    * @param {L5R4Actor} actor - The actor to retrieve the family item for
    * @returns {Item|null} The family Item, or null if not found/invalid
@@ -131,17 +130,7 @@ export class FamilyBonusService {
         return null;
       }
 
-      const uuid = actor.getFlag?.(SYS_ID, "familyItemUuid");
-      if (!uuid) {
-        return null;
-      }
-
-      if (typeof globalThis.fromUuidSync !== "function") {
-        console.warn(`${SYS_ID} FamilyBonusService: fromUuidSync not available`);
-        return null;
-      }
-
-      const item = globalThis.fromUuidSync(uuid);
+      const item = getFlaggedItem(actor, "familyItemUuid");
 
       if (!item || item.type !== "family") {
         return null;
