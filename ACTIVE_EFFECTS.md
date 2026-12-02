@@ -146,7 +146,7 @@ A predicate is a list of conditions, all of which must hold:
 | `{ "or": [ ... ] }`, `{ "and": [ ... ] }` | One, or all, of the conditions inside hold |
 | `{ "gte": ["ring:fire", 3] }` | The Ring, Trait, Skill, or rank is at least 3, as `{ "gte": ["skill:kenjutsu", 3] }`; also `gt`, `lte`, `lt`, `eq` |
 
-Rules are worked out in steps, and a rule sees only what the steps before it have found. `TraitAdjust` runs first, before the Rings, Insight, School Rank, and Wound Rank: it cannot test `ring:`, `trait:`, `insight:`, `school-rank:`, `wound:`, or a `RollOption`, and its value cannot read `@rings.air` (or another of the four Rings) or `@insight`. `Wounds` rules run next, since the Wound Rank comes from them, so they cannot test `wound:`. Every other rule runs once the Wound Rank is known and can test all of the above. The Rules tab shows an error on a predicate or value a rule can never see.
+Rules are worked out in steps, and a rule sees only what the steps before it have found. `TraitAdjust` runs first, before the Rings, Insight, School Rank, and Wound Rank: it cannot test `ring:`, `trait:`, `insight:`, `school-rank:`, `wound:`, or a `RollOption`, and its value cannot read `@rings.air` (or another of the four Rings) or `@insight`. `Wounds` rules run next, since the Wound Rank comes from them, so they cannot test `wound:`. Every other rule runs once the Wound Rank is known and can test all of the above. The Rules tab shows an error on a `ring:`, `trait:`, `insight:`, `school-rank:`, or `wound:` condition, or a value, a rule can never see; a `RollOption`'s name looks like any other option, so a `TraitAdjust` that tests one is not flagged and never applies.
 
 **Example:** +1k0 on attacks while in Full Attack Stance against a prone target
 
@@ -519,7 +519,7 @@ A character holds each condition once. Applying a condition the character alread
 | Full Defense Stance | Taking it rolls Defense / Reflexes; half the total, rounded up, adds to Armor TN until your next Turn, when you are asked to roll again (p.84) |
 | Center Stance | The next Round: +10 Initiative, and +1k1 plus the Void Ring offered (unticked) on the roll you choose during your Turn (p.84) |
 | Blinded | -3k3 ranged and -1k1 melee attacks; base Armor TN Reflexes + 5; Water Ring 2 lower for movement (p.89) |
-| Dazed | -3k0 to every roll; an Earth Ring roll at TN 20 in the Reactions stage ends it, the TN 5 lower after each failure, down to 5 (p.89) |
+| Dazed | -3k0 to every roll except damage (a ruling); an Earth Ring roll at TN 20 in the Reactions stage ends it, the TN 5 lower after each failure, down to 5 (p.89) |
 | Stunned | Armor TN 5 plus armor; an Earth Ring roll at TN 20 in the Reactions stage ends it, and a failure ends it after the next Round (p.89) |
 | Grappled | Armor TN 5 plus armor (p.89) |
 | Prone | -10 Armor TN against melee attacks; -2k0 to attacks (p.89). Put on automatically at Down or Out and taken off when you rise above Down |
