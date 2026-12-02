@@ -28,6 +28,8 @@ const prepared = actor => ({
   rollOptions: new Set(),
   ...actor,
   system: {
+    shadowTaint: { rank: 0 },
+    rings: { air: 2, earth: 2, fire: 2, water: 2, void: { rank: 2 } },
     ...actor.system,
     bonuses: { skill: {}, trait: {}, ring: {}, ...actor.system?.bonuses }
   }
@@ -587,6 +589,57 @@ describe("getWeaponSkillTrait", () => {
     });
   });
 
+  // #256: the label reads what the attack roll reads: the weapon's options, its default range, and Lost Taint
+  describe("Rules the attack roll reads", () => {
+    const entry = extra => ({
+      roll: 0,
+      keep: 0,
+      total: 0,
+      type: "untyped",
+      predicate: [],
+      ...extra
+    });
+    const archer = (bag, system = {}) =>
+      prepared({
+        ruleBag: { rollModifiers: bag },
+        system: { traits: { ref: 3, agi: 3 }, ...system },
+        items: {
+          find: vi.fn(cb => {
+            const skill = { type: "skill", name: "Kyujutsu", system: { rank: 3, trait: "ref" } };
+            return cb(skill) ? skill : undefined;
+          })
+        }
+      });
+    const yumi = { id: "y", name: "Yumi", system: { associatedSkill: "Kyujutsu", isBow: true } };
+    const katana = { id: "k", name: "Katana", system: { associatedSkill: "Kyujutsu" } };
+
+    // game-rules/54_mantis_schools.md, p.122
+    it("should add a rule whose predicate names the weapon's Skill", () => {
+      const actor = archer({
+        attack: [entry({ roll: 1, predicate: ["weapon:skill:kyujutsu"] })]
+      });
+      expect(getWeaponSkillTrait(actor, yumi)).toMatchObject({ rollBonus: 7, keepBonus: 3 });
+    });
+
+    // Ernie's ruling: a melee weapon's row shows melee-only rules, a bow's ranged-only ones
+    // game-rules/36_stances.md, p.84
+    it("should count a range-limited rule for the weapon's default range only", () => {
+      const actor = archer({ attack: [entry({ roll: 2, keep: 1, range: "melee" })] });
+      expect(getWeaponSkillTrait(actor, katana)).toMatchObject({ rollBonus: 8, keepBonus: 4 });
+      expect(getWeaponSkillTrait(actor, yumi)).toMatchObject({ rollBonus: 6, keepBonus: 3 });
+    });
+
+    // game-rules/89_shadowlands_taint.md, p.279
+    it("should add a Lost character's Taint Rank to a physical Trait attack", () => {
+      expect(getWeaponSkillTrait(archer({}, { shadowTaint: { rank: 5 } }), yumi).totalBonus).toBe(
+        5
+      );
+      expect(getWeaponSkillTrait(archer({}, { shadowTaint: { rank: 4 } }), yumi).totalBonus).toBe(
+        0
+      );
+    });
+  });
+
   describe("Edge cases", () => {
     it("should handle null weapon", () => {
       const actor = {};
@@ -606,7 +659,7 @@ describe("getWeaponSkillTrait", () => {
       expect(result.description).toBe("No weapon/actor");
     });
 
-    it("should handle weapon without system", () => {
+    it("should handle a weapon with no Skill or Trait set", () => {
       const actor = {
         system: {
           traits: {
@@ -618,7 +671,7 @@ describe("getWeaponSkillTrait", () => {
         }
       };
 
-      const weapon = {};
+      const weapon = { system: {} };
       const result = getWeaponSkillTrait(prepared(actor), weapon);
 
       // Should use default fallback (agi)

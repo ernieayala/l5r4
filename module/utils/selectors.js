@@ -91,6 +91,29 @@ export function buildCheckSelectors({ kind, skill, trait, ring, skillData }) {
 }
 
 /**
+ * The roll options a weapon adds to its attack and damage: its size, its name, each keyword, and its Skill, so a rule
+ * can name a weapon by any of them. A roll and the sheet's label for it read the same ones (#256).
+ * game-rules/60_bugei_skills.md, p.140-143
+ * @param {{name: string, system: {size: string, keywords?: string, associatedSkill?: string}}|null} weapon
+ * @returns {string[]}
+ */
+export function buildWeaponOptions(weapon) {
+  if (!weapon) {
+    return [];
+  }
+  const options = [`weapon:size:${weapon.system.size}`, `weapon:name:${toSkillKey(weapon.name)}`];
+  for (const keyword of String(weapon.system.keywords ?? "").split(",")) {
+    if (keyword.trim()) {
+      options.push(`weapon:keyword:${toSkillKey(keyword)}`);
+    }
+  }
+  if (weapon.system.associatedSkill) {
+    options.push(`weapon:skill:${toSkillKey(weapon.system.associatedSkill)}`);
+  }
+  return options;
+}
+
+/**
  * The pairs of rules that differ only in one having the selector "skill" and the other "attack". Before an attack
  * with a Weapon Skill read "skill" rules, such a pair covered every Skill roll once; now an attack would take both
  * (#173). The world migration resolves each pair (module/setup/migrations/items/skill-attack-rules.js).

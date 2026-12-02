@@ -143,8 +143,8 @@ function prepareSpellFormula(actor, spell) {
 /**
  * Set a weapon's attack pool (`attackRoll`, `attackKeep`, `attackFormula`) and `damageFormula`. The attack is the
  * weapon Skill and Trait with the bonuses the attack roll adds (getWeaponSkillTrait, getCheckBonus), such as the Full
- * Attack Stance's +2k1; optional and range-limited rules wait for the roll dialog. The damage is the weapon's
- * prepared damage.
+ * Attack Stance's +2k1 on a melee weapon, rules for the weapon's default range counting (#256); optional rules wait
+ * for the roll dialog. The damage is the weapon's prepared damage.
  * game-rules/36_stances.md, p.84
  * @param {Actor} actor - The actor who owns the weapon
  * @param {Item} weapon - The weapon or bow item to enrich

@@ -712,6 +712,35 @@ export function registerRulesTests(quench) {
           })
         );
 
+        // #256, Ernie's ruling: a weapon's row shows the rules for its default range, as its attack rolls
+        // game-rules/36_stances.md, p.84
+        it(
+          "should show Full Attack's +2k1 on a melee weapon's row and not on a bow's",
+          clean(async () => {
+            const actor = track(
+              await createTestPC({
+                name: "Rule engine: weapon rows",
+                system: { traits: { agi: 3, ref: 3 } }
+              })
+            );
+            const created = await actor.createEmbeddedDocuments("Item", [
+              createSkillData("Kenjutsu", 3, "agi"),
+              createSkillData("Kyujutsu", 3, "ref"),
+              { name: "Quench Katana", type: "weapon", system: { associatedSkill: "Kenjutsu" } },
+              {
+                name: "Quench Yumi",
+                type: "weapon",
+                system: { associatedSkill: "Kyujutsu", isBow: true }
+              }
+            ]);
+            const row = name => actor.items.get(created.find(i => i.name === name).id);
+            assert.equal(row("Quench Katana").attackFormula, "6k3", "before");
+            await actor.toggleStatusEffect("fullAttackStance", { active: true });
+            assert.equal(row("Quench Katana").attackFormula, "8k4", "melee: +2k1");
+            assert.equal(row("Quench Yumi").attackFormula, "6k3", "a bow's row: none");
+          })
+        );
+
         // #199: a summary describes the rule the engine applies
         it(
           "should summarize rules with choices and defaults filled, and refuse a Substitute the roll ignores",
