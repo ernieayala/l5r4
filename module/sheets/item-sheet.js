@@ -9,6 +9,7 @@
 import { SYS_ID } from "../config/constants.js";
 import { F } from "../utils/localization.js";
 import { getSkillEmphases } from "../utils/emphases.js";
+import { buildSubmitData } from "../utils/form-data.js";
 import { getWeaponSkillChoices } from "../utils/mechanics.js";
 import { prepareItemSheetOptions } from "../documents/item/integration/sheet-data.js";
 import { summaryOf } from "../documents/summary.js";
@@ -328,19 +329,20 @@ export default class L5R4ItemSheet extends HandlebarsApplicationMixin(ItemSheetV
   }
 
   /**
-   * Turn the Rules tab's fields or JSON into `system.rules` (module/sheets/rules-editor.js). Text that does not parse
-   * throws, which ApplicationV2 shows as an error notification and saves nothing.
+   * Turn the Rules tab's fields or JSON into `system.rules` (module/sheets/rules-editor.js), and keep the stored name
+   * when the Name field is blank (buildSubmitData, #270). Rules text that does not parse throws, which ApplicationV2
+   * shows as an error notification and saves nothing.
    *
    * @param {SubmitEvent|null} event
    * @param {HTMLFormElement} form
-   * @param {FormDataExtended} formData
+   * @param {FormDataExtended} formData - Form input, a trust boundary
    * @returns {object}
    * @override
    */
   _processFormData(event, form, formData) {
-    return parseRulesForm(
-      super._processFormData(event, form, formData),
-      this.item._source.system.rules
+    return buildSubmitData(
+      parseRulesForm(super._processFormData(event, form, formData), this.item._source.system.rules),
+      this.item.name
     );
   }
 

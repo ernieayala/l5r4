@@ -8,6 +8,7 @@
 import { SYS_ID } from "../config/constants.js";
 import { SORT_COLUMNS, SORT_KEYS } from "../config/sort-keys.js";
 import { buildAddedValues } from "../utils/added-values.js";
+import { buildSubmitData } from "../utils/form-data.js";
 import { getIconPath } from "../utils/icons.js";
 import { T } from "../utils/localization.js";
 import { formatInitiativePool } from "../utils/initiative.js";
@@ -350,9 +351,7 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
   }
 
   /**
-   * The form's data, a blank name kept as the stored one. Core validates the submission after this and refuses a
-   * blank name (an Actor's name may not be blank), which would fail every later field edit too, so the name is
-   * restored first (#266).
+   * The form's data, a blank name kept as the stored one (buildSubmitData, #266).
    * @param {SubmitEvent|null} event
    * @param {HTMLFormElement} form
    * @param {FormDataExtended} formData - Form input, a trust boundary
@@ -360,11 +359,7 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
    * @override
    */
   _processFormData(event, form, formData) {
-    const data = super._processFormData(event, form, formData);
-    if ("name" in data && !String(data.name ?? "").trim()) {
-      data.name = this.actor.name;
-    }
-    return data;
+    return buildSubmitData(super._processFormData(event, form, formData), this.actor.name);
   }
 
   /**
