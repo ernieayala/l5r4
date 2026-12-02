@@ -180,12 +180,13 @@
   }
 
   // A <button> laid out as the inline link it replaced: block keeps the medallion's line box, the rest undoes core's
-  // button face
+  // button face. A click rolls, so it shows the pointer as the Trait roll button does, not core's grab for .draggable
   .l5r4-ring-roll {
     background: none;
     border: none;
     border-radius: 0;
     color: inherit;
+    cursor: pointer;
     display: block;
     font: inherit;
     height: auto;

@@ -20,7 +20,7 @@ The column header row above an item list. Each sortable column head is a button:
 | Header list | `<section data-sort-header data-scope>` | `l5r4-sort-header l5r4-item-row-list -<subtype>` |
 | Header row | `<div>` | `l5r4-item-row` |
 | Column head | `<button type="button" data-action="sort-items" data-sort-by aria-pressed>` | `l5r4-sort-header-button` |
-| Direction | `<i class="fa-solid fa-sort-up" inert>` or `fa-sort-down`, after the label, active column only | core Font Awesome |
+| Direction | `<i class="fa-solid fa-caret-up" inert>` or `fa-caret-down`, after the label, active column only; a caret sits centered on the label | core Font Awesome |
 | Plain head | `<span>` for a column that does not sort | `l5r4-sort-header-label` |
 | Spacer | `<span>` over the controls column | none |
 
@@ -84,7 +84,7 @@ A column label stays on one line; one that does not fit its column truncates wit
 | # | Conforming | Non-conforming |
 | --- | --- | --- |
 | H1 | `<button type="button" class="l5r4-sort-header-button" data-action="sort-items" data-sort-by="{{key}}" aria-pressed="false">` (`templates/actor/_partials/_sort-header.hbs`), and `aria-pressed="true"` on the sorted head | `<a class="item-sort-by" data-action="item-sort-by" data-sortby="name">` (modeled) |
-| H2 | `&.is-active` bold (`scss/components/_item-row.scss`) and `fa-sort-up` after the label (`templates/actor/_partials/_sort-header.hbs`) | `is-active` and `data-dir` set with no style anywhere: the sort is invisible (modeled) |
+| H2 | `&.is-active` bold (`scss/components/_item-row.scss`) and `fa-caret-up` after the label (`templates/actor/_partials/_sort-header.hbs`) | `is-active` and `data-dir` set with no style anywhere: the sort is invisible (modeled) |
 | H3 | `{ key: "mastery", label: "l5r4.ui.sheets.mastery" }` in `SORT_COLUMNS.spells` (`module/config/sort-keys.js`), rendered as `data-sort-by="mastery"` | `data-sortby` run together (modeled) |
 | H4 | `{ key: "attack", ... }` and `{ key: "damage", ... }` in `SORT_COLUMNS.weapons` (`module/config/sort-keys.js`): Attack sorts by the attack pool | Attack and Damage both `key: "damage"` (modeled) |
 | H5 | `el.closest("[data-sort-header]")` in `SortHandler.updateSortPref` (`module/sheets/handlers/sort-handler.js`) | `el.closest(".item-list.-header")` (modeled) |
@@ -104,4 +104,4 @@ The action is `sort-items`, verb first (`docs/code-system/naming.md`), and its k
 
 The sorted head's `data-tooltip` reads `l5r4.ui.common.sortedAscending` or `sortedDescending`.
 
-`fa-sort-up` and `fa-sort-down` are the "Direction of the sorted column" row in `foundations/iconography.md` rule 3.
+`fa-caret-up` and `fa-caret-down` are the "Direction of the sorted column" row in `foundations/iconography.md` rule 3.

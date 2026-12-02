@@ -32,9 +32,10 @@ export default class ArmorConfigApplication extends FieldSaveMixin(
       icon: "fa-solid fa-gear",
       resizable: true
     },
+    // A PC's and an NPC's fields differ, so the window fits them
     position: {
       width: 400,
-      height: 300
+      height: "auto"
     },
     actions: {},
     form: {

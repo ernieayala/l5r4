@@ -37,9 +37,10 @@ export default class ConditionManagerApplication extends foundry.applications.ap
       icon: "fa-solid fa-heart-pulse",
       resizable: true
     },
+    // The window fits its list of conditions
     position: {
       width: 500,
-      height: 280
+      height: "auto"
     }
   };
 

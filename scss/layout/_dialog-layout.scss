@@ -12,10 +12,14 @@
     min-height: 0;
   }
 
+  // The scrolling fields reach into core's right padding of .window-content (1rem, --spacer-16) and give it back
+  // inside, so the scrollbar runs along the window's edge as a sheet's does, and the fields stay where they were
   .dialog-content {
     flex: 1 1 auto;
+    margin-inline-end: calc(-1 * var(--l5r4-space-16));
     min-height: 0;
     overflow-y: auto;
+    padding-inline-end: var(--l5r4-space-16);
   }
 
   .form-footer {

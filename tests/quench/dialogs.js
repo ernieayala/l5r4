@@ -2,6 +2,7 @@ import { SYS_ID } from "../../module/config/constants.js";
 import { DIALOG_TEMPLATES } from "../../module/config/templates.js";
 import { DIALOG_CLASS, askConfirm } from "../../module/services/dialog.js";
 import { rollSkill } from "../../module/services/dice/rolls/skill-roll.js";
+import { getUnifiedItemOptions } from "../../module/services/chat.js";
 import { createTestPC } from "../fixtures/actor-fixtures.js";
 import { createSkillData, createWeaponData } from "../fixtures/item-fixtures.js";
 import { cleanTest } from "./helpers.js";
@@ -25,6 +26,9 @@ function measureNextDialog() {
       const windowContent = app.element.querySelector("section");
       resolve({
         classes: [...app.element.classList],
+        // How far the scrolling fields' right edge, where the scrollbar runs, sits inside the window's content box
+        fieldsEdgeGap:
+          windowContent.getBoundingClientRect().right - fields.getBoundingClientRect().right,
         fieldsOverflow: fields.scrollHeight - fields.clientHeight,
         fieldsScrollable: getComputedStyle(fields).overflowY,
         fieldsScrollTop: fields.scrollTop,
@@ -85,6 +89,38 @@ export function registerDialogsTests(quench) {
             assert.equal(result.fieldsScrollTop, 0, "opened at the top");
             assert.equal(result.windowScrollTop, 0, "the window itself does not scroll");
             assert.isTrue(result.buttonInside, "Roll stays inside the window");
+            // The scrollbar runs along the window's edge, not inside its padding
+            assert.isAtMost(result.fieldsEdgeGap, 1, "the scrolling area reaches the window edge");
+          })
+        );
+
+        // The rows of a dialog with several fields are spaced as core spaces its forms, the same above the button
+        it(
+          "should space the Add item dialog's rows evenly, the button included",
+          clean(async () => {
+            const opened = new Promise(resolve => Hooks.once("renderDialogV2", resolve));
+            const asked = getUnifiedItemOptions("skill");
+            const app = await opened;
+            try {
+              const rows = ["itemName", "itemType"].map(
+                name => app.element.querySelector(`[name="${name}"]`).parentElement
+              );
+              const button = app.element.querySelector("footer button");
+              const gaps = [
+                rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().bottom,
+                button.getBoundingClientRect().top - rows[1].getBoundingClientRect().bottom
+              ];
+              assert.isAbove(gaps[0], 0, "the Name and Type rows do not touch");
+              assert.closeTo(
+                gaps[0],
+                gaps[1],
+                1,
+                "the same gap between the rows as above the button"
+              );
+            } finally {
+              await app.close();
+            }
+            assert.isNull(await asked, "closing adds nothing");
           })
         );
 

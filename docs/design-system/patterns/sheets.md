@@ -143,7 +143,7 @@ Non-conforming (modeled):
 
 ### 3. A sort header is a row of buttons that shows the sort
 
-Each sortable column head is a `<button type="button" data-action="sort-items" data-sort-by="<key>">` labelled with the column's name. The head of the sorted column carries `aria-pressed="true"`, its label in bold, and the direction icon after it, `fa-sort-up` or `fa-sort-down` (`foundations/iconography.md` rule 3); the others carry `aria-pressed="false"`. A column that does not sort is a `<span>`. The sort persists per actor and scope (`SortHandler.updateSortPref` (`module/sheets/handlers/sort-handler.js`)). `components/sort-header.md` holds the anatomy. Enforced by `tests/conventions/templates.test.js` (interactive elements are native controls; a toggle carries `aria-pressed`), `tests/conventions/actions.test.js`, and review for the visible state.
+Each sortable column head is a `<button type="button" data-action="sort-items" data-sort-by="<key>">` labelled with the column's name. The head of the sorted column carries `aria-pressed="true"`, its label in bold, and the direction icon after it, `fa-caret-up` or `fa-caret-down` (`foundations/iconography.md` rule 3); the others carry `aria-pressed="false"`. A column that does not sort is a `<span>`. The sort persists per actor and scope (`SortHandler.updateSortPref` (`module/sheets/handlers/sort-handler.js`)). `components/sort-header.md` holds the anatomy. Enforced by `tests/conventions/templates.test.js` (interactive elements are native controls; a toggle carries `aria-pressed`), `tests/conventions/actions.test.js`, and review for the visible state.
 
 Conforming, the sorted head of `templates/actor/_partials/_sort-header.hbs`, rendered from the stored sort:
 
@@ -152,7 +152,7 @@ Conforming, the sorted head of `templates/actor/_partials/_sort-header.hbs`, ren
 <button type="button" class="l5r4-sort-header-button is-active" data-action="sort-items" data-sort-by="{{key}}"
   data-dir="{{../sort.dir}}" aria-pressed="true" ...>
   {{localize label}}
-  <i class="fa-solid fa-sort-up" inert></i>
+  <i class="fa-solid fa-caret-up" inert></i>
 </button>
 ```
 

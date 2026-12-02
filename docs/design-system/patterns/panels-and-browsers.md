@@ -37,6 +37,7 @@ The system's own ApplicationV2 windows that are not sheets or dialogs: the effec
 | Title | `window.title`, an i18n key ending `.title`; a window for one actor shows its `.titleFor` key, the actor's name as `{name}` |
 | Icon | `window.icon`, the window's icon from `foundations/iconography.md` rule 3, `fa-solid` |
 | Root | `classes: ["l5r4", "l5r4-<file-name>"]`; `id` `<file-name>-${actor.id}` for a window opened for one actor, so one opens per actor |
+| Size | A window of a few fields takes `position.height: "auto"`, so it fits its fields as they change with the actor and its mode, with no empty space and nothing cut off: the wound, armor, and combat configurations, the condition manager, the wealth manager, the NPC attack configuration, the effect panel. A window built around a long list (XP manager, emphasis manager, compendium browser) has a fixed height and scrolls its list |
 | Body | Core's `standard-form` with `form-group` rows for fields, `h3` headings between groups |
 | Footer | Only in a window that saves on submit: the submit button, then Cancel |
 
