@@ -346,6 +346,24 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
   }
 
   /**
+   * The form's data, a blank name kept as the stored one. Core validates the submission after this and refuses a
+   * blank name (an Actor's name may not be blank), which would fail every later field edit too, so the name is
+   * restored first (#266).
+   * @param {SubmitEvent|null} event
+   * @param {HTMLFormElement} form
+   * @param {FormDataExtended} formData - Form input, a trust boundary
+   * @returns {object}
+   * @override
+   */
+  _processFormData(event, form, formData) {
+    const data = super._processFormData(event, form, formData);
+    if ("name" in data && !String(data.name ?? "").trim()) {
+      data.name = this.actor.name;
+    }
+    return data;
+  }
+
+  /**
    * Handles drop events on the sheet (items or actors).
    *
    * Delegates to DragDropHandler to route to appropriate handler based
