@@ -772,6 +772,31 @@ export function registerRulesTests(quench) {
           })
         );
 
+        // #258: a choice not yet made is named by its prompt, so no pack item's summary shows a placeholder
+        it(
+          "should name open choices by their prompts on every pack item",
+          clean(async () => {
+            const { lines } = summaryOf({
+              rules: [
+                { key: "ChoiceSet", flag: "trait", prompt: "Which Trait?", list: "traits" },
+                { key: "TraitAdjust", trait: "{choice:trait}", value: -1 }
+              ]
+            });
+            assert.equal(lines[1], "[Which Trait?] -1");
+            const placeholders = [];
+            for (const pack of game.packs.filter(p => p.metadata.packageName === SYS_ID)) {
+              if (pack.documentName !== "Item") {
+                continue;
+              }
+              for (const item of await pack.getDocuments()) {
+                const found = summaryOf(item.system).lines.filter(line => /\{choice:/i.test(line));
+                placeholders.push(...found.map(line => `${item.name}: ${line}`));
+              }
+            }
+            assert.deepEqual(placeholders, [], "no placeholder on any pack item");
+          })
+        );
+
         // #192: a label shows the pool its roll rolls, under the Ten Dice Rule
         // game-rules/26_special_dice_rules.md, p.77
         it(

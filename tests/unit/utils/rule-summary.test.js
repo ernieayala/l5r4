@@ -254,6 +254,40 @@ describe("buildRuleSummary", () => {
     it("should leave an option it cannot name as written", () => {
       expect(when(["quench:custom", { odd: 1 }])).toBe('quench:custom, {"odd":1}');
     });
+
+    // #258: every roll kind a check option names, and a `not` around several conditions as one
+    it("should name Initiative and plain rolls, and group a not around an or", () => {
+      expect(when(["check:initiative"])).toBe("on Initiative rolls");
+      expect(when(["check:roll"])).toBe("on plain dice rolls");
+      expect(when([{ not: { or: ["check:attack", "check:damage"] } }])).toBe(
+        "not (on attack rolls or on damage rolls)"
+      );
+    });
+
+    // #258: a selector reads as the engine files it, whatever its case and spaces
+    it("should name a selector written in any case as its lower-case form", () => {
+      expect(words(buildSelectorPhrase("Skill:Kenjutsu "))).toBe("Kenjutsu rolls");
+      expect(words(buildSelectorPhrase("trait: Ref"))).toBe(
+        `${lookup("l5r4.ui.mechanics.traits.ref")} rolls`
+      );
+      expect(words(buildSelectorPhrase("Attack"))).toBe("attack rolls");
+      expect(words(buildSelectorPhrase("initiative"))).toBe("Initiative rolls");
+      const priced = buildRuleSummary({ key: "Cost", selector: "Skill:Kenjutsu ", value: 1 })[0];
+      expect(words(priced.data.what)).toBe("Kenjutsu");
+    });
+
+    // #258: a condition with a level names it, as a Fear Rank
+    it("should name an ApplyCondition's level", () => {
+      const [line] = buildRuleSummary({
+        key: "ApplyCondition",
+        selector: "attack",
+        condition: "feared",
+        level: 3
+      });
+      expect(words(line.data.condition)).toBe(
+        `${lookup("l5r4.ui.statusEffects.feared")} at level 3`
+      );
+    });
   });
 
   it("should give a line, not an error, for an unknown or broken rule", () => {

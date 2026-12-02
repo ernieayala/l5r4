@@ -28,7 +28,7 @@ const RANK_NAMES = Object.freeze({
 
 /** The roll kinds a `check:` option names that a selector phrase also names. */
 const CHECK_KINDS = Object.freeze(
-  new Set(["skill", "trait", "ring", "spell", "maho", "attack", "damage"])
+  new Set(["skill", "trait", "ring", "spell", "maho", "attack", "damage", "initiative", "roll"])
 );
 
 /** The comparison operators of a predicate term (module/utils/predicate.js). */
@@ -178,7 +178,12 @@ function buildTermPhrase(term) {
   }
   if (term && typeof term === "object") {
     if ("not" in term) {
-      return buildPhrase(`l5r4.ui.ruleSummary.predicate.not`, { term: buildTermPhrase(term.not) });
+      // A `not` around several conditions groups them, so it is read as one (#258)
+      const grouped = ["or", "and"].some(key => Array.isArray(term.not?.[key]));
+      return buildPhrase(
+        grouped ? "l5r4.ui.ruleSummary.predicate.notGroup" : "l5r4.ui.ruleSummary.predicate.not",
+        { term: buildTermPhrase(term.not) }
+      );
     }
     const how = ["or", "and"].find(key => Array.isArray(term[key]));
     if (how) {

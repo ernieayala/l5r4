@@ -61,6 +61,28 @@ export function getAnsweredRules(rules) {
 }
 
 /**
+ * A text with each open choice's `{choice:<flag>}` put in words: its ChoiceSet's prompt (or flag) as `formatChoice`
+ * words it, so a summary of a compendium item, or of one added without its questions, never shows the placeholder
+ * (#258). With "{choice:trait} -1" and a ChoiceSet "trait" prompting "Which Trait?", `formatChoice` gets "Which
+ * Trait?".
+ * @param {string} text
+ * @param {object[]} rules - The item's raw `system.rules`, its ChoiceSets among them
+ * @param {function(string): string} formatChoice - The words for a choice, given its prompt
+ * @returns {string}
+ */
+export function formatOpenChoices(text, rules, formatChoice) {
+  const prompts = {};
+  for (const rule of rules ?? []) {
+    if (rule?.key === "ChoiceSet" && typeof rule.flag === "string") {
+      prompts[rule.flag.toLowerCase()] = rule.prompt || rule.flag;
+    }
+  }
+  return text.replace(PLACEHOLDER, (_whole, flag) =>
+    formatChoice(prompts[flag.toLowerCase()] ?? flag)
+  );
+}
+
+/**
  * Whether a text still names a choice that has no selection.
  * @param {string} text
  * @returns {boolean}

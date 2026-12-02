@@ -93,6 +93,7 @@ Values marked _n/f_ take a number or a formula (see **Formulas**).
 | `damage` | Every damage roll |
 | `spell` | Every Spell Casting Roll, maho included |
 | `maho` | Maho casting rolls |
+| `initiative` | The Initiative pool (a `RollModifier` that is not optional and has no range) |
 
 Selectors are read in lower case with spaces around the colon and the name trimmed, so `Skill:Kenjutsu ` is `skill:kenjutsu`. A `ConditionImmunity` or `ApplyCondition` condition is a status id as written (`prone`, `fullDefenseStance`), and a `PeriodicSave` roll names a Ring or Trait by key; anything else shows as an error in the Rules tab.
 
@@ -137,7 +138,7 @@ A predicate is a list of conditions, all of which must hold:
 | `"honor-rank:5"`, `"glory-rank:2"`, `"status-rank:1"`, `"taint-rank:0"` | That track's rank |
 | `"insight:2"`, `"school-rank:2"` | Insight Rank and School Rank |
 | `"target"`, `"target:status:mounted"` | On attack rules: the attack has a target, and the target has that status |
-| `"check:attack"` | The roll is of that kind: `skill`, `trait`, `ring`, `spell`, `maho`, `attack`, `damage`, or `roll` |
+| `"check:attack"` | The roll is of that kind: `skill`, `trait`, `ring`, `spell`, `maho`, `attack`, `damage`, `initiative`, or `roll` |
 | `"weapon:size:large"`, `"weapon:skill:kenjutsu"`, `"weapon:name:katana"`, `"weapon:keyword:samurai"` | On a weapon's attack or damage: its size, its Skill, its name, and each of its keywords (lower case). A Weapon Skill's rule reaches its own weapons' damage this way |
 | `"duel:focus"` | The roll is that stage of an iaijutsu duel: `duel:assessment`, `duel:focus`, or `duel:strike` |
 | any `RollOption` | That option is on |

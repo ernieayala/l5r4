@@ -407,6 +407,32 @@ export function registerAuthoringTests(quench) {
           })
         );
 
+        // #258: a Prerequisite with no label is said in words, never as its JSON
+        it(
+          "should word an unlabelled Prerequisite in the GM's question",
+          clean(async () => {
+            const actor = track(await createTestPC({ name: "Character options: unlabelled" }));
+            const data = {
+              name: "Quench Unlabelled Kata",
+              type: "kata",
+              system: {
+                rules: [{ key: "Prerequisite", requires: [{ gte: ["skill:kenjutsu", 3] }] }]
+              }
+            };
+            const asked = new Promise(resolve => {
+              Hooks.once("renderDialogV2", app => {
+                const text = app.element.textContent;
+                app.element.querySelector('[data-action="no"]').click();
+                resolve(text);
+              });
+            });
+            assert.isNull(await preparePurchase(actor, data), "the GM said no");
+            const text = await asked;
+            assert.include(text, "Kenjutsu 3 or higher");
+            assert.notInclude(text, '"gte"');
+          })
+        );
+
         // game-rules/87_kiho.md, p.261
         it(
           "should ask a GM to add a kiho whose Mastery Level the Ring plus School Rank does not reach",

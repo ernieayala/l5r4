@@ -9,8 +9,9 @@
 
 import { SYS_ID } from "../config/constants.js";
 import { DIALOG_TEMPLATES } from "../config/templates.js";
-import { F, R, T } from "../utils/localization.js";
+import { F, R, T, formatPhrase } from "../utils/localization.js";
 import { buildCopySource } from "../utils/item-source.js";
+import { buildPredicatePhrase } from "../utils/rule-phrases.js";
 import { getKihoCap, isKihoMasteryMet } from "../utils/kiho.js";
 import { ringRankOf } from "../utils/mechanics.js";
 import { getUnmetPrerequisites } from "../utils/purchase.js";
@@ -197,8 +198,8 @@ async function canAddItem(actor, data, rules) {
 }
 
 /**
- * An unmet Prerequisite as the buyer and the GM read it: its label, else its `requires`. One that cannot be checked
- * says so, so the GM decides with the item's rules in view (#172).
+ * An unmet Prerequisite as the buyer and the GM read it: its label, else its `requires` in words, as the item sheet
+ * reads it (#258). One that cannot be checked says so, so the GM decides with the item's rules in view (#172).
  * @param {{label: string, requires: Array|null}} prerequisite - From getUnmetPrerequisites
  * @param {string} itemName - The item being added, for a rule with no label
  * @returns {string}
@@ -207,7 +208,7 @@ function formatUnmetPrerequisite({ label, requires }, itemName) {
   if (requires === null) {
     return F("l5r4.ui.purchase.unreadablePrerequisite", { label: label || itemName });
   }
-  return label || JSON.stringify(requires);
+  return label || formatPhrase(buildPredicatePhrase(requires));
 }
 
 /**

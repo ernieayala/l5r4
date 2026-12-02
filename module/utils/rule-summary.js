@@ -8,6 +8,7 @@
  */
 
 import { RULE_KEYS } from "../config/rule-keys.js";
+import { toSelector } from "./selectors.js";
 import {
   buildConditionPhrase,
   buildNamePhrase,
@@ -64,8 +65,17 @@ const LINE_BUILDERS = Object.freeze({
   Note: (rule, { main, rolls }) => main({ text: String(rule.text ?? ""), rolls: rolls() }),
   RollOption: (rule, { main }) => main({ option: String(rule.option ?? "") }),
   Movement: (rule, { main }) => main({ value: formatSigned(rule.water ?? 0) }),
+  // A level, such as a Fear Rank, is named with the condition (#258)
   ApplyCondition: (rule, { main, rolls }) =>
-    main({ condition: buildConditionPhrase(rule.condition), rolls: rolls() }),
+    main({
+      condition: rule.level
+        ? buildPhrase("l5r4.ui.ruleSummary.conditionLevel", {
+            condition: buildConditionPhrase(rule.condition),
+            level: String(rule.level)
+          })
+        : buildConditionPhrase(rule.condition),
+      rolls: rolls()
+    }),
   ConditionImmunity: (rule, { main }) => main({ condition: buildConditionPhrase(rule.condition) }),
   PeriodicSave: buildPeriodicSaveLines,
   Resource: (rule, { main }) =>
@@ -164,10 +174,22 @@ export function formatPool({ roll = 0, keep = 0, total = 0 }) {
  * @returns {Phrase}
  */
 export function buildSelectorPhrase(selector) {
-  const text = String(selector ?? "");
+  // The selector as the engine files it, so `Skill:Kenjutsu ` reads as `skill:kenjutsu` does (#173, #258)
+  const text = toSelector(selector);
   const [kind, value] = text.includes(":") ? text.split(/:(.*)/s) : [text, ""];
   if (!value) {
-    const plain = ["any", "skill", "trait", "ring", "attack", "damage", "spell", "maho"];
+    const plain = [
+      "any",
+      "skill",
+      "trait",
+      "ring",
+      "attack",
+      "damage",
+      "spell",
+      "maho",
+      "initiative",
+      "roll"
+    ];
     return plain.includes(kind)
       ? buildPhrase(`l5r4.ui.ruleSummary.selector.${kind}`)
       : buildPhrase("l5r4.ui.ruleSummary.text", { text });
@@ -233,7 +255,7 @@ const formatTagList = tags => (Array.isArray(tags) ? tags.join(", ") : "");
  * @returns {Phrase}
  */
 function buildPricedPhrase(selector) {
-  const text = String(selector ?? "");
+  const text = toSelector(selector);
   const [kind, value] = text.split(/:(.*)/s);
   if (text === "self" || text === "emphasis") {
     return buildPhrase(`l5r4.ui.ruleSummary.priced.${text}`);
