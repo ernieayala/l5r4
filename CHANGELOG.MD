@@ -7,6 +7,46 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
+## [4.0.3] - 2026-12-02
+
+4.0.3 fixes what a second code review after 4.0.2 found. It needs the same Foundry VTT 14.370 or later. Page numbers are the Core Rulebook's printed pages.
+
+### Upgrading from 4.0.2
+
+- Back up the world, then open it as a GM. Import Data of a 3.2.1 export now runs the 4.0.0 conversions (#261). Force migration keeps the NPC Initiative, status effect rules, and item rules a GM changed after the first migration (#262).
+- A second School at School Rank 0 no longer grants items or kiho access (p.151) (#255). Items it granted before 4.0.3 stay on the character: delete them by hand if the character has not begun that School.
+
+### Fixed
+
+Rolls and combat:
+
+- A player's Fear link posts a working Fear card through the GM, and the GM's Roll for the rest can be re-rolled or Honor-rolled (#250)
+- The GM's Reroll Initiative for a connected player's character that marked a Void Point clears the old Initiative and sends the player the card (#251)
+- A contest or grapple whose other side was deleted warns or ends instead of failing (#252)
+- A weapon row's attack pool counts the weapon's rules, rules for its default range (melee, or ranged for a bow), and a Lost character's Taint Rank, so it matches the roll (#256)
+- An attack with no TN leaves the TN out of its maneuver cost line, and a Grapple hit with no target says how to go on (#257)
+- A carried weapon's Cost and OpponentModifier rules apply (#259)
+
+Characters and XP:
+
+- A duplicated character counts its Family and School Trait bonus once in XP prices and Insight (#253)
+- A Ronin Path's Trait Benefit counts as a creation bonus in XP prices and Insight (pp.234-235) (#254)
+- An item two givers grant is not copied twice, and removing one giver keeps it (#255)
+- An open XP manager refreshes when XP changes elsewhere, and changing Little Truths reloads so every pool label reads it (#264)
+
+Players and the GM:
+
+- A GM with two windows open converts an imported document once (#263)
+- An Observer can sort a character's lists (#267)
+
+Sheets, windows, and cards:
+
+- Rule summaries word open choices, selectors, condition levels, and unlabelled prerequisites instead of showing placeholders or JSON (#258)
+- Weapon, armor, and item rows show their special rules (#265)
+- Clearing a character's Name field keeps the old name, and later edits save (#266)
+- Dropping an Active Effect on a character sheet copies it, and core's `dropActorSheetData` hook runs for every drop (#267)
+- `ACTIVE_EFFECTS.md` says Dazed leaves damage rolls out and which TraitAdjust conditions the Rules tab flags (#260)
+
 ## [4.0.2] - 2026-12-01
 
 4.0.2 fixes what a code review after 4.0.1 and play at the table found. It needs the same Foundry VTT 14.370 or later. Page numbers are the Core Rulebook's printed pages.
