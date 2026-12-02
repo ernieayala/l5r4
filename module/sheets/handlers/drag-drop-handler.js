@@ -54,7 +54,8 @@ export class DragDropHandler {
    * prerequisites, asks its choices, and replaces a character's Clan, Family, or School
    * (module/services/purchase.js, createPurchasedItem).
    *
-   * UUID resolution and adding are wrapped in try-catch for defensive error handling.
+   * UUID resolution and adding are wrapped in try-catch for defensive error handling. Only a user who can edit the
+   * sheet drops on it: core binds the sheet's drop listeners only then (#272).
    *
    * @param {HandlerContext} context - Sheet context with actor reference
    * @param {DragEvent} event - Browser drag event (unused but required by signature)
@@ -64,10 +65,6 @@ export class DragDropHandler {
    */
   static async onItemDrop(context, event, data) {
     // A drop that adds nothing says why (#142); a purchase the user cancels says nothing more
-    if (!context.actor.isOwner) {
-      ui.notifications?.warn(T("l5r4.ui.notifications.noPermission"));
-      return false;
-    }
     // Resolve source item by UUID; the drag data is a trust boundary
     const item = await fromUuid(data.uuid ?? "").catch(() => null);
     if (!item) {

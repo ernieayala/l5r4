@@ -8,6 +8,7 @@
 import { SYS_ID } from "../config/constants.js";
 import { SORT_COLUMNS, SORT_KEYS } from "../config/sort-keys.js";
 import { buildAddedValues } from "../utils/added-values.js";
+import { buildSubmitData } from "../utils/form-data.js";
 import { getIconPath } from "../utils/icons.js";
 import { T } from "../utils/localization.js";
 import { formatInitiativePool } from "../utils/initiative.js";
@@ -350,9 +351,7 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
   }
 
   /**
-   * The form's data, a blank name kept as the stored one. Core validates the submission after this and refuses a
-   * blank name (an Actor's name may not be blank), which would fail every later field edit too, so the name is
-   * restored first (#266).
+   * The form's data, a blank name kept as the stored one (buildSubmitData, #266).
    * @param {SubmitEvent|null} event
    * @param {HTMLFormElement} form
    * @param {FormDataExtended} formData - Form input, a trust boundary
@@ -360,11 +359,7 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
    * @override
    */
   _processFormData(event, form, formData) {
-    const data = super._processFormData(event, form, formData);
-    if ("name" in data && !String(data.name ?? "").trim()) {
-      data.name = this.actor.name;
-    }
-    return data;
+    return buildSubmitData(super._processFormData(event, form, formData), this.actor.name);
   }
 
   /**
@@ -755,8 +750,10 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
   }
 
   /**
-   * An Active Effect dropped on the sheet, copied onto the actor by core (its owner only, never onto the actor it is
-   * on); one that resolves to nothing, or a viewer who does not own the actor, is told so (#267).
+   * An Active Effect dropped on the sheet, copied onto the actor by core (never onto the actor it is on); one that
+   * resolves to nothing is told so (#267). Only a user who can edit the sheet drops on it: core binds its drop
+   * listeners only when `_canDragDrop` allows, and refuses others with the no-drop cursor (#272)
+   * [src: client/applications/sheets/actor-sheet.mjs:81-94, client/applications/ux/drag-drop.mjs:87-95].
    * @param {DragEvent} event
    * @param {object} data - The drag data
    * @returns {Promise<ActiveEffect|false>}
@@ -768,10 +765,6 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
       .catch(() => null);
     if (!effect) {
       ui.notifications?.warn(T("l5r4.ui.notifications.dropNotFound"));
-      return false;
-    }
-    if (!this.actor.isOwner) {
-      ui.notifications?.warn(T("l5r4.ui.notifications.noPermission"));
       return false;
     }
     return (await this._onDropActiveEffect(event, effect)) ?? false;
