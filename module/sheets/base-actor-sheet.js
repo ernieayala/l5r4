@@ -750,8 +750,10 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
   }
 
   /**
-   * An Active Effect dropped on the sheet, copied onto the actor by core (its owner only, never onto the actor it is
-   * on); one that resolves to nothing, or a viewer who does not own the actor, is told so (#267).
+   * An Active Effect dropped on the sheet, copied onto the actor by core (never onto the actor it is on); one that
+   * resolves to nothing is told so (#267). Only a user who can edit the sheet drops on it: core binds its drop
+   * listeners only when `_canDragDrop` allows, and refuses others with the no-drop cursor (#272)
+   * [src: client/applications/sheets/actor-sheet.mjs:81-94, client/applications/ux/drag-drop.mjs:87-95].
    * @param {DragEvent} event
    * @param {object} data - The drag data
    * @returns {Promise<ActiveEffect|false>}
@@ -763,10 +765,6 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
       .catch(() => null);
     if (!effect) {
       ui.notifications?.warn(T("l5r4.ui.notifications.dropNotFound"));
-      return false;
-    }
-    if (!this.actor.isOwner) {
-      ui.notifications?.warn(T("l5r4.ui.notifications.noPermission"));
       return false;
     }
     return (await this._onDropActiveEffect(event, effect)) ?? false;
