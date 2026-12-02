@@ -41,15 +41,18 @@ export function getSchoolKihoAccess({ kihoAccess, kiho, shugenja }) {
 /**
  * The way a character learns kiho, from its Schools: the most open access any of them gives, in the order of
  * KIHO_ACCESS, with the highest and the total School Rank of the Schools giving it. A Brotherhood monk who also
- * studies as a shugenja learns as a monk.
+ * studies as a shugenja learns as a monk. A School at School Rank 0, a second School not yet begun, gives no access
+ * yet (#242, #255).
  * game-rules/87_kiho.md, p.266
+ * game-rules/64_advantages.md, p.151
  * @param {Array<{kihoAccess?: string, kiho: number, shugenja: boolean, schoolRank: number}>} schools - Each School's
  *   system data
  * @returns {{access: string, rank: number, totalRank: number}|null} Null when no School gives kiho
  */
 export function getKihoBuyer(schools) {
+  const begun = schools.filter(s => s.schoolRank > 0);
   for (const access of KIHO_ACCESS.filter(a => a !== "none")) {
-    const ranks = schools.filter(s => getSchoolKihoAccess(s) === access).map(s => s.schoolRank);
+    const ranks = begun.filter(s => getSchoolKihoAccess(s) === access).map(s => s.schoolRank);
     if (ranks.length) {
       return { access, rank: Math.max(...ranks), totalRank: ranks.reduce((a, b) => a + b, 0) };
     }

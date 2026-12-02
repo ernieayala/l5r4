@@ -220,13 +220,13 @@ The "Quill Courtier School" gives +1 Awareness, three Skills at rank 1, one more
 ]
 ```
 
-Copy an item's UUID with the passport icon in its sheet header, and paste it into the rule's `uuid` field. A granted Skill comes at rank 1 for free and counts as a School Skill (p.102); `emphasis` gives it a free Emphasis. If the character already has that Skill, it becomes a School Skill with the free rank instead of a second copy.
+Copy an item's UUID with the passport icon in its sheet header, and paste it into the rule's `uuid` field. A granted Skill comes at rank 1 for free and counts as a School Skill (p.102); `emphasis` gives it a free Emphasis. If the character already has that Skill, it becomes a School Skill with the free rank instead of a second copy. Any other item the character already has, by type and name (a spell two Schools teach), is not copied again.
 
 Techniques with a `rank` wait for the School Rank, which follows Insight Rank (p.104). When it rises, the next Technique is added and a chat message says so. A character with Multiple Schools sets each School's rank on its Details tab.
 
-Dropping a School on a character who already has one asks whether it replaces that School or is added beside it, for an Advanced School (pp.245-247) or the Multiple Schools Advantage (p.151). The pack's Advanced Schools start at rank 1, set on their Details tab as the character advances in them. A Technique a School grants does not ask its own choices; fill in its ChoiceSet's `selection` on its Rules tab.
+Dropping a School on a character who already has one asks whether it replaces that School or is added beside it, for an Advanced School (pp.245-247) or the Multiple Schools Advantage (p.151). A School added beside another starts at Rank 1 at the next Insight Rank; until then it grants nothing, not even its rank 0 items, and gives no kiho. The pack's Advanced Schools start at rank 1, set on their Details tab as the character advances in them. A Technique a School grants does not ask its own choices; fill in its ChoiceSet's `selection` on its Rules tab.
 
-Removing the School takes back what it gave. A granted Skill with ranks or Emphases bought on top stays, without its free rank. Deleting a granted item yourself keeps it from being granted again.
+Removing the School takes back what it gave. A granted Skill with ranks or Emphases bought on top stays, without its free rank; an item another School or Technique also grants stays. Deleting a granted item yourself keeps it from being granted again.
 
 ### Choices
 

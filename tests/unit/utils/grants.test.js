@@ -53,6 +53,12 @@ describe("getPendingGrants", () => {
   it("should wait for an open choice", () => {
     expect(getPendingGrants([rule("{choice:extra}")], [], 5)).toEqual([]);
   });
+
+  // #255: a second School not yet begun teaches nothing, its rank 0 spells included (#242)
+  // game-rules/64_advantages.md, p.151
+  it("should grant nothing at School Rank 0, rank 0 rules included", () => {
+    expect(getPendingGrants(school, [], 0)).toEqual([]);
+  });
 });
 
 // game-rules/64_advantages.md, p.151

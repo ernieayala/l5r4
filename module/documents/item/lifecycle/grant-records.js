@@ -42,7 +42,7 @@ export function buildUngrantChanges(actor, giver) {
 
 /**
  * What taking back one grant does to its item. Another giver granting the same Skill keeps what it gives, and becomes
- * its giver (#160).
+ * its giver (#160); another giver granting the same other item keeps it (#255).
  * @param {Actor} actor
  * @param {Item} giver - The deleted giver
  * @param {{record: object, target: Item}} grant - The grant's record and the item it gave
@@ -57,7 +57,7 @@ function buildUngrantChange(actor, giver, { record, target }) {
           record,
           others.map(other => other.record)
         )
-      : { delete: record.created };
+      : { delete: record.created && !others.length, update: others.length ? {} : undefined };
   if (plan.delete) {
     return { delete: true };
   }

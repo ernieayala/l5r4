@@ -152,7 +152,8 @@ function rankOf(giver) {
 }
 
 /**
- * Give one granted item to the actor: a Skill it already has becomes a School Skill with the free ranks; anything
+ * Give one granted item to the actor: a Skill it already has becomes a School Skill with the free ranks; another item
+ * it already has (same type and name, as a spell two Schools teach) is recorded, not copied again (#255); anything
  * else is copied with its giver's id.
  * @param {Actor} actor
  * @param {import("../../../utils/grants.js").GrantRule} rule
@@ -169,6 +170,11 @@ async function createGrantedItem(actor, rule, { giver, source }) {
       const { update, record } = buildGrantedSkill(owned._source.system, rule);
       await owned.update({ system: update, ...link });
       return { uuid: rule.uuid, itemId: owned.id, created: false, ...record };
+    }
+  } else {
+    const owned = actor.items.find(item => item.type === source.type && item.name === source.name);
+    if (owned) {
+      return { ...buildEmptyGrantRecord(rule.uuid), itemId: owned.id };
     }
   }
   const data = source.toObject();

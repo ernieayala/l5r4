@@ -12,6 +12,7 @@ import {
 import { rollCheck } from "../../module/services/dice/check/roll-check.js";
 import { rollHonor } from "../../module/services/dice/check/honor-roll.js";
 import { getCheckContext } from "../../module/services/dice/check/collect.js";
+import { grantQueueOf } from "../../module/documents/item/lifecycle/grants.js";
 import { createTestNPC, createTestPC } from "../fixtures/actor-fixtures.js";
 import { createSchoolData, createSkillData } from "../fixtures/item-fixtures.js";
 import {
@@ -749,6 +750,57 @@ export function registerAuthoringTests(quench) {
               await waitFor(() => Boolean(named(actor, "Quench Second Technique"))),
               "the Technique comes once every School Skill is at rank 1"
             );
+          })
+        );
+
+        // #255: a second School grants nothing before it begins, and a spell the character knows is not copied again
+        // game-rules/64_advantages.md, p.151
+        it(
+          "should hold a second School's rank 0 spell until it begins, and not copy a known spell",
+          clean(async function () {
+            this.timeout(20_000);
+            const { actor } = await schooled();
+            const [spell] = await Item.createDocuments([
+              { name: "Quench Known Spell", type: "spell" }
+            ]);
+            worldItems.push(spell);
+            // The first giver teaches the spell, as the first School would
+            const [firstGiver] = await actor.createEmbeddedDocuments("Item", [
+              {
+                name: "Quench First Teacher",
+                type: "technique",
+                system: { rules: [{ key: "GrantItem", uuid: spell.uuid }] }
+              }
+            ]);
+            const spells = () => actor.items.filter(i => i.name === "Quench Known Spell");
+            assert.isTrue(await waitFor(() => spells().length === 1), "the first giver taught it");
+            const second = {
+              name: "Quench Second Shugenja School",
+              type: "school",
+              system: { shugenja: true, rules: [{ key: "GrantItem", uuid: spell.uuid }] }
+            };
+            const { result } = await answerPurchaseDialogs(
+              createPurchasedItem(actor, second),
+              "add"
+            );
+            assert.ok(result, "added beside the first School");
+            await grantQueueOf(actor);
+            assert.equal(result.system.schoolRank, 0, "not begun");
+            assert.deepEqual(result.getFlag(SYS_ID, "grants") ?? [], [], "nothing granted yet");
+
+            await actor.update({ "system.insight.autoCalculate": false, "system.insight.rank": 2 });
+            assert.isTrue(
+              await waitFor(() => (result.getFlag(SYS_ID, "grants") ?? []).length === 1),
+              "granted once the School begins"
+            );
+            assert.lengthOf(spells(), 1, "the known spell is not copied again");
+            assert.equal(result.getFlag(SYS_ID, "grants")[0].itemId, spells()[0].id);
+
+            // Removing the first giver keeps the spell the second School still teaches
+            await firstGiver.delete();
+            await grantQueueOf(actor);
+            assert.lengthOf(spells(), 1, "kept");
+            assert.equal(spells()[0].getFlag(SYS_ID, "grantedBy"), result.id, "now the School's");
           })
         );
       });
