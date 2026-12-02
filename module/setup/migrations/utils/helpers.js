@@ -56,7 +56,9 @@ export function migrateWoundLevelData(woundData) {
  * @param {object} source - A document's source, or its creation data
  * @param {string|null} [legacyVersion] - The version to read when the source has no LEGACY_MIGRATION_FLAG: for a
  *   world document, the version the world last migrated to (the `lastMigratedVersion` setting), since the server
- *   stamps the running version on every edit and the saved version may say only that it was edited since (#234)
+ *   stamps the running version on every edit and the saved version may say only that it was edited since (#234).
+ *   Data imported from an older export is read at the older of the two, since "Import Data" clears the document's
+ *   flags and an edit never stamps an export (#261)
  * @returns {number}
  */
 export function getMigrationSchema(source, legacyVersion = null) {
@@ -64,7 +66,10 @@ export function getMigrationSchema(source, legacyVersion = null) {
   if (Number.isInteger(flags[MIGRATION_FLAG])) {
     return flags[MIGRATION_FLAG];
   }
-  const version = flags[LEGACY_MIGRATION_FLAG] ?? legacyVersion ?? getSavedVersion(source._stats);
+  const version =
+    flags[LEGACY_MIGRATION_FLAG] ??
+    getOlderVersion(legacyVersion, getExportVersion(source._stats)) ??
+    getSavedVersion(source._stats);
   if (!version || !foundry.utils.isNewerVersion(game.system.version, version)) {
     return MIGRATION_SCHEMA;
   }
@@ -100,4 +105,27 @@ function getSavedVersion(stats) {
     return null;
   }
   return !saved.systemId || saved.systemId === SYS_ID ? saved.systemVersion : "0.0.0";
+}
+
+/**
+ * The system version of the export a document's data came from, null when it came from none. An export by another
+ * system reads as "0.0.0", as getSavedVersion reads it.
+ * @param {object|undefined} stats - The source's `_stats`, stored data
+ * @returns {string|null}
+ */
+function getExportVersion(stats) {
+  return stats?.exportSource?.systemVersion ? getSavedVersion(stats) : null;
+}
+
+/**
+ * The older of two versions, either of which may be absent.
+ * @param {string|null} a
+ * @param {string|null} b
+ * @returns {string|null}
+ */
+function getOlderVersion(a, b) {
+  if (!a || !b) {
+    return a || b || null;
+  }
+  return foundry.utils.isNewerVersion(a, b) ? b : a;
 }

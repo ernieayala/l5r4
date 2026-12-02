@@ -107,6 +107,40 @@ export function registerMigrationEdgeCaseTests(quench) {
           );
           assert.equal(getMigrationSchema({}), MIGRATION_SCHEMA, "no version: made now");
         });
+
+        // #261: Import Data clears the flags, and the world's version must not hide the export's older one
+        it("should read an imported older export at its own version, older than the world's", async () => {
+          const exported = {
+            flags: {},
+            _stats: { exportSource: { ...OLD_STATS }, systemId: SYS_ID, systemVersion: "4.0.1" }
+          };
+          assert.equal(getMigrationSchema(exported, "4.0.0"), 0, "the export's 3.2.1");
+          assert.equal(
+            getMigrationSchema({ _stats: { systemId: SYS_ID, systemVersion: "4.0.1" } }, "4.0.0"),
+            1,
+            "an edited 4.0.0 document stays at the world's version (#234)"
+          );
+
+          const item = track(
+            await withoutAutoMigration(() =>
+              Item.create({ name: "Migration: imported charm", type: "commonItem" })
+            )
+          );
+          await item.importFromJSON(
+            JSON.stringify({
+              ...oldLuckyCharm("Migration: imported charm"),
+              flags: {},
+              _stats: {
+                ...OLD_STATS,
+                exportSource: { ...OLD_STATS, worldId: "old", uuid: "Item.abcdefghijklmnop" }
+              }
+            })
+          );
+          const schema = getMigrationSchema(item._source, "4.0.0");
+          assert.equal(schema, 0);
+          await migrateDocument(item, ITEM_STEPS, { run: newRun(), schema });
+          assert.isTrue(isLuckyCharmMigrated(item), "its Free Raises became a rule");
+        });
       });
 
       // #155
