@@ -7,6 +7,46 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
+## [4.0.2] - 2026-12-01
+
+4.0.2 fixes what a code review after 4.0.1 and play at the table found. It needs the same Foundry VTT 14.370 or later. Page numbers are the Core Rulebook's printed pages.
+
+### Upgrading from 4.0.1
+
+- Back up the world, then open it as a GM. World Actors and Items saved before their first migration now get every migration step, as do the overrides of unlinked tokens (#234). "Force migration" now runs even while "Run migrations on startup" is off, and it skips steps that must run only once (#235).
+- A School added beside another from now on stops the other Schools at their School Rank and starts at Rank 1 at the next Insight Rank (p.151) (#242). A second School added before 4.0.2 keeps following the Insight Rank: set its rank, and the first School's, on the School items.
+- An NPC in formula wound mode no longer scales its Wound Ranks by a custom maximum left from manual mode, so its ranks are the ones its sheet shows (p.82) (#244).
+
+### Fixed
+
+Rolls and combat:
+
+- Skill, spell, and weapon labels and the roll dialog's Pool line show the pool the roll rolls, and the Pool line follows the dialog's choices (#236)
+- An Unskilled attack keeps the maneuvers picked and says the Raises go unpaid, and an attack with no TN lists its maneuvers instead of failing them (p.80) (#237)
+- Undo keeps Dead while the Wounds left still kill; a Void Point spent past the Round's limit warns the spender; a duel re-roll after Redo says it came too late; Guard and Knockdown wait for a GM instead of half-applying (pp.78, 82, 87) (#239)
+- A GM putting a connected player's character in Full Defense posts the Full Defense card for the player to roll (p.84) (#240)
+- An NPC's Void Point marked for Initiative is spent for +10 (p.78) (#243)
+- A Wounds rule's Wounds per rank also adds to a manual-mode NPC's Wound Ranks (#246)
+
+Characters and XP:
+
+- A School copied from another character grants its items on the new one (#233)
+- Changing the Disadvantage XP cap rebuilds the XP history, and the GM always sees the cap control (pp.102-103) (#241)
+
+Players and the GM:
+
+- Only the active GM's clients answer requests, so an Assistant GM who joined first no longer stops them (#231)
+- The GM's Allow question names the level of the effect asked for (#238)
+
+Sheets, windows, and cards:
+
+- Sheet number fields show the stored value with what rules and effects add beside it, so a save never stores an effect's bonus (#232)
+- Void Point dots redraw on every open copy of the sheet (#243)
+- The wound, armor, and combat configurations and the condition manager fit their fields; long dialogs scroll at the window edge; the Add item dialog spaces its rows
+- The Ring roll shows the pointer, and the sorted column's arrow sits centered on its label
+- Rule summaries say a rule's conditions in words ("when Kenjutsu 3 or higher, with a Kenjutsu weapon") and set formulas apart from the "k"; a School's row in Bio opens to its special rules; the portrait fallback lasts across re-renders; unticking a condition held twice removes both (#245)
+- `ACTIVE_EFFECTS.md` names `system.wounds.mod` as the healing rate (#246)
+
 ## [4.0.1] - 2026-12-01
 
 4.0.1 fixes what play and code reviews found in 4.0.0 and adds translations of the 4.0.0 text. It needs the same Foundry VTT 14.370 or later. Page numbers are the Core Rulebook's printed pages.
