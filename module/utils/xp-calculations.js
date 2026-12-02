@@ -91,10 +91,13 @@ function getCreationBonusInternal(actor, trait) {
 }
 
 /**
- * The Family and School documents whose bonuses count: the flagged ones (which may be in compendiums), then the
- * owned ones, each once by UUID or id. A second School gives no creation bonus (Ernie's ruling, #156).
+ * The documents whose Trait bonuses count as creation bonuses: the flagged Family and School (which may be in
+ * compendiums), then the owned Family, School, and Techniques, each once by UUID or id. A Ronin Path is a Technique
+ * that stands in for a School and carries its Trait Benefit (#254). A second School gives no creation bonus (Ernie's
+ * ruling, #156).
  * game-rules/48_character_creation_expanded.md, p.102
  * game-rules/49_improving_your_character.md, p.105
+ * game-rules/81_ronin.md, p.234-235
  * @param {object} actor - Foundry actor document
  * @returns {object[]} The documents
  */
@@ -104,12 +107,16 @@ function creationDocsOf(actor) {
   for (const flagKey of ["familyItemUuid", "schoolItemUuid"]) {
     docs.push(getFlaggedItem(actor, flagKey));
   }
-  // Check owned Family/School items
+  // Check owned Family/School/Technique items
   for (const it of actor.items ?? []) {
     if (!it || typeof it.type !== "string") {
       continue;
     }
-    if (it.type === "family" || (it.type === "school" && !isSecondSchool(it))) {
+    if (
+      it.type === "family" ||
+      it.type === "technique" ||
+      (it.type === "school" && !isSecondSchool(it))
+    ) {
       docs.push(it);
     }
   }

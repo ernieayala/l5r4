@@ -86,6 +86,13 @@ describe("getCreationFreeBonus", () => {
       expect(getCreationFreeBonus(actor, "agi")).toBe(1);
     });
 
+    // #254: a Ronin Path stands in for a School, so its Trait Benefit is a creation bonus
+    // game-rules/81_ronin.md, p.234-235
+    it("should count a Ronin Path Technique's Trait Benefit as a School's would", () => {
+      const actor = { items: [ruleItem("technique", "ref")], getFlag: () => null };
+      expect(getCreationFreeBonusSources(actor, "ref")).toEqual({ rules: 1, legacy: 0 });
+    });
+
     it("should read a Void Ring bonus with the key void", () => {
       const actor = {
         items: [ruleItem("family", "void"), ruleItem("school", "void")],
