@@ -7,7 +7,7 @@ Its Initiative variant names one PC: a GM's Initiative roll posts it, whispered 
 | Item | Initiative variant |
 | --- | --- |
 | Template | `templates/chat/initiative-request.hbs`, `CHAT_TEMPLATES.initiativeRequest` |
-| Posted by | `postInitiativeRequests` (`module/services/initiative-request.js`), through `L5R4Combat.postInitiativeRequests`, on a GM's client only; a combatant whose card is in the log gets no second one |
+| Posted by | `postInitiativeRequests` (`module/services/initiative-request.js`), through `L5R4Combat.postInitiativeRequests`, on a GM's client only; a combatant whose card is in the log gets no second one. A GM's reroll clears the combatant's Initiative first, so its card rolls again (#251) |
 | Wired by | `bindInitiativeRequestCard` (`module/services/initiative-request.js`), from `registerCombatHooks` (`module/hooks/register-all.js`) |
 | Rolls | `combat.rollInitiative([id], { answeringRequest: true })`, from the message's `flags.l5r4-enhanced.initiativeRequest` (`combatId`, `combatantId`) |
 | Quench | `l5r4-enhanced.services.initiative` |
@@ -52,7 +52,7 @@ All classes and the action are fixed names ([chat card](chat-card.md#fixed-names
 | Clicked with no character | Warning notification `l5r4.ui.links.noActor`; the card does not change |
 | Skill the character lacks, no Trait in the link | Warning `l5r4.ui.links.needTrait`; no roll |
 | Initiative card, viewer neither the PC's owner nor a GM | No button |
-| Initiative card, combatant rolled already | Warning `l5r4.ui.combat.initiativeRequestDone`; no roll. The GM rerolls from the combat tracker |
+| Initiative card, combatant rolled already | Warning `l5r4.ui.combat.initiativeRequestDone`; no roll. The GM rerolls from the combat tracker, which clears the Initiative so the card rolls |
 | Initiative card, combat or combatant gone | Warning `l5r4.ui.combat.initiativeRequestGone`; no roll |
 
 The card never changes after posting. Each roll posts its own [check card](check-card.md).

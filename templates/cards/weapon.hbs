@@ -1,4 +1,4 @@
-<div class="item l5r4-item-row -{{type}}{{#if system.description}} -expandable{{/if}}{{#if inSheet}} draggable{{/if}}"
+<div class="item l5r4-item-row -{{type}}{{#if (or system.description system.specialRules)}} -expandable{{/if}}{{#if inSheet}} draggable{{/if}}"
   data-item-id="{{coalesce docId this.id _id}}"
   data-document-id="{{coalesce docId this.id _id}}">
   <h4 class="flexrow -gap-sm title">{{name}}</h4>
@@ -14,8 +14,8 @@
         >{{selectOptions @root.config.arrows selected=system.arrow localize=true}}</select>
       {{/if}}
     </div>
-    {{> "systems/l5r4-enhanced/templates/cards/_partials/_controls.hbs" expandable=system.description}}
-    {{> "systems/l5r4-enhanced/templates/cards/_partials/_details.hbs" description=system.description}}
+    {{> "systems/l5r4-enhanced/templates/cards/_partials/_controls.hbs" expandable=(or system.description system.specialRules)}}
+    {{> "systems/l5r4-enhanced/templates/cards/_partials/_details.hbs" rules=system.specialRules description=system.description}}
   {{/if}}
   {{#unless inSheet}}
     {{!-- The damage the weapon rolls: Strength added, a bow's from its Strength and arrow (#193) --}}

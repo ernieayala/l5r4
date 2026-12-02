@@ -133,14 +133,10 @@ export function getWeaponSkillTrait(actor, weapon) {
 
   const skill = getOwnedSkill(actor, associatedSkill);
   if (skill) {
-    return getWeaponSkillPool(actor, { skill, fallbackTrait, weaponId: weapon.id ?? null });
+    return getWeaponSkillPool(actor, { skill, fallbackTrait, weapon });
   }
 
-  return getUnskilledWeaponPool(actor, {
-    associatedSkill,
-    fallbackTrait,
-    weaponId: weapon.id ?? null
-  });
+  return getUnskilledWeaponPool(actor, { associatedSkill, fallbackTrait, weapon });
 }
 
 /**
@@ -193,17 +189,17 @@ function isSameSkillName(a, b) {
  * @param {object} weaponSkill
  * @param {string} weaponSkill.associatedSkill - The weapon's Skill name
  * @param {string} weaponSkill.fallbackTrait - The weapon's Trait
- * @param {string|null} weaponSkill.weaponId - The weapon's id, for its own rules
+ * @param {object} weaponSkill.weapon - The weapon, for its own rules, options, and range
  * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, totalBonus: number,
  *   description: string}}
  */
-function getUnskilledWeaponPool(actor, { associatedSkill, fallbackTrait, weaponId }) {
+function getUnskilledWeaponPool(actor, { associatedSkill, fallbackTrait, weapon }) {
   const traitValue = getEffectiveTrait(actor, fallbackTrait);
   const bonus = getCheckBonus(actor, {
     kind: "attack",
     skill: associatedSkill,
     trait: fallbackTrait,
-    weaponId
+    weapon
   });
   return {
     skillRank: 0,
@@ -223,17 +219,17 @@ function getUnskilledWeaponPool(actor, { associatedSkill, fallbackTrait, weaponI
  * @param {object} weaponSkill
  * @param {object} weaponSkill.skill - The Skill item
  * @param {string} weaponSkill.fallbackTrait - The weapon's Trait, for a Skill with none
- * @param {string|null} weaponSkill.weaponId - The weapon's id, for its own rules
+ * @param {object} weaponSkill.weapon - The weapon, for its own rules, options, and range
  * @returns {{skillRank: number, traitValue: number, rollBonus: number, keepBonus: number, totalBonus: number,
  *   description: string}}
  */
-function getWeaponSkillPool(actor, { skill, fallbackTrait, weaponId }) {
+function getWeaponSkillPool(actor, { skill, fallbackTrait, weapon }) {
   const skillRank = toInt(skill.system?.rank ?? 0);
   const skillTrait = toString(skill.system?.trait, fallbackTrait);
   const traitValue = getEffectiveTrait(actor, skillTrait);
   const skillName = toString(skill.name, "Unknown Skill");
   const check = { kind: "attack", skill: skillName, trait: skillTrait, skillData: skill.system };
-  const bonus = getCheckBonus(actor, { ...check, weaponId });
+  const bonus = getCheckBonus(actor, { ...check, weapon });
 
   // Rank 0 counts as unskilled (roll and keep both = trait)
   if (skillRank === 0) {

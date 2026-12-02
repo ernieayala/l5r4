@@ -17,6 +17,7 @@
 import { SYS_ID, MIGRATION_FLAG, MIGRATION_SCHEMA } from "../config/constants.js";
 import { CHAT_TEMPLATES } from "../config/templates.js";
 import { pluralKeyOf } from "../utils/localization.js";
+import { isAnsweringGmClient } from "../services/gm-client.js";
 import { getMigrationSchema } from "./migrations/utils/helpers.js";
 import { getTokenDeltaDocuments } from "./migrations/actors/unlinked-tokens.js";
 import { isMigrationDue, migrateDocument, migrateSteps } from "./migrations/run-steps.js";
@@ -88,14 +89,14 @@ export function onPreCreateMigrationSchema(doc) {
 }
 
 /**
- * After an Actor, Item, or Scene is created, on the active GM's client while runMigration is on: bring it up to date
- * when its data came from an older version, and warn when a step failed. With no GM connected, the next GM's world
- * load does it.
+ * After an Actor, Item, or Scene is created, on the answering client of the active GM while runMigration is on: bring
+ * it up to date when its data came from an older version, and warn when a step failed. One client does it, so a GM
+ * with two windows migrates it once (#82, #263). With no GM connected, the next GM's world load does it.
  * @param {Document} doc
  * @returns {Promise<void>}
  */
 export async function onCreateMigrateDocument(doc) {
-  if (!game.users.activeGM?.isSelf || !game.settings.get(SYS_ID, "runMigration")) {
+  if (!isAnsweringGmClient() || !game.settings.get(SYS_ID, "runMigration")) {
     return;
   }
   const run = { force: false, migrated: 0, failed: 0, notes: [] };

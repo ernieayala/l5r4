@@ -10,6 +10,8 @@
  */
 
 import { SYS_ID } from "../../../module/config/constants.js";
+import { FamilyBonusService } from "../../../module/services/family-bonus.js";
+import { getCreationFreeBonusSources } from "../../../module/utils/xp-calculations.js";
 import { createTestPC } from "../../fixtures/actor-fixtures.js";
 
 /**
@@ -257,6 +259,40 @@ export function registerTraitFamilyBonusTests(quench) {
           // Should be: base 2 + family 1 = effective 3
           assert.equal(actor._source.system.traits.awa, 2, "Base Awareness decreased to 2");
           assert.equal(actor.system.traits.awa, 3, "Effective Awareness is 3 (2 base + 1 family)");
+        });
+      });
+
+      // #253: a duplicate keeps the original's flags, which name the original's items
+      describe("A duplicated character", () => {
+        let original, copy;
+
+        afterEach(async () => {
+          await copy?.delete();
+          await original?.delete();
+        });
+
+        it("should count its Family bonus once, from its own Family", async () => {
+          original = await createTestPC({
+            name: "Trait and family bonus: original",
+            system: { traits: { agi: 2 } }
+          });
+          const [family] = await original.createEmbeddedDocuments("Item", [
+            {
+              name: "Kakita Family",
+              type: "family",
+              system: { rules: [{ key: "TraitAdjust", trait: "agi", value: 1 }] }
+            }
+          ]);
+          await original.setFlag(SYS_ID, "familyItemUuid", family.uuid);
+          copy = await original.clone({ name: "Trait and family bonus: copy" }, { save: true });
+          assert.equal(
+            copy.getFlag(SYS_ID, "familyItemUuid"),
+            family.uuid,
+            "the copy's flag names the original's item"
+          );
+          assert.deepEqual(getCreationFreeBonusSources(copy, "agi"), { rules: 1, legacy: 0 });
+          assert.equal(FamilyBonusService.getFamilyItem(copy)?.parent, copy, "its own Family");
+          assert.equal(copy.system.insight.points, original.system.insight.points, "same Insight");
         });
       });
 

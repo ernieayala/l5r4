@@ -94,7 +94,7 @@ A core button's label wraps inside the button; chat card buttons run full width,
 | B5 | The pool string arrives computed in the context; the template never joins dice and bonus with helpers | Review |
 | B6 | The sprite holds its last frame on `:focus-visible` as on `:hover`, so keyboard and pointer see one look | Review, in the gallery's state section |
 | B7 | Styles sit under `.l5r4-button`; nothing selects `a.button` or `[data-action]` | Stylelint `selector-class-pattern`, `selector-attribute-name-disallowed-list` |
-| B8 | A sheet control is a `<button>` and takes core's read-only disabling. On an actor sheet that keeps behavior: a viewer who does not own the actor runs only the read-only actions (`BaseActorSheet.READ_ONLY_ACTIONS`: expand a row or a section, open an item), and those alone stay enabled. In a locked compendium core disables the buttons for an owner too; Stage 17 decision 16 accepts that | The sheet's Quench batch, in an Observer view and a locked compendium view; review |
+| B8 | A sheet control is a `<button>` and takes core's read-only disabling. On an actor sheet that keeps behavior: a viewer who does not own the actor runs only the read-only actions (`BaseActorSheet.READ_ONLY_ACTIONS`: expand a row or a section, sort a list, open an item), and those alone stay enabled. In a locked compendium core disables the buttons for an owner too; Stage 17 decision 16 accepts that | The sheet's Quench batch, in an Observer view and a locked compendium view; review |
 
 | # | Conforming | Non-conforming |
 | --- | --- | --- |

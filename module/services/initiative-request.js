@@ -21,7 +21,8 @@ const ROLL_BUTTON = "[data-action='initiative-request-roll']";
 
 /**
  * On a GM's client, send each PC combatant whose player is connected and whose Void Point is still to choose to that
- * player as a request card, and tell the GM. A combatant whose card is in the chat log already gets no second one.
+ * player as a request card, and tell the GM. A combatant whose card is in the chat log already gets no second one. A
+ * reroll clears the combatant's Initiative first, so the card rolls it again (Ernie's ruling, #251).
  * @param {foundry.documents.Combatant[]} combatants - The combatants about to roll, each one the user owns
  * @returns {Promise<Set<string>>} The ids of those sent, which this roll leaves out
  */
@@ -32,6 +33,9 @@ export async function postInitiativeRequests(combatants) {
   }
   for (const combatant of combatants.filter(isPlayersChoice)) {
     sent.add(combatant.id);
+    if (combatant.initiative !== null) {
+      await combatant.update({ initiative: null });
+    }
     if (!game.messages.some(message => requestOf(message)?.combatantId === combatant.id)) {
       await postRequestCard(combatant);
     }

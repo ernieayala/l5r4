@@ -424,6 +424,26 @@ describe("getDerivedRuleOutputs", () => {
     expect(item.consumes).toBeNull();
   });
 
+  // #259, Ernie's ruling (#174): a weapon's roll rules reach its own rolls; its other rules apply while carried
+  it("should bind a weapon's roll rules to it and leave its Cost and OpponentModifier to the carrier", () => {
+    const modifier = { keep: 0, total: 0, type: "untyped", optional: false, consumes: false };
+    const fromWeapon = r => ({ rule: r, source: "Katana", weaponId: "w1" });
+    const { bag } = getDerivedRuleOutputs(
+      [
+        fromWeapon(rule("RollModifier", { ...modifier, selector: "attack", roll: 1, range: null })),
+        fromWeapon(
+          rule("OpponentModifier", { ...modifier, selector: "attack", roll: -1, range: null })
+        ),
+        fromWeapon(rule("Cost", { selector: "skill:kenjutsu", value: "@cost - 1" }))
+      ],
+      rollData,
+      new Set()
+    );
+    expect(bag.rollModifiers.attack[0].weaponId).toBe("w1");
+    expect(bag.opponentModifiers.attack[0].weaponId).toBeNull();
+    expect(bag.costs["skill:kenjutsu"][0].weaponId).toBeNull();
+  });
+
   it("should fill the ApplyCondition bag kind", () => {
     const result = out([
       rule("ApplyCondition", {

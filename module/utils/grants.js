@@ -43,13 +43,18 @@ export function isSecondSchool(item) {
 
 /**
  * The grants due: rules not yet recorded whose School Rank the giver has reached. A uuid still naming an open
- * choice waits for it.
+ * choice waits for it. A giver at School Rank 0, a second School not yet begun, grants nothing, rank 0 rules included
+ * (#242, #255).
+ * game-rules/64_advantages.md, p.151
  * @param {GrantRule[]} rules
  * @param {GrantRecord[]} records
  * @param {number} schoolRank
  * @returns {GrantRule[]}
  */
 export function getPendingGrants(rules, records, schoolRank) {
+  if (schoolRank < 1) {
+    return [];
+  }
   return rules.filter(
     rule =>
       !records.some(record => record.uuid === rule.uuid) &&

@@ -11,48 +11,49 @@
 import { SYS_ID } from "../config/constants.js";
 import { CHAT_TEMPLATES } from "../config/templates.js";
 import { F, T } from "../utils/localization.js";
-import { getFearTn, isCatastrophicFear } from "../utils/fear.js";
+import { FEAR_RANKS, getFearTn, isCatastrophicFear } from "../utils/fear.js";
 import { hasActivePlayer } from "../utils/ownership.js";
 import { canActFor, getFreshRoll, registerFlow, requestStep, startFlow } from "./combat/flow.js";
 import { effectsOf } from "./effects/apply.js";
+import { registerGmQuery, requestGmQuery } from "./gm-client.js";
 import { rollFearTest } from "./fear.js";
 
 /** Lock to prevent concurrent Fear test executions from multiple rapid clicks */
 let fearTestInProgress = false;
 
+/** Name of the GM query that posts a Fear card for a player (registered in registerFearQueries). */
+export const FEAR_QUERY = `${SYS_ID}.startFear`;
+
 /**
  * Post a Fear card for several characters: a Fear link's Rank with no creature behind it (TN 5 + 5 × Rank), or a
- * creature's Fear. The poster's GM client then rolls, with no dialog, for each character no connected player owns.
+ * creature's Fear. A flow card is the GM's, so a player's request goes to the GM's client, which posts it (#250);
+ * that client then rolls, with no dialog, for each character no connected player owns.
  * game-rules/42_fear.md, p.90
  * @param {object} options
  * @param {Actor[]} options.characters - The characters who test, at least one
  * @param {number} options.fearRank - 1-10
  * @param {number} [options.tn] - The TN, 5 + 5 × Rank when not given
- * @param {string} [options.label] - The card's title, "Fear N test" when not given
- * @param {Actor} [options.speaker] - The creature, when there is one
- * @returns {Promise<ChatMessage|null>} The card, or null with no characters
+ * @param {Actor} [options.speaker] - The creature, when there is one; the card is titled for it
+ * @returns {Promise<ChatMessage|null>} The card, or null when none was posted
  */
-export async function startFearTest({ characters, fearRank, tn, label, speaker }) {
+export async function startFearTest({ characters, fearRank, tn, speaker }) {
   if (!characters?.length) {
     ui.notifications?.warn(T("l5r4.ui.mechanics.fear.noTargets"));
     return null;
   }
-  const card = await startFlow(
-    "fear",
-    {
-      label: label ?? F("l5r4.ui.mechanics.fear.testResult", { rank: fearRank }),
-      fearRank,
-      tn: tn ?? getFearTn(fearRank),
-      characters: characters.map(actor => actor.uuid),
-      results: characters.map(() => null),
-      order: []
-    },
-    speaker
-  );
-  if (game.user.isGM) {
-    await rollFearForUnplayed(card);
-  }
-  return card;
+  const request = {
+    characters: characters.map(actor => actor.uuid),
+    fearRank,
+    tn: tn ?? null,
+    speakerUuid: speaker?.uuid ?? null
+  };
+  const cardId = await requestGmQuery(FEAR_QUERY, request, applyFearStart);
+  return cardId ? (game.messages.get(cardId) ?? null) : null;
+}
+
+/** Register the GM side of startFearTest. */
+export function registerFearQueries() {
+  registerGmQuery(FEAR_QUERY, (request, { user }) => applyFearStart(request, user));
 }
 
 /**
@@ -78,13 +79,7 @@ export async function onFearClick({ npc } = {}) {
       .map(token => token.actor)
       .filter(actor => actor && actor.id !== npc.id);
     const { rank, tn } = npc.system.fear;
-    await startFearTest({
-      characters: [...new Set(characters)],
-      fearRank: rank,
-      tn,
-      label: F("l5r4.ui.mechanics.fear.testLabel", { rank, name: npc.name }),
-      speaker: npc
-    });
+    await startFearTest({ characters: [...new Set(characters)], fearRank: rank, tn, speaker: npc });
   } finally {
     fearTestInProgress = false;
   }
@@ -180,7 +175,8 @@ registerFlow("fear", {
   },
 
   /**
-   * The GM's "Roll for the rest": a roll, with no dialog, for each character who has not answered.
+   * The GM's "Roll for the rest": a roll, with no dialog, for each character who has not answered. Each roll is
+   * recorded in `usedRolls`, as a Roll button's is, so an Honor Roll or re-roll of it reaches the card (#250).
    * @param {object} state
    * @returns {Promise<object>}
    */
@@ -192,6 +188,7 @@ registerFlow("fear", {
           ? await rollFearTest({ character, ...state, askForOptions: false })
           : null;
       if (message) {
+        state.usedRolls = [...(state.usedRolls ?? []), message.id];
         applyFearRoll(state, i, message);
       }
     }
@@ -225,6 +222,54 @@ registerFlow("fear", {
     });
   }
 });
+
+/**
+ * Post a Fear card on the GM's client and roll for the characters no connected player owns. The request comes from
+ * another client, so each value is checked: characters that are actors, a whole Fear Rank of 1 or more, and a TN that
+ * is a positive whole number. A creature the user does not own gives no title, so the card is titled by its Rank alone.
+ * game-rules/42_fear.md, p.90
+ * @param {{characters: string[], fearRank: number, tn: number|null, speakerUuid: string|null}} request
+ * @param {User} user - The requesting user
+ * @returns {Promise<string>} The card's id
+ */
+async function applyFearStart({ characters, fearRank, tn, speakerUuid }, user) {
+  const actors = (Array.isArray(characters) ? characters : []).map(uuid =>
+    fromUuidSync(String(uuid))
+  );
+  // A creature's Rank may be set past the book's 10 by the GM, so only the lower bound is checked
+  const rankValid = Number.isInteger(fearRank) && fearRank >= FEAR_RANKS.min;
+  const tnValid = tn === null || (Number.isInteger(tn) && tn > 0);
+  if (!actors.length || !actors.every(isActor) || !rankValid || !tnValid) {
+    throw new Error("l5r4.ui.requests.notFearTest");
+  }
+  const creature = speakerUuid ? fromUuidSync(String(speakerUuid)) : null;
+  const speaker = isActor(creature) && canActFor(user, creature) ? creature : null;
+  const card = await startFlow(
+    "fear",
+    {
+      label: speaker
+        ? F("l5r4.ui.mechanics.fear.testLabel", { rank: fearRank, name: speaker.name })
+        : F("l5r4.ui.mechanics.fear.testResult", { rank: fearRank }),
+      fearRank,
+      tn: tn ?? getFearTn(fearRank),
+      characters: actors.map(actor => actor.uuid),
+      results: actors.map(() => null),
+      order: []
+    },
+    speaker
+  );
+  await rollFearForUnplayed(card);
+  return card.id;
+}
+
+/**
+ * Whether a document is an Actor.
+ * @param {unknown} doc
+ * @returns {boolean}
+ */
+function isActor(doc) {
+  return doc?.documentName === "Actor";
+}
 
 /**
  * Roll, with no dialog, for each character on a Fear card no connected player owns, and record each roll on the card.

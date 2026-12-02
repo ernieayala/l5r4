@@ -187,6 +187,10 @@ registerFlow("grapple", {
       ui.notifications?.warn(T("l5r4.ui.notifications.noPermission"));
       return null;
     }
+    // With a side gone, nothing is rolled: the GM's side ends the grapple (#252)
+    if (sidesOf(state).some(actor => !actor)) {
+      return { action };
+    }
     if (action === "control") {
       const message = await rollControl(state, i);
       return message ? { action, side: i, rollId: message.id } : null;
@@ -199,7 +203,8 @@ registerFlow("grapple", {
   },
 
   /**
-   * Record a step on the GM.
+   * Record a step on the GM. A grapple whose other side is gone ends on any step, the side still there losing
+   * Grappled (#252).
    * @param {object} state
    * @param {object} step
    * @param {ChatMessage} step.card - The grapple card
@@ -211,6 +216,15 @@ registerFlow("grapple", {
     const sides = sidesOf(state);
     if (state.over) {
       throw new Error("l5r4.ui.requests.grappleOver");
+    }
+    if (sides.some(actor => !actor)) {
+      if (!sides.some(actor => actor && canActFor(user, actor))) {
+        throw new Error("l5r4.ui.requests.notYourSide");
+      }
+      await endGrapple(sides.filter(Boolean));
+      state.log.push(T("l5r4.ui.combat.grapple.sideGone"));
+      state.over = true;
+      return state;
     }
     if (data.action === "control") {
       applyControlRoll(state, sides, { card, data, user });
@@ -231,7 +245,11 @@ registerFlow("grapple", {
    * @returns {Promise<object|null>} null when a later step depends on the original
    */
   async replace(state, replacement) {
-    return applyControlReplacement(state, sidesOf(state), replacement) ? state : null;
+    const sides = sidesOf(state);
+    if (sides.some(actor => !actor)) {
+      throw new Error("l5r4.ui.requests.sideGone");
+    }
+    return applyControlReplacement(state, sides, replacement) ? state : null;
   },
 
   /**

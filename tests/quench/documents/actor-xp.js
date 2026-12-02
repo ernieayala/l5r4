@@ -65,6 +65,42 @@ export function registerActorXpTests(quench) {
         });
       });
 
+      // #254: a Ronin Path's Trait Benefit is a creation bonus, as a School's is
+      // game-rules/81_ronin.md, p.234-235
+      describe("A ronin path's trait benefit", () => {
+        let actor;
+
+        afterEach(async () => {
+          await actor?.delete();
+          actor = null;
+        });
+
+        it("should count toward Insight and price the Trait from its shown rank", async () => {
+          actor = await createTestPC({
+            name: "XP: ronin",
+            system: { traits: { ref: 2, awa: 3 } }
+          });
+          await actor.createEmbeddedDocuments("Item", [
+            {
+              name: "Disciples of Sun Tao",
+              type: "technique",
+              system: { rules: [{ key: "TraitAdjust", trait: "ref", value: 1 }] }
+            }
+          ]);
+          assert.equal(actor.system.rings.air, 3, "Air 3: Reflexes 2 + 1, Awareness 3");
+          assert.equal(actor.system.insight.points, 110, "Air counts 3 in Insight (p.104)");
+          await actor.update({ "system.traits.ref": 3 });
+          const reflexes = actor.system._xp.entries.filter(
+            e => e.type === "trait" && e.name === "ref"
+          );
+          assert.deepEqual(
+            reflexes.map(e => [e.from, e.to, e.delta]),
+            [[3, 4, 16]],
+            "Reflexes 3 to 4 costs 4 × 4 (p.103)"
+          );
+        });
+      });
+
       describe("Insight Rank progression", () => {
         let actor;
 

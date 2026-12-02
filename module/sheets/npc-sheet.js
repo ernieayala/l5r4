@@ -232,32 +232,6 @@ export default class L5R4NpcSheet extends BaseActorSheet {
     const form = foundry.utils.parseHTML(html);
     return { form };
   }
-
-  /**
-   * Validates and coerces form data before submitting to actor update.
-   *
-   * Ensures actor always has a valid name. If name field is empty or whitespace-only,
-   * falls back to current actor name or "Unnamed" placeholder.
-   *
-   * **Foundry Pattern:**
-   * Part of ActorSheetV2 form submission lifecycle. Called before actor.update() to
-   * allow field validation and type coercion.
-   *
-   * @param {Event} event - Form submission event
-   * @param {HTMLFormElement} form - The form element being submitted
-   * @param {FormData} formData - Raw form data from the browser
-   * @param {object} [updateData={}] - Additional update data from parent classes
-   * @returns {object} Validated and coerced data ready for actor.update()
-   * @override
-   */
-  // eslint-disable-next-line max-params -- core's DocumentSheetV2#_prepareSubmitData(event, form, formData, updateData) override
-  _prepareSubmitData(event, form, formData, updateData = {}) {
-    const submit = super._prepareSubmitData(event, form, formData, updateData);
-    if (!String(submit.name ?? "").trim()) {
-      submit.name = this.actor.name || "Unnamed";
-    }
-    return submit;
-  }
 }
 
 /**

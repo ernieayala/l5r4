@@ -9,7 +9,9 @@ import {
 } from "../../module/services/dice/resources/void-points.js";
 import { startDuel } from "../../module/services/combat/duel.js";
 import { startFlow } from "../../module/services/combat/flow.js";
+import { FEAR_QUERY } from "../../module/services/fear-card.js";
 import { contestRollsOf } from "../../module/services/combat/contest-rolls.js";
+import { rollContest } from "../../module/services/combat/contest.js";
 import { CUSTOM_EMPHASES_QUERY } from "../../module/services/custom-emphases.js";
 import { createTestNPC, createTestPC } from "../fixtures/actor-fixtures.js";
 import { cleanTest, settleChatNotifications, withGmAnswer } from "./helpers.js";
@@ -697,6 +699,139 @@ export function registerRequestsTests(quench) {
               )
             );
             assert.equal(refusal, "l5r4.ui.requests.notDuelistRoll");
+          })
+        );
+      });
+
+      // #250: a player's Fear link asks the GM's client to post the card, so its steps run
+      describe("Fear cards", () => {
+        const askFear = request => CONFIG.queries[FEAR_QUERY](request, { user: player });
+
+        it(
+          "should post a player's Fear test as the GM's card, its rolls recorded",
+          clean(async () => {
+            const actor = await playersCharacter();
+            const creature = track(await createTestNPC({ name: "Requests: fearsome" }));
+            const posted = [];
+            const hook = Hooks.on("createChatMessage", message => posted.push(track(message)));
+            let cardId;
+            try {
+              cardId = await askFear({
+                characters: [actor.uuid],
+                fearRank: 2,
+                tn: null,
+                speakerUuid: creature.uuid
+              });
+            } finally {
+              Hooks.off("createChatMessage", hook);
+            }
+            const card = game.messages.get(cardId);
+            assert.isTrue(card.author.isGM, "the GM's client posted it");
+            const state = card.getFlag(SYS_ID, "flow").state;
+            assert.equal(state.tn, 15, "TN 5 + 5 × Rank");
+            assert.notEqual(state.results[0], null, "no player is connected, so the GM rolled");
+            assert.equal(
+              state.label,
+              game.i18n.localize("l5r4.ui.mechanics.fear.testResult", { rank: 2 }),
+              "a creature the player does not own gives no title"
+            );
+          })
+        );
+
+        it(
+          "should refuse a Fear test with no actors, a bad Rank, or a bad TN",
+          clean(async () => {
+            const actor = await playersCharacter();
+            const base = { characters: [actor.uuid], fearRank: 2, tn: null, speakerUuid: null };
+            const before = game.messages.size;
+            for (const bad of [
+              { characters: [] },
+              { characters: ["Actor.notAnActorHere"] },
+              { fearRank: 0 },
+              { fearRank: "2" },
+              { tn: -5 }
+            ]) {
+              assert.equal(
+                await refusalOf(askFear({ ...base, ...bad })),
+                "l5r4.ui.requests.notFearTest",
+                JSON.stringify(bad)
+              );
+            }
+            assert.equal(game.messages.size, before, "nothing posted");
+          })
+        );
+      });
+
+      // #252: a contest or grapple whose other side was deleted finishes in words
+      describe("A side that is gone", () => {
+        it(
+          "should end a grapple on the remaining player's step, freeing them",
+          clean(async () => {
+            const grappler = await playersCharacter();
+            const gone = await createTestPC({ name: "Requests: grapple side gone" });
+            for (const actor of [grappler, gone]) {
+              await applyEffect(actor, "grappled");
+            }
+            const grapple = track(
+              await startFlow(
+                "grapple",
+                {
+                  sides: [grappler.uuid, gone.uuid],
+                  skill: "jiujutsu",
+                  weapon: null,
+                  control: 0,
+                  rolls: [null, null],
+                  log: [],
+                  over: false
+                },
+                grappler
+              )
+            );
+            await gone.delete();
+            await CONFIG.queries[`${SYS_ID}.flow`](
+              { messageId: grapple.id, data: { action: "throw" } },
+              { user: player }
+            );
+            const state = grapple.getFlag(SYS_ID, "flow").state;
+            assert.isTrue(state.over, "ended");
+            assert.include(state.log, game.i18n.localize("l5r4.ui.combat.grapple.sideGone"));
+            assert.isFalse(grappler.statuses.has("grappled"), "the survivor is free");
+          })
+        );
+
+        it(
+          "should warn and roll nothing for a contest whose target is gone",
+          clean(async () => {
+            const attacker = await playersCharacter();
+            const target = await createTestNPC({ name: "Requests: contest target gone" });
+            const attack = track(
+              await rollCheck({
+                actor: attacker,
+                kind: "attack",
+                label: "Requests attack",
+                base: { roll: 3, keep: 2 },
+                target,
+                tn: 5,
+                askForOptions: false
+              })
+            );
+            await target.delete();
+            const warnings = [];
+            const notify = ui.notifications.notify;
+            ui.notifications.notify = function (message, type, options = {}) {
+              if (type === "warning") {
+                warnings.push(message);
+              }
+              return notify.call(this, message, type, { ...options, console: false });
+            };
+            const before = game.messages.size;
+            try {
+              await rollContest(attack);
+            } finally {
+              ui.notifications.notify = notify;
+            }
+            assert.include(warnings, game.i18n.localize("l5r4.ui.requests.sideGone"));
+            assert.equal(game.messages.size, before, "nothing rolled");
           })
         );
       });

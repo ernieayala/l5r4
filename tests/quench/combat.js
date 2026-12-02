@@ -1150,6 +1150,55 @@ export function registerCombatTests(quench) {
           })
         );
 
+        // #257: an attack with no TN names none in its cost line, and a Grapple hit with no target says how to go on
+        // game-rules/38_maneuvers.md, p.86
+        // game-rules/40_grappling.md, p.88
+        it(
+          "should leave the TN out of the cost line with no TN, and note a Grapple hit with no target",
+          clean(async () => {
+            const { actor, katana } = await attacker();
+            const attack = tn => ({
+              actor,
+              kind: "attack",
+              label: "Attack",
+              base: { roll: 6, keep: 4 },
+              skill: "kenjutsu",
+              trait: "agi",
+              weapon: katana,
+              ...(tn ? { tn } : {})
+            });
+            let opened = new Promise(resolve => Hooks.once("renderDialogV2", resolve));
+            const untargeted = rollCheck(attack(null));
+            let app = await opened;
+            let form = app.element.querySelector("form");
+            const calledShot = form.elements.namedItem("maneuver.calledShot");
+            calledShot.value = "1";
+            calledShot.dispatchEvent(new Event("change", { bubbles: true }));
+            const line = form.querySelector("[data-maneuver-cost]").textContent;
+            assert.equal(
+              line,
+              F("l5r4.ui.combat.maneuverCostNoTn", { cost: 1, free: 0, raises: 1 })
+            );
+            assert.notInclude(line, "null");
+            await app.close();
+            assert.isNull(await untargeted, "closed: nothing rolled");
+
+            opened = new Promise(resolve => Hooks.once("renderDialogV2", resolve));
+            const grappled = rollCheck(attack(1));
+            app = await opened;
+            form = app.element.querySelector("form");
+            form.elements.namedItem("maneuver.grapple").checked = true;
+            form.elements
+              .namedItem("maneuver.grapple")
+              .dispatchEvent(new Event("change", { bubbles: true }));
+            form.querySelector("[data-action='ok']").click();
+            const message = await grappled;
+            const html = await message.renderHTML();
+            assert.include(html.textContent, T("l5r4.ui.combat.grappleNoTarget"));
+            assert.notExists(html.querySelector("[data-action='grapple-start']"));
+          })
+        );
+
         // #237: an Unskilled attack takes no Raises, so its maneuvers go unpaid and the dialog says why, never dropping
         // them unseen; the GM may still allow them
         // game-rules/30_skill_rolls_expanded.md, p.80

@@ -29,7 +29,7 @@ All classes on this card are fixed names ([chat card](chat-card.md#fixed-names))
 
 | Button | Action | Shown when | Runs |
 | --- | --- | --- | --- |
-| Roll Contested Strength | `combat-contest` | A hit with a target and Knockdown or Disarm | `rollContest` (`module/services/combat/contest.js`): each side its owner rolls; a GM's press skips a connected player's side and, with nothing else left, asks whether to roll it for them (#165) |
+| Roll Contested Strength | `combat-contest` | A hit with a target and Knockdown or Disarm | `rollContest` (`module/services/combat/contest.js`): each side its owner rolls; a GM's press skips a connected player's side and, with nothing else left, asks whether to roll it for them (#165). With a side deleted, it warns `l5r4.ui.requests.sideGone` and rolls nothing (#252) |
 | Start grapple with {target} | `grapple-start` | A hit with a target and the Grapple maneuver; while the grapple it started runs, a press says so and starts none | `startGrapple` (`module/services/combat/grapple-start.js`) |
 | Apply to {target} | `damage-apply-target` | A damage roll with a target | `applyDamage` (`module/services/combat/damage.js`) |
 | Apply to selected | `damage-apply-selected` | Every damage roll | `applyDamage` (`module/services/combat/damage.js`) |
@@ -45,7 +45,7 @@ A card records what its buttons did as note lines, and its buttons stay as they 
 | --- | --- | --- |
 | Roll against a TN | `skill`, `trait`, `ring`, `spell`, `maho` | TN line; Honor Roll button on a failure |
 | Roll with no TN | any, `tn.effective` null | No TN line |
-| Attack | `attack` | Target in the title; "Missed" in place of "Failure"; damage, contest, and grapple buttons on a hit; maneuver notes on a hit, the declared maneuvers failed on a miss, and listed with no TN (`l5r4.ui.combat.maneuversDeclared`, #237) |
+| Attack | `attack` | Target in the title; "Missed" in place of "Failure"; damage, contest, and grapple buttons on a hit; maneuver notes on a hit, the declared maneuvers failed on a miss, and listed with no TN (`l5r4.ui.combat.maneuversDeclared`, #237); a Grapple hit with no target says how to go on (`l5r4.ui.combat.grappleNoTarget`, #257) |
 | Damage | `damage` | No TN line; damage sources note; Apply buttons |
 
 ## States

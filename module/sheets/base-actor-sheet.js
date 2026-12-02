@@ -9,6 +9,7 @@ import { SYS_ID } from "../config/constants.js";
 import { SORT_COLUMNS, SORT_KEYS } from "../config/sort-keys.js";
 import { buildAddedValues } from "../utils/added-values.js";
 import { getIconPath } from "../utils/icons.js";
+import { T } from "../utils/localization.js";
 import { formatInitiativePool } from "../utils/initiative.js";
 import { on } from "../utils/dom.js";
 import { getSortPrefs } from "../services/sort-preferences.js";
@@ -124,11 +125,14 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
 
   /**
    * The click actions that write nothing to the actor, so a viewer who does not own it can use them: expand a row or
-   * a section and open an item's sheet, which core shows read-only (patterns/sheets.md rule 6, #201).
+   * a section, sort a list, which the viewer's own user flags keep (#267), and open an item's sheet, which core shows
+   * read-only (patterns/sheets.md rule 6, #201).
    *
    * @type {ReadonlySet<string>}
    */
-  static READ_ONLY_ACTIONS = Object.freeze(new Set(["edit-item", "expand-item", "expand-section"]));
+  static READ_ONLY_ACTIONS = Object.freeze(
+    new Set(["edit-item", "expand-item", "expand-section", "sort-items"])
+  );
 
   /**
    * Adds the sort header columns of every list (module/config/sort-keys.js) and each list's stored sort, which the
@@ -346,21 +350,42 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
   }
 
   /**
-   * Handles drop events on the sheet (items or actors).
-   *
-   * Delegates to DragDropHandler to route to appropriate handler based
-   * on the type of data being dropped. Supports dropping items onto
-   * characters and NPCs.
-   *
-   * **Foundry Pattern:**
-   * Overrides ActorSheetV2._onDrop to implement custom drag-drop behavior.
+   * The form's data, a blank name kept as the stored one. Core validates the submission after this and refuses a
+   * blank name (an Actor's name may not be blank), which would fail every later field edit too, so the name is
+   * restored first (#266).
+   * @param {SubmitEvent|null} event
+   * @param {HTMLFormElement} form
+   * @param {FormDataExtended} formData - Form input, a trust boundary
+   * @returns {object}
+   * @override
+   */
+  _processFormData(event, form, formData) {
+    const data = super._processFormData(event, form, formData);
+    if ("name" in data && !String(data.name ?? "").trim()) {
+      data.name = this.actor.name;
+    }
+    return data;
+  }
+
+  /**
+   * Handles drop events on the sheet. Core's `dropActorSheetData` hook runs first, as core's own `_onDrop` calls it
+   * [src: client/applications/sheets/actor-sheet.mjs:257-269], so a module can intercept a drop. An Active Effect is
+   * copied onto the actor by core's `_onDropActiveEffect`; items and actors go to DragDropHandler (#267).
    *
    * @param {DragEvent} event - The drop event from Foundry's drag-drop system
-   * @returns {Promise<void>}
+   * @returns {Promise<Document|false>} What the drop made, or false
    * @override
    */
   async _onDrop(event) {
-    return DragDropHandler.onDrop(this._getHandlerContext(), event);
+    // The drag data is a trust boundary
+    const data = foundry.applications.ux.TextEditor.getDragEventData(event);
+    if (!data || Hooks.call("dropActorSheetData", this.actor, this, data) === false) {
+      return false;
+    }
+    if (data.type === "ActiveEffect") {
+      return this.#onDropEffect(event, data);
+    }
+    return DragDropHandler.onDrop(this._getHandlerContext(), event, data);
   }
 
   /**
@@ -727,6 +752,29 @@ export class BaseActorSheet extends KeyboardBehaviorMixin(
       selector: "[data-action]",
       handler: (ev, el) => this.actor.isOwner && this._onActionChange(el.dataset.action, ev, el)
     });
+  }
+
+  /**
+   * An Active Effect dropped on the sheet, copied onto the actor by core (its owner only, never onto the actor it is
+   * on); one that resolves to nothing, or a viewer who does not own the actor, is told so (#267).
+   * @param {DragEvent} event
+   * @param {object} data - The drag data
+   * @returns {Promise<ActiveEffect|false>}
+   */
+  async #onDropEffect(event, data) {
+    const effect = await foundry.utils
+      .getDocumentClass("ActiveEffect")
+      .fromDropData(data)
+      .catch(() => null);
+    if (!effect) {
+      ui.notifications?.warn(T("l5r4.ui.notifications.dropNotFound"));
+      return false;
+    }
+    if (!this.actor.isOwner) {
+      ui.notifications?.warn(T("l5r4.ui.notifications.noPermission"));
+      return false;
+    }
+    return (await this._onDropActiveEffect(event, effect)) ?? false;
   }
 }
 

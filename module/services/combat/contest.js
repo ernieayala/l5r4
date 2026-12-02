@@ -29,16 +29,17 @@ export const REPLACE_CONTEST_QUERY = `${SYS_ID}.replaceContestRoll`;
  * Roll Strength for each side of the contest the user may roll and that has not rolled, then settle it when both have.
  * A side a connected player owns is that player's to roll, Void Point and Raises included, so a GM's press skips it;
  * with nothing else to roll, the GM is asked whether to roll it for them (#165). A Knockdown this client may settle on a
- * target it does not own goes through the GM, so with none connected nothing is rolled (#239).
+ * target it does not own goes through the GM, so with none connected nothing is rolled (#239). With a side deleted,
+ * nothing is rolled either (#252).
  * game-rules/25_rings_and_traits.md, p.78
  * @param {ChatMessage} attack - The attack message (kind "attack", a hit with Knockdown or Disarm)
  * @returns {Promise<void>}
  */
 export async function rollContest(attack) {
   const sides = sidesOf(attack);
-  const needsGm = attack.system.maneuvers.knockdown && sides.target && !sides.target.isOwner;
-  if (needsGm && !canReachGm()) {
-    ui.notifications?.warn(T("l5r4.ui.effects.noGM"));
+  const blocked = getContestBlock(attack, sides);
+  if (blocked) {
+    ui.notifications?.warn(T(blocked));
     return;
   }
   const rolls = contestRollsOf(attack);
@@ -99,6 +100,21 @@ function sidesOf(attack) {
     attacker: fromUuidSync(attack.system.actorUuid),
     target: fromUuidSync(attack.system.target.uuid)
   };
+}
+
+/**
+ * Why a contest cannot be rolled on this client, as an i18n key, or null when it can: a side deleted since the hit
+ * leaves nothing to settle (#252), and a Knockdown on a target this client does not own needs a connected GM (#239).
+ * @param {ChatMessage} attack - The attack message
+ * @param {{attacker: Actor|null, target: Actor|null}} sides
+ * @returns {string|null}
+ */
+function getContestBlock(attack, sides) {
+  if (!sides.attacker || !sides.target) {
+    return "l5r4.ui.requests.sideGone";
+  }
+  const needsGm = attack.system.maneuvers.knockdown && !sides.target.isOwner;
+  return needsGm && !canReachGm() ? "l5r4.ui.effects.noGM" : null;
 }
 
 /**
@@ -204,6 +220,10 @@ async function applyContestReplacement({ originalId, rollId }, user) {
     canActFor(user, actor);
   if (!replaces) {
     throw new Error("l5r4.ui.requests.notReplacement");
+  }
+  const sides = sidesOf(attack);
+  if (!sides.attacker || !sides.target) {
+    throw new Error("l5r4.ui.requests.sideGone");
   }
   if (contestRollsOf(attack)[mark.side]?.id !== original.id) {
     await postReplacedTooLate(actor);

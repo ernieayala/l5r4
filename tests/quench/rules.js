@@ -712,6 +712,35 @@ export function registerRulesTests(quench) {
           })
         );
 
+        // #256, Ernie's ruling: a weapon's row shows the rules for its default range, as its attack rolls
+        // game-rules/36_stances.md, p.84
+        it(
+          "should show Full Attack's +2k1 on a melee weapon's row and not on a bow's",
+          clean(async () => {
+            const actor = track(
+              await createTestPC({
+                name: "Rule engine: weapon rows",
+                system: { traits: { agi: 3, ref: 3 } }
+              })
+            );
+            const created = await actor.createEmbeddedDocuments("Item", [
+              createSkillData("Kenjutsu", 3, "agi"),
+              createSkillData("Kyujutsu", 3, "ref"),
+              { name: "Quench Katana", type: "weapon", system: { associatedSkill: "Kenjutsu" } },
+              {
+                name: "Quench Yumi",
+                type: "weapon",
+                system: { associatedSkill: "Kyujutsu", isBow: true }
+              }
+            ]);
+            const row = name => actor.items.get(created.find(i => i.name === name).id);
+            assert.equal(row("Quench Katana").attackFormula, "6k3", "before");
+            await actor.toggleStatusEffect("fullAttackStance", { active: true });
+            assert.equal(row("Quench Katana").attackFormula, "8k4", "melee: +2k1");
+            assert.equal(row("Quench Yumi").attackFormula, "6k3", "a bow's row: none");
+          })
+        );
+
         // #199: a summary describes the rule the engine applies
         it(
           "should summarize rules with choices and defaults filled, and refuse a Substitute the roll ignores",
@@ -740,6 +769,57 @@ export function registerRulesTests(quench) {
                 value
               );
             }
+          })
+        );
+
+        // #259, Ernie's ruling (#174): a weapon's Cost rule prices purchases while the weapon is carried
+        it(
+          "should price a Skill with a carried weapon's Cost rule",
+          clean(async () => {
+            const actor = track(await createTestPC({ name: "Rule engine: weapon Cost" }));
+            await actor.createEmbeddedDocuments("Item", [createSkillData("Kenjutsu", 3, "agi")]);
+            const spent = () =>
+              actor.system._xp.entries
+                .filter(e => e.type === "skill" && e.name === "Kenjutsu")
+                .reduce((sum, e) => sum + e.delta, 0);
+            const before = spent();
+            await actor.createEmbeddedDocuments("Item", [
+              {
+                name: "Quench Nemuranai",
+                type: "weapon",
+                system: {
+                  associatedSkill: "Kenjutsu",
+                  rules: [{ key: "Cost", selector: "skill:kenjutsu", value: "@cost - 1" }]
+                }
+              }
+            ]);
+            assert.isAbove(before, 0, "Kenjutsu 3 was bought");
+            assert.isBelow(spent(), before, "each rank costs 1 less");
+          })
+        );
+
+        // #258: a choice not yet made is named by its prompt, so no pack item's summary shows a placeholder
+        it(
+          "should name open choices by their prompts on every pack item",
+          clean(async () => {
+            const { lines } = summaryOf({
+              rules: [
+                { key: "ChoiceSet", flag: "trait", prompt: "Which Trait?", list: "traits" },
+                { key: "TraitAdjust", trait: "{choice:trait}", value: -1 }
+              ]
+            });
+            assert.equal(lines[1], "[Which Trait?] -1");
+            const placeholders = [];
+            for (const pack of game.packs.filter(p => p.metadata.packageName === SYS_ID)) {
+              if (pack.documentName !== "Item") {
+                continue;
+              }
+              for (const item of await pack.getDocuments()) {
+                const found = summaryOf(item.system).lines.filter(line => /\{choice:/i.test(line));
+                placeholders.push(...found.map(line => `${item.name}: ${line}`));
+              }
+            }
+            assert.deepEqual(placeholders, [], "no placeholder on any pack item");
           })
         );
 

@@ -763,7 +763,7 @@
           "name": "Floating Wound and Void numbers"
         },
         "forceMigration": {
-          "hint": "Runs every migration step again on every document the next time the world loads, whatever each document records and even with Run migrations on startup off. A conversion that would change a value it already converted, such as an NPC's count of Wound Ranks, is not repeated. Turns itself off afterwards.",
+          "hint": "Runs every migration step again on every document the next time the world loads, whatever each document records and even with Run migrations on startup off. A conversion that would undo a value it already converted or a change made since, such as an NPC's count of Wound Ranks or Initiative, or rules removed from an item or status, is not repeated. Turns itself off afterwards.",
           "name": "Force migration on startup"
         },
         "honorRoll": {
@@ -921,6 +921,7 @@
           "pass": "Pass",
           "passed": "{name} keeps control.",
           "rollControl": "Control roll: {name}",
+          "sideGone": "The grapple ends: one side no longer exists.",
           "throw": "Throw",
           "thrown": "{name} is thrown Prone.",
           "title": "Grapple",
@@ -929,6 +930,7 @@
         },
         "grappleIgnoresArmor": "Grapple ignores armor",
         "grappleManeuver": "Start a grapple (ignores armor)",
+        "grappleNoTarget": "Grapple: no target was chosen, so no grapple card starts. Target the token and attack again, or put Grappled on both characters.",
         "grappleStart": "Start grapple with {target}",
         "grappleStarted": "The grapple has started",
         "guard": "Guard the targeted token",
@@ -950,6 +952,7 @@
         "knockdownNote": "Knockdown: roll Contested Strength; the attacker winning knocks the target Prone.",
         "knockedDown": "{name} is knocked Prone.",
         "maneuverCost": "The maneuvers cost {cost} Raises: {free} from Free Raises, {raises} from declared Raises. TN {tn}.",
+        "maneuverCostNoTn": "The maneuvers cost {cost} Raises: {free} from Free Raises, {raises} from declared Raises.",
         "maneuverOverCap": "With this, the maneuvers cost {cost} Raises; this roll can pay at most {max} Raises and {free} Free Raises",
         "maneuvers": "Maneuvers",
         "maneuversAsk": "Maneuvers for {name} beyond what this roll's Raises pay for",
@@ -1353,6 +1356,7 @@
         "notDamageResult": "That card is not a damage result",
         "notDamageRoll": "That card is not a damage roll against an actor",
         "notDuelistRoll": "That roll is not the duelist's",
+        "notFearTest": "That is not a Fear test: it needs characters and a Fear Rank of 1 or more",
         "notFlowCard": "That card is not a duel, grapple, or Fear card",
         "notFreshRoll": "That step needs a new roll of its own, made after the card",
         "notGrappleHit": "That card is not a hit with the Grapple maneuver against a target",
@@ -1372,6 +1376,7 @@
         "onlyRollerUndoes": "Only the one who rolled the damage, or the GM, undoes it",
         "playerAsks": "{name} asks to go ahead: {reason}",
         "replacedTooLate": "{name}'s new roll came after the next step was taken, so it changes nothing here. The GM can Redo the step.",
+        "sideGone": "One side of that contest or grapple no longer exists",
         "unknownAction": "That action is not known"
       },
       "rules": {
@@ -1403,6 +1408,7 @@
         "chosen": "Chosen: {selection}",
         "citation": "{book} p.{page}",
         "ConditionImmunity": "Immune to {condition}",
+        "conditionLevel": "{condition} at level {level}",
         "Cost": "XP price of {what}: {value}",
         "DamageSource": "{rolls} count as {tags}",
         "DiceRule": "Dice explode on {explode} or higher on {rolls}",
@@ -1429,6 +1435,7 @@
         },
         "Movement": "Water {value} for movement",
         "Note": "Note on {rolls}: {text}",
+        "openChoice": "[{prompt}]",
         "OpponentModifier": "{bonus} on {rolls} made against this character",
         "optional": "Optional: the roller picks the roll",
         "per": {
@@ -1451,6 +1458,7 @@
           "lt": "{subject} below {value}",
           "lte": "{subject} {value} or lower",
           "not": "not {term}",
+          "notGroup": "not ({term})",
           "or": "{a} or {b}",
           "target": "with a target",
           "targetStatus": "against a target that is {status}",
@@ -1484,9 +1492,11 @@
           "any": "every roll",
           "attack": "attack rolls",
           "damage": "damage rolls",
+          "initiative": "Initiative rolls",
           "maho": "maho rolls",
           "named": "{name} rolls",
           "ring": "Ring Rolls",
+          "roll": "plain dice rolls",
           "skill": "Skill Rolls",
           "skill-tag": "{name} Skill Rolls",
           "skill-type": "{name} Skill Rolls",

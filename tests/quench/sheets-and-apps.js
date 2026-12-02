@@ -189,6 +189,37 @@ export function registerSheetsAndAppsTests(quench) {
         }
       });
 
+      // #266: a cleared name keeps the stored one, so the next field edit still saves
+      describe("A cleared name", () => {
+        const fields = { pc: "system.suffered", npc: "system.fear.rank" };
+        for (const which of ["pc", "npc"]) {
+          it(
+            "should keep the " + which + " name when cleared and save the next field",
+            clean(async function () {
+              this.timeout(SURFACE_TIMEOUT_MS);
+              const actor = which === "pc" ? pc : npc;
+              const field = fields[which];
+              const sheet = actor.sheet;
+              await sheet.render({ force: true });
+              const name = actor.name;
+              // Both in one render, as a user clears the name and then edits another field
+              sheet.element.querySelector('input[name="name"]').value = "";
+              const input = sheet.element.querySelector(`input[name="${field}"]`);
+              const saved = nextUpdate(actor);
+              input.value = "1";
+              input.dispatchEvent(new Event("change", { bubbles: true }));
+              await saved;
+              await sheet.render();
+              assert.equal(actor.name, name, "the name stays");
+              assert.equal(sheet.element.querySelector('input[name="name"]').value, name);
+              assert.equal(foundry.utils.getProperty(actor._source, field), 1, "the field saved");
+              await actor.update({ [field]: 0 });
+              await sheet.close({ animate: false });
+            })
+          );
+        }
+      });
+
       describe("Sheets", () => {
         // An NPC's long rest heals nothing and warns that its heal rate is 0: issue #40, fixed in roadmap Stage 13
         const skipFor = { pc: new Set(), npc: new Set(["apply-healing"]) };

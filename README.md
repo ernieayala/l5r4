@@ -118,7 +118,7 @@ The system enforces the dice limits for you. No roll goes past 10 dice rolled or
 
 **Building from the packs.** Drag a Clan, Family, and School onto your sheet. The Family and School give their Trait bonus as a free rank. The School grants its Skills, and each Technique arrives when your School Rank reaches it. Advantages and Disadvantages ask for any choice they need when you add them, and they check the book's limits, such as one Ancestor.
 
-**XP.** The XP Manager prices each purchase the way the book does: Traits, the Void Ring, Skills, Emphases, Advantages, kata, kiho, and spells. Family and School bonuses count as free ranks, and Disadvantages give up to 10 XP (the GM can change that cap). Each gain and purchase goes in a dated log. If the totals look wrong, the Recalculate button rebuilds them from the character.
+**XP.** The XP Manager prices each purchase the way the book does: Traits, the Void Ring, Skills, Emphases, Advantages, kata, kiho, and spells. Family, School, and Ronin Path bonuses count as free ranks, and Disadvantages give up to 10 XP (the GM can change that cap). Each gain and purchase goes in a dated log. If the totals look wrong, the Recalculate button rebuilds them from the character.
 
 **Insight Rank** comes from your Rings and Skill ranks. A GM can switch it to a typed-in value.
 
@@ -203,11 +203,11 @@ Add `{label}` for your own text, as in `@Check[trait=ref]{Dodge}`. A Check link 
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
-| Apply Little Truths exception | Off | A pool the Ten Dice Rule cut down gets +2 |
+| Apply Little Truths exception | Off | A pool the Ten Dice Rule cut down gets +2. Changing it reloads the world, so the sheets' pools show it |
 | Optional rule: Honor Roll | Off | The GM starts each session with the New session token control |
 | Floating Wound and Void numbers | On | Shows Wound and Void Point changes over tokens (per player) |
 | Run migrations on startup | On | Converts older world data when the GM loads the world |
-| Force migration on startup | Off | Reruns every migration on the next load, even with Run migrations off, then turns itself off |
+| Force migration on startup | Off | Reruns every migration on the next load, even with Run migrations off, then turns itself off. Conversions that would undo a GM's later edits are not repeated |
 
 Each character chooses whether its armor stacks in its Armor Config window. By default only the best armor counts.
 

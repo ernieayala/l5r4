@@ -15,14 +15,14 @@ A function takes at most two positional parameters. Everything past them goes in
 | Options are destructured in the signature, with their defaults there | review |
 | A function whose arity a caller fixes keeps that arity, with an `eslint-disable-next-line max-params` comment naming the caller | ESLint core `max-params` (3), review of the comment |
 
-Callers that fix an arity: Foundry overrides (`_prepareSubmitData(event, form, formData, updateData)`), Foundry hook handlers (`updateActiveEffect(effect, changes, options, userId)`), and the sheet handler shape `(context, event, element[, delta])` of the statics in `module/sheets/handlers/`. Seven functions take four parameters, each with a fixed arity and its `eslint-disable-next-line max-params` comment; no function of the system's own takes more than three.
+Callers that fix an arity: Foundry overrides (`_prepareSubmitData(event, form, formData, updateData)`), Foundry hook handlers (`updateActiveEffect(effect, changes, options, userId)`), and the sheet handler shape `(context, event, element[, delta])` of the statics in `module/sheets/handlers/`. Six functions take four parameters, each with a fixed arity and its `eslint-disable-next-line max-params` comment; no function of the system's own takes more than three.
 
 | Rule | Conforming | Non-conforming |
 | --- | --- | --- |
 | Two positional, then options | `applyEffect` (`module/services/effects/apply.js`): `applyEffect(actor, id, { turnOf, ...options } = {})` | `getArmorTnPenalty` (`module/utils/armor-penalties.js`): `getArmorTnPenalty(actor, skillName = null, traitName = null)`, a third positional parameter that is not the options object |
 | Options last | `rollDamageFromAttack` (`module/services/combat/damage-roll.js`): `rollDamageFromAttack(message, { askForOptions = true } = {})` | `makeExamplePool(roll, keep, bonus, { label } = {})`, three positional before the options (modeled) |
 | Options only | `testFear` (`module/services/fear.js`): `testFear({ npc, character } = {})` | A builder with five positional parameters (modeled) |
-| Fixed arity | `_prepareSubmitData` (`module/sheets/npc-sheet.js`) takes core's four `DocumentSheetV2#_prepareSubmitData` arguments | A function of the system's own with five positional parameters and no caller fixing them (modeled) |
+| Fixed arity | `onPlainTraitClick` (`module/sheets/handlers/trait-handler.js`) takes the sheet handler shape's four arguments, `(context, event, element, delta)` | A function of the system's own with five positional parameters and no caller fixing them (modeled) |
 
 ## Boolean parameters
 

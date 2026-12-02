@@ -30,18 +30,20 @@ export function getBagEntries(bag, kind, { selectors, options, weaponId = null }
 /**
  * The roll, keep, and total bonus the RollModifier rules give rolls with any of the selectors, stacked: what a
  * sheet shows in a formula such as a Skill's "7k3", before the roll dialog adds its situational choices. Optional
- * modifiers and those limited to one attack range wait for the dialog.
+ * modifiers wait for the dialog; one limited to an attack range counts only for the range given, an attack's default
+ * range (Ernie's ruling, #256).
  * @param {Record<string, Record<string, object[]>>} bag
  * @param {string[]} selectors
  * @param {object} match
  * @param {Set<string>} match.options
  * @param {string|null} [match.weaponId=null] - The weapon the formula is for
+ * @param {"melee"|"ranged"|null} [match.range=null] - The attack's default range; none for any other roll
  * @returns {{roll: number, keep: number, total: number}}
  */
-export function getSelectorBonus(bag, selectors, { options, weaponId = null }) {
+export function getSelectorBonus(bag, selectors, { options, weaponId = null, range = null }) {
   return getStackedModifiers(
     getBagEntries(bag, "rollModifiers", { selectors, options, weaponId }).filter(
-      e => !e.optional && !e.range
+      e => !e.optional && (!e.range || e.range === range)
     )
   );
 }

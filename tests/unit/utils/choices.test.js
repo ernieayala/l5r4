@@ -2,9 +2,27 @@ import { describe, expect, it } from "vitest";
 import {
   getAnsweredRules,
   applyChoices,
+  formatOpenChoices,
   getChoiceSelections,
   hasOpenChoice
 } from "../../../module/utils/choices.js";
+
+// #258: a summary names an open choice by its prompt, never by its placeholder
+describe("formatOpenChoices", () => {
+  const rules = [
+    { key: "ChoiceSet", flag: "trait", prompt: "Which Trait?", list: "traits" },
+    { key: "ChoiceSet", flag: "extra" },
+    { key: "TraitAdjust", trait: "{choice:trait}", value: -1 }
+  ];
+  const bracket = prompt => `[${prompt}]`;
+
+  it("should put each open choice's prompt, else its flag, in place of its placeholder", () => {
+    expect(formatOpenChoices("{choice:Trait} -1", rules, bracket)).toBe("[Which Trait?] -1");
+    expect(formatOpenChoices("Grants {choice:extra}", rules, bracket)).toBe("Grants [extra]");
+    expect(formatOpenChoices("Grants {choice:unknown}", rules, bracket)).toBe("Grants [unknown]");
+    expect(formatOpenChoices("Reflexes -1", rules, bracket)).toBe("Reflexes -1");
+  });
+});
 
 describe("getChoiceSelections", () => {
   it("should read each ChoiceSet's selection by flag, and leave out open ones", () => {

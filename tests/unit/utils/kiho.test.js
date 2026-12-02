@@ -39,6 +39,15 @@ describe("Kiho buyers", () => {
     expect(getKihoBuyer([school()])).toBeNull();
   });
 
+  // #255: a second School not yet begun gives no kiho access (#242)
+  // game-rules/64_advantages.md, p.151
+  it("should give no access through a School at School Rank 0", () => {
+    expect(getKihoBuyer([school({ kiho: 3, schoolRank: 0 })])).toBeNull();
+    expect(
+      getKihoBuyer([school({ kiho: 3, schoolRank: 0 }), school({ shugenja: true, schoolRank: 2 })])
+    ).toEqual({ access: "shugenja", rank: 2, totalRank: 2 });
+  });
+
   it("should meet the Mastery Level with Ring and Rank, the Ring for a shugenja, the Rank for a ninja", () => {
     // Touch the Void Dragon, Mastery Level 4
     const kiho = { mastery: 4, ring: 3 };

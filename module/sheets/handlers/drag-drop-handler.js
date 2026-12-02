@@ -27,22 +27,15 @@ export class DragDropHandler {
   /**
    * Main entry point for drop events on actor sheets
    *
-   * Parses the drag event data and routes to specialized handlers based on
-   * the document type. Currently supports Item and Actor drops.
-   *
-   * Uses Foundry's TextEditor.getDragEventData to extract standardized drop
-   * payload containing type and uuid properties.
+   * Routes the drop payload, which the sheet read with TextEditor.getDragEventData and passed through core's
+   * `dropActorSheetData` hook, to specialized handlers by document type: Item and Actor drops.
    *
    * @param {HandlerContext} context - Sheet context with actor and element
    * @param {DragEvent} event - Browser drag event from Foundry
+   * @param {object} data - The drop payload, with type and uuid properties
    * @returns {Promise<Document|Document[]|false>} Created documents or false if unsupported/failed
    */
-  static async onDrop(context, event) {
-    const data = foundry.applications.ux.TextEditor.getDragEventData(event);
-    if (!data) {
-      return false;
-    }
-
+  static async onDrop(context, event, data) {
     if (data.type === "Item") {
       return this.onItemDrop(context, event, data);
     }

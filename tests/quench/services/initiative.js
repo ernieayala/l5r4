@@ -604,6 +604,8 @@ export function registerInitiativeTests(quench) {
           } finally {
             await game.settings.set(SYS_ID, "LtException", setting);
           }
+          // #264: the sheet's pool labels read it when an actor is prepared, so changing it asks for a reload
+          assert.isTrue(game.settings.settings.get(`${SYS_ID}.LtException`).requiresReload);
         });
 
         it("should prompt once for a marked Void Point, spend it, and add +10 to that roll only", async () => {
@@ -731,6 +733,38 @@ export function registerInitiativeTests(quench) {
               assert.isTrue(result, "the GM's press rolls for them");
               assert.lengthOf(asked, 1, "with the Void Point question on the presser's screen");
               assert.equal(actor.system.rings.void.value, 1, "Void Points 2 - 1");
+            });
+          } finally {
+            for (const card of cardsFor()) {
+              await card.delete();
+            }
+          }
+        });
+
+        // #251, Ernie's ruling: the GM's reroll clears the Initiative and sends the card, whose press then rolls
+        // game-rules/31_combat_round.md, p.81
+        it("should clear a connected player's Initiative on the GM's reroll, so the card rolls it again", async () => {
+          actor = await createTestPC({ name: "Initiative: reroll player's Void Point" });
+          await actor.update({ "system.initiative.useVoid": true });
+          combat = await Combat.create({ scene: null, active: false });
+          const [combatant] = await combat.createEmbeddedDocuments("Combatant", [
+            { actorId: actor.id, initiative: 12 }
+          ]);
+          const cardsFor = () =>
+            game.messages.filter(
+              m => m.getFlag(SYS_ID, "initiativeRequest")?.combatantId === combatant.id
+            );
+          try {
+            await withConnectedPlayer(actor, async () => {
+              await withGmAnswer(true, () => combat.rollInitiative([combatant.id]));
+              assert.isNull(combatant.initiative, "the reroll cleared the old Initiative");
+              assert.lengthOf(cardsFor(), 1, "and sent the card");
+              const html = await cardsFor()[0].renderHTML();
+              const { result } = await withGmAnswer(true, async () => {
+                html.querySelector("[data-action='initiative-request-roll']").click();
+                return waitFor(() => combatant.initiative !== null);
+              });
+              assert.isTrue(result, "the card's press rolls it again");
             });
           } finally {
             for (const card of cardsFor()) {

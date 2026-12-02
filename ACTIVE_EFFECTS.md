@@ -30,7 +30,7 @@ A rule the system cannot use shows its error in red above its fields until it is
 
 Text that is not a JSON list of objects with a `"key"` is not saved, and an error says why. A rule whose fields are wrong (an unknown key, a field the key does not have such as a misspelled `rnage`, a missing selector, a formula that does not parse) shows its error in the Rules tab and is skipped, with a warning in the browser console naming the item. Clearing a number-or-formula field in the form puts back its default.
 
-Rules on an item apply while the item is on the character. Armor's rules apply only while it is worn. A weapon's roll rules (the ones a roll reads, such as `RollModifier` and `TNModifier`) apply only to rolls made with that weapon: its attacks and its damage. Its other rules apply while it is on the character. A kata's, kiho's, or tattoo's rules apply only while it is active, an always-active tattoo's while it is owned (see **Kata and kiho**). Rules on an Active Effect apply while the effect is active; a macro or module can put rules on an effect through `system.rules`.
+Rules on an item apply while the item is on the character. Armor's rules apply only while it is worn. A weapon's roll rules (the ones a roll reads, such as `RollModifier` and `TNModifier`) apply only to rolls made with that weapon: its attacks and its damage. Its other rules, `Cost` and `OpponentModifier` among them, apply while it is on the character. A kata's, kiho's, or tattoo's rules apply only while it is active, an always-active tattoo's while it is owned (see **Kata and kiho**). Rules on an Active Effect apply while the effect is active; a macro or module can put rules on an effect through `system.rules`.
 
 ### Fields every rule has
 
@@ -93,6 +93,7 @@ Values marked _n/f_ take a number or a formula (see **Formulas**).
 | `damage` | Every damage roll |
 | `spell` | Every Spell Casting Roll, maho included |
 | `maho` | Maho casting rolls |
+| `initiative` | The Initiative pool (a `RollModifier` that is not optional and has no range) |
 
 Selectors are read in lower case with spaces around the colon and the name trimmed, so `Skill:Kenjutsu ` is `skill:kenjutsu`. A `ConditionImmunity` or `ApplyCondition` condition is a status id as written (`prone`, `fullDefenseStance`), and a `PeriodicSave` roll names a Ring or Trait by key; anything else shows as an error in the Rules tab.
 
@@ -137,7 +138,7 @@ A predicate is a list of conditions, all of which must hold:
 | `"honor-rank:5"`, `"glory-rank:2"`, `"status-rank:1"`, `"taint-rank:0"` | That track's rank |
 | `"insight:2"`, `"school-rank:2"` | Insight Rank and School Rank |
 | `"target"`, `"target:status:mounted"` | On attack rules: the attack has a target, and the target has that status |
-| `"check:attack"` | The roll is of that kind: `skill`, `trait`, `ring`, `spell`, `maho`, `attack`, `damage`, or `roll` |
+| `"check:attack"` | The roll is of that kind: `skill`, `trait`, `ring`, `spell`, `maho`, `attack`, `damage`, `initiative`, or `roll` |
 | `"weapon:size:large"`, `"weapon:skill:kenjutsu"`, `"weapon:name:katana"`, `"weapon:keyword:samurai"` | On a weapon's attack or damage: its size, its Skill, its name, and each of its keywords (lower case). A Weapon Skill's rule reaches its own weapons' damage this way |
 | `"duel:focus"` | The roll is that stage of an iaijutsu duel: `duel:assessment`, `duel:focus`, or `duel:strike` |
 | any `RollOption` | That option is on |
@@ -145,7 +146,7 @@ A predicate is a list of conditions, all of which must hold:
 | `{ "or": [ ... ] }`, `{ "and": [ ... ] }` | One, or all, of the conditions inside hold |
 | `{ "gte": ["ring:fire", 3] }` | The Ring, Trait, Skill, or rank is at least 3, as `{ "gte": ["skill:kenjutsu", 3] }`; also `gt`, `lte`, `lt`, `eq` |
 
-Rules are worked out in steps, and a rule sees only what the steps before it have found. `TraitAdjust` runs first, before the Rings, Insight, School Rank, and Wound Rank: it cannot test `ring:`, `trait:`, `insight:`, `school-rank:`, `wound:`, or a `RollOption`, and its value cannot read `@rings.air` (or another of the four Rings) or `@insight`. `Wounds` rules run next, since the Wound Rank comes from them, so they cannot test `wound:`. Every other rule runs once the Wound Rank is known and can test all of the above. The Rules tab shows an error on a predicate or value a rule can never see.
+Rules are worked out in steps, and a rule sees only what the steps before it have found. `TraitAdjust` runs first, before the Rings, Insight, School Rank, and Wound Rank: it cannot test `ring:`, `trait:`, `insight:`, `school-rank:`, `wound:`, or a `RollOption`, and its value cannot read `@rings.air` (or another of the four Rings) or `@insight`. `Wounds` rules run next, since the Wound Rank comes from them, so they cannot test `wound:`. Every other rule runs once the Wound Rank is known and can test all of the above. The Rules tab shows an error on a `ring:`, `trait:`, `insight:`, `school-rank:`, or `wound:` condition, or a value, a rule can never see; a `RollOption`'s name looks like any other option, so a `TraitAdjust` that tests one is not flagged and never applies.
 
 **Example:** +1k0 on attacks while in Full Attack Stance against a prone target
 
@@ -220,13 +221,13 @@ The "Quill Courtier School" gives +1 Awareness, three Skills at rank 1, one more
 ]
 ```
 
-Copy an item's UUID with the passport icon in its sheet header, and paste it into the rule's `uuid` field. A granted Skill comes at rank 1 for free and counts as a School Skill (p.102); `emphasis` gives it a free Emphasis. If the character already has that Skill, it becomes a School Skill with the free rank instead of a second copy.
+Copy an item's UUID with the passport icon in its sheet header, and paste it into the rule's `uuid` field. A granted Skill comes at rank 1 for free and counts as a School Skill (p.102); `emphasis` gives it a free Emphasis. If the character already has that Skill, it becomes a School Skill with the free rank instead of a second copy. Any other item the character already has, by type and name (a spell two Schools teach), is not copied again.
 
 Techniques with a `rank` wait for the School Rank, which follows Insight Rank (p.104). When it rises, the next Technique is added and a chat message says so. A character with Multiple Schools sets each School's rank on its Details tab.
 
-Dropping a School on a character who already has one asks whether it replaces that School or is added beside it, for an Advanced School (pp.245-247) or the Multiple Schools Advantage (p.151). The pack's Advanced Schools start at rank 1, set on their Details tab as the character advances in them. A Technique a School grants does not ask its own choices; fill in its ChoiceSet's `selection` on its Rules tab.
+Dropping a School on a character who already has one asks whether it replaces that School or is added beside it, for an Advanced School (pp.245-247) or the Multiple Schools Advantage (p.151). A School added beside another starts at Rank 1 at the next Insight Rank; until then it grants nothing, not even its rank 0 items, and gives no kiho. The pack's Advanced Schools start at rank 1, set on their Details tab as the character advances in them. A Technique a School grants does not ask its own choices; fill in its ChoiceSet's `selection` on its Rules tab.
 
-Removing the School takes back what it gave. A granted Skill with ranks or Emphases bought on top stays, without its free rank. Deleting a granted item yourself keeps it from being granted again.
+Removing the School takes back what it gave. A granted Skill with ranks or Emphases bought on top stays, without its free rank; an item another School or Technique also grants stays. Deleting a granted item yourself keeps it from being granted again.
 
 ### Choices
 
@@ -263,7 +264,7 @@ A choice can fill a field with fixed values too, as a Trait: `{ "key": "TraitAdj
 
 ### XP prices
 
-The XP Manager prices purchases as the book does (pp.102-103): a Trait rank four times the new rank, Family and School bonuses included; the Void Ring six times; a Skill rank the new rank, above the ranks a School gave; an Emphasis 2; an Advantage its cost; a kata or kiho its Mastery Level (pp.231, 259), and a monk's School Kiho nothing; Disadvantages give up to 10. A `Cost` rule sets a new price with a formula over the base price `@cost`:
+The XP Manager prices purchases as the book does (pp.102-103): a Trait rank four times the new rank, Family, School, and Ronin Path bonuses included (a Technique's `TraitAdjust` counts as a School's does, pp.234-235); the Void Ring six times; a Skill rank the new rank, above the ranks a School gave; an Emphasis 2; an Advantage its cost; a kata or kiho its Mastery Level (pp.231, 259), and a monk's School Kiho nothing; Disadvantages give up to 10. A `Cost` rule sets a new price with a formula over the base price `@cost`:
 
 | `selector`                           | Prices                                                  |
 | ------------------------------------ | ------------------------------------------------------- |
@@ -518,7 +519,7 @@ A character holds each condition once. Applying a condition the character alread
 | Full Defense Stance | Taking it rolls Defense / Reflexes; half the total, rounded up, adds to Armor TN until your next Turn, when you are asked to roll again (p.84) |
 | Center Stance | The next Round: +10 Initiative, and +1k1 plus the Void Ring offered (unticked) on the roll you choose during your Turn (p.84) |
 | Blinded | -3k3 ranged and -1k1 melee attacks; base Armor TN Reflexes + 5; Water Ring 2 lower for movement (p.89) |
-| Dazed | -3k0 to every roll; an Earth Ring roll at TN 20 in the Reactions stage ends it, the TN 5 lower after each failure, down to 5 (p.89) |
+| Dazed | -3k0 to every roll except damage (a ruling); an Earth Ring roll at TN 20 in the Reactions stage ends it, the TN 5 lower after each failure, down to 5 (p.89) |
 | Stunned | Armor TN 5 plus armor; an Earth Ring roll at TN 20 in the Reactions stage ends it, and a failure ends it after the next Round (p.89) |
 | Grappled | Armor TN 5 plus armor (p.89) |
 | Prone | -10 Armor TN against melee attacks; -2k0 to attacks (p.89). Put on automatically at Down or Out and taken off when you rise above Down |

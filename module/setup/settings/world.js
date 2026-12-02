@@ -19,18 +19,7 @@ import { SYS_ID } from "../../config/constants.js";
  * @returns {void}
  */
 export function registerWorldSettings() {
-  // Little Truths Exception (Air Spell)
-  // Little Truths converts kept dice to rolled dice. Per core rules, if the conversion
-  // reduces kept dice below 10, add 2 to the kept dice pool to compensate.
-  // This setting enables that compensation mechanic.
-  game.settings.register(SYS_ID, "LtException", {
-    config: true,
-    scope: "world",
-    name: "l5r4.system.settings.LtException.name",
-    hint: "l5r4.system.settings.LtException.hint",
-    type: Boolean,
-    default: false
-  });
+  registerLittleTruthsSetting();
 
   // Custom Skill Emphases
   // Stores world-level custom emphases added by GM/players that are not in the official L5R4 list.
@@ -61,5 +50,23 @@ export function registerWorldSettings() {
     scope: "world",
     type: Number,
     default: 0
+  });
+}
+
+/**
+ * The Little Truths exception (Air Spell): Little Truths converts kept dice to rolled dice, and per core rules, a
+ * conversion that leaves fewer than 10 kept dice adds 2 to compensate. This setting turns that on. Every actor's pool
+ * labels read it when the actor is prepared, so changing it reloads the world, which prepares them all again (#264).
+ * @returns {void}
+ */
+function registerLittleTruthsSetting() {
+  game.settings.register(SYS_ID, "LtException", {
+    config: true,
+    scope: "world",
+    name: "l5r4.system.settings.LtException.name",
+    hint: "l5r4.system.settings.LtException.hint",
+    type: Boolean,
+    default: false,
+    requiresReload: true
   });
 }

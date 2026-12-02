@@ -13,6 +13,7 @@ import { migrateActor, migrateWorld } from "../../../module/setup/migrations.js"
 import { migrateDocument } from "../../../module/setup/migrations/run-steps.js";
 import { ITEM_STEPS } from "../../../module/setup/migrations/steps.js";
 import { getMigrationSchema } from "../../../module/setup/migrations/utils/helpers.js";
+import { isAnsweringGmClient, onGmClientMessage } from "../../../module/services/gm-client.js";
 import { createTestNPC, createTestPC } from "../../fixtures/actor-fixtures.js";
 import { waitFor } from "../helpers.js";
 
@@ -107,6 +108,40 @@ export function registerMigrationEdgeCaseTests(quench) {
           );
           assert.equal(getMigrationSchema({}), MIGRATION_SCHEMA, "no version: made now");
         });
+
+        // #261: Import Data clears the flags, and the world's version must not hide the export's older one
+        it("should read an imported older export at its own version, older than the world's", async () => {
+          const exported = {
+            flags: {},
+            _stats: { exportSource: { ...OLD_STATS }, systemId: SYS_ID, systemVersion: "4.0.1" }
+          };
+          assert.equal(getMigrationSchema(exported, "4.0.0"), 0, "the export's 3.2.1");
+          assert.equal(
+            getMigrationSchema({ _stats: { systemId: SYS_ID, systemVersion: "4.0.1" } }, "4.0.0"),
+            1,
+            "an edited 4.0.0 document stays at the world's version (#234)"
+          );
+
+          const item = track(
+            await withoutAutoMigration(() =>
+              Item.create({ name: "Migration: imported charm", type: "commonItem" })
+            )
+          );
+          await item.importFromJSON(
+            JSON.stringify({
+              ...oldLuckyCharm("Migration: imported charm"),
+              flags: {},
+              _stats: {
+                ...OLD_STATS,
+                exportSource: { ...OLD_STATS, worldId: "old", uuid: "Item.abcdefghijklmnop" }
+              }
+            })
+          );
+          const schema = getMigrationSchema(item._source, "4.0.0");
+          assert.equal(schema, 0);
+          await migrateDocument(item, ITEM_STEPS, { run: newRun(), schema });
+          assert.isTrue(isLuckyCharmMigrated(item), "its Free Raises became a rule");
+        });
       });
 
       // #155
@@ -161,7 +196,8 @@ export function registerMigrationEdgeCaseTests(quench) {
           );
         });
 
-        it("should run every step again when forced", async () => {
+        // #262, Ernie's ruling (#235): a forced run keeps the GM's edits the once steps would undo
+        it("should keep a GM's NPC Initiative, emptied status rules, and deleted item rules when forced", async () => {
           const npc = track(
             await createTestNPC({
               name: "Migration: forced",
@@ -169,14 +205,16 @@ export function registerMigrationEdgeCaseTests(quench) {
             })
           );
           assert.equal(npc.getFlag(SYS_ID, MIGRATION_FLAG), MIGRATION_SCHEMA, "made now");
-          await migrateActor(npc, newRun());
-          assert.deepInclude(
-            npc._source.system.initiative,
-            { roll: 2, keep: 2 },
-            "current: left alone"
-          );
+          await npc.toggleStatusEffect("dazed", { active: true });
+          const dazed = npc.effects.find(e => e.statuses.has("dazed"));
+          await dazed.update({ "system.rules": [] });
+          const [blood] = await npc.createEmbeddedDocuments("Item", [
+            { name: "Master of Blood", type: "advantage", system: { rules: [] } }
+          ]);
           await migrateActor(npc, newRun(true));
-          assert.deepInclude(npc._source.system.initiative, { roll: 0, keep: 0 }, "forced");
+          assert.deepInclude(npc._source.system.initiative, { roll: 2, keep: 2 }, "Initiative");
+          assert.deepEqual(npc.effects.get(dazed.id)._source.system.rules, [], "status rules");
+          assert.deepEqual(npc.items.get(blood.id)._source.system.rules, [], "item rules");
         });
 
         // #235, Ernie's ruling: a forced run never repeats a step that would rewrite a current value
@@ -255,6 +293,24 @@ export function registerMigrationEdgeCaseTests(quench) {
           );
           assert.equal(fresh.getFlag(SYS_ID, MIGRATION_FLAG), MIGRATION_SCHEMA, "made now");
           assert.equal(fresh._source.system.freeRaises, 2, "a current item is left alone");
+        });
+
+        // #263: of the active GM's clients, only the answering one converts a created document
+        it("should leave a created document to an earlier client of the same GM", async () => {
+          const earlier = { id: "quench-earlier-gm-client", startedAt: 0 };
+          onGmClientMessage({ ...earlier, type: "hello" }, game.user.id);
+          let old;
+          try {
+            assert.isFalse(isAnsweringGmClient(), "another GM client started first");
+            old = track(await Item.implementation.create(oldLuckyCharm("Other tab's charm")));
+            assert.isFalse(
+              await waitFor(() => isLuckyCharmMigrated(old), 1000),
+              "this client leaves it"
+            );
+          } finally {
+            onGmClientMessage({ ...earlier, type: "bye" }, game.user.id);
+          }
+          assert.equal(old._source.system.freeRaises, 2, "unconverted here");
         });
 
         it("should convert an old item dropped onto a current actor", async () => {

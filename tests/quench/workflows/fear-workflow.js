@@ -556,11 +556,18 @@ export function registerFearWorkflowTests(quench) {
               characters,
               fearRank: 3,
               tn: 20,
-              label: "Quench Fear",
               speaker: npcWithFear
             });
             const state = card.getFlag(SYS_ID, "flow").state;
             assert.equal(state.characters.length, 3, "one card for all three");
+            assert.equal(
+              state.label,
+              game.i18n.localize("l5r4.ui.mechanics.fear.testLabel", {
+                rank: 3,
+                name: npcWithFear.name
+              }),
+              "titled for the creature"
+            );
             assert.isTrue(
               state.results.every(result => result !== null),
               "no player is connected, so the GM rolled for each"
@@ -626,6 +633,8 @@ export function registerFearWorkflowTests(quench) {
             (await button("[data-flow-gm='end']")).click();
             assert.isTrue(await waitFor(() => state().results[2] !== null), "Roll for the rest");
             assert.deepEqual(state().order, [0, 1, 2]);
+            // #250: the rest's rolls are recorded as used, so an Honor Roll of one reaches the card
+            assert.include(state().usedRolls, state().results[2].id);
             await Promise.all(
               characters.map(c =>
                 c.deleteEmbeddedDocuments(

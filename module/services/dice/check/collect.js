@@ -12,7 +12,7 @@ import { ARROW_ARMOR_FACTOR, RANGED_IN_MELEE_PENALTY } from "../../../config/gam
 import { F, T } from "../../../utils/localization.js";
 import { toInt } from "../../../utils/type-coercion.js";
 import { getBagEntries } from "../../../utils/rule-bag.js";
-import { buildCheckSelectors, getSkillItem, toSkillKey } from "../../../utils/selectors.js";
+import { buildCheckSelectors, buildWeaponOptions, getSkillItem } from "../../../utils/selectors.js";
 import { getArmorTnPenalty } from "../../../utils/armor-penalties.js";
 
 /**
@@ -67,20 +67,8 @@ import { getArmorTnPenalty } from "../../../utils/armor-penalties.js";
  * @returns {Set<string>}
  */
 export function buildCheckOptions(actor, kind, { target = null, weapon = null, extra = [] } = {}) {
-  const options = new Set([...actor.rollOptions, ...extra]);
+  const options = new Set([...actor.rollOptions, ...extra, ...buildWeaponOptions(weapon)]);
   options.add(`check:${kind}`);
-  if (weapon) {
-    options.add(`weapon:size:${weapon.system.size}`);
-    options.add(`weapon:name:${weapon.name.toLowerCase().trim()}`);
-    for (const keyword of String(weapon.system.keywords ?? "").split(",")) {
-      if (keyword.trim()) {
-        options.add(`weapon:keyword:${keyword.toLowerCase().trim()}`);
-      }
-    }
-    if (weapon.system.associatedSkill) {
-      options.add(`weapon:skill:${toSkillKey(weapon.system.associatedSkill)}`);
-    }
-  }
   if (target) {
     options.add("target");
     for (const option of target.rollOptions) {
