@@ -109,7 +109,7 @@ export const GALLERY_ICONS = Object.freeze([
   { meaning: "l5r4.apps.designGallery.icons.configure", icons: ["fa-gear"] },
   { meaning: "l5r4.apps.designGallery.icons.expand", icons: ["fa-angle-down", "fa-angle-up"] },
   { meaning: "l5r4.apps.designGallery.icons.step", icons: ["fa-chevron-up", "fa-chevron-down"] },
-  { meaning: "l5r4.apps.designGallery.icons.sorted", icons: ["fa-sort-up", "fa-sort-down"] },
+  { meaning: "l5r4.apps.designGallery.icons.sorted", icons: ["fa-caret-up", "fa-caret-down"] },
   { meaning: "l5r4.apps.designGallery.icons.currentWoundLevel", icons: ["fa-check"] },
   { meaning: "l5r4.apps.designGallery.icons.convertCoin", icons: ["fa-arrow-up", "fa-arrow-down"] },
   { meaning: "l5r4.apps.designGallery.icons.recalculate", icons: ["fa-arrows-rotate"] },

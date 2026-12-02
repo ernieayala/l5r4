@@ -17,6 +17,8 @@
 import { SYS_ID } from "../../../module/config/constants.js";
 import WoundConfigApplication from "../../../module/apps/wound-config.js";
 import ArmorConfigApplication from "../../../module/apps/armor-config.js";
+import CombatConfigApplication from "../../../module/apps/combat-config.js";
+import ConditionManagerApplication from "../../../module/apps/condition-manager.js";
 import { createTestPC, createTestNPC } from "../../fixtures/actor-fixtures.js";
 
 /**
@@ -28,6 +30,61 @@ export function registerWoundConfigTests(quench) {
     `${SYS_ID}.sheets.wound-config`,
     context => {
       const { describe, it, assert, beforeEach, afterEach } = context;
+
+      // patterns/panels-and-browsers.md, Window size: a window of a few fields fits them, for every actor and mode
+      describe("Configuration window size", () => {
+        /** The space a window's content leaves empty below its last field, and what it cuts off. */
+        const fitOf = app => {
+          const content = app.element.querySelector("section");
+          const last = [...content.querySelectorAll("input, select")]
+            .at(-1)
+            .getBoundingClientRect();
+          return {
+            emptyBelow: content.getBoundingClientRect().bottom - last.bottom,
+            cutOff: content.scrollHeight - content.clientHeight
+          };
+        };
+
+        it("should fit the wound, armor, combat, and condition windows to their fields", async function () {
+          this.timeout(20_000);
+          const pc = await createTestPC({ name: "Window size PC" });
+          const npc = await createTestNPC({
+            name: "Window size NPC",
+            system: { woundMode: "manual" }
+          });
+          const windows = [
+            WoundConfigApplication,
+            ArmorConfigApplication,
+            CombatConfigApplication,
+            ConditionManagerApplication
+          ];
+          try {
+            for (const actor of [pc, npc]) {
+              for (const Window of windows) {
+                const app = new Window(actor);
+                await app.render(true);
+                const { emptyBelow, cutOff } = fitOf(app);
+                const name = `${Window.name} for ${actor.type}`;
+                assert.isAtMost(emptyBelow, 40, `${name}: no empty space below its fields`);
+                assert.isAtMost(cutOff, 0, `${name}: nothing cut off`);
+                await app.close({ animate: false });
+              }
+            }
+            // The NPC's fields change with its wound mode; the window refits
+            const app = new WoundConfigApplication(npc);
+            await app.render(true);
+            await npc.update({ "system.woundMode": "formula" });
+            await app.render();
+            const { emptyBelow, cutOff } = fitOf(app);
+            assert.isAtMost(emptyBelow, 40, "refits after the mode change");
+            assert.isAtMost(cutOff, 0, "nothing cut off after the mode change");
+            await app.close({ animate: false });
+          } finally {
+            await pc.delete();
+            await npc.delete();
+          }
+        });
+      });
 
       describe("Wound config dialog rendering", () => {
         let actor, dialog;

@@ -305,8 +305,10 @@ body > * {
 }
 .l5r4-dialog .dialog-content {
   flex: 1 1 auto;
+  margin-inline-end: calc(-1 * var(--l5r4-space-16));
   min-height: 0;
   overflow-y: auto;
+  padding-inline-end: var(--l5r4-space-16);
 }
 .l5r4-dialog .form-footer {
   flex: none;
@@ -1443,6 +1445,7 @@ body > * {
   border: none;
   border-radius: 0;
   color: inherit;
+  cursor: pointer;
   display: block;
   font: inherit;
   height: auto;

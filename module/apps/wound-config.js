@@ -69,9 +69,10 @@ export default class WoundConfigApplication extends FieldSaveMixin(
       icon: "fa-solid fa-gear",
       resizable: true
     },
+    // The fields differ by actor type and wound mode, so the window fits them and refits on each render
     position: {
       width: 500,
-      height: 400
+      height: "auto"
     },
     form: {
       handler: WoundConfigApplication.prototype._onSubmitForm,

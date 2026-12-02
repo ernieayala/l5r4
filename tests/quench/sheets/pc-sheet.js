@@ -88,6 +88,42 @@ export function registerPcSheetTests(quench) {
           assert.isTrue(await waitFor(isDefault), "which falls back too");
         });
 
+        // A click on a Ring rolls it, so it shows the pointer as the Trait roll does, not core's grab for .draggable
+        it("should show the pointer on the Ring and Trait roll buttons", async () => {
+          await sheet.render(true);
+          for (const action of ["roll-ring", "roll-trait"]) {
+            const button = sheet.element.querySelector(`[data-action="${action}"]`);
+            assert.equal(getComputedStyle(button).cursor, "pointer", action);
+          }
+        });
+
+        // The sorted column's direction arrow sits on the middle of the label, not above it
+        it("should center the sort direction arrow on its column label", async () => {
+          await actor.createEmbeddedDocuments("Item", [
+            createSkillData("Quench Sort Skill", 1, "agi")
+          ]);
+          await sheet.render(true);
+          const head = sheet.element.querySelector(
+            '[data-action="sort-items"][aria-pressed="true"]'
+          );
+          const arrow = head.querySelector("i");
+          const inkMiddle = (text, element, pseudo) => {
+            const style = getComputedStyle(element, pseudo);
+            const context = document.createElement("canvas").getContext("2d");
+            context.font = `${style.fontWeight} ${getComputedStyle(element).fontSize} ${style.fontFamily}`;
+            const metrics = context.measureText(text);
+            return (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+          };
+          const glyph = JSON.parse(getComputedStyle(arrow, "::before").content.split(" / ")[0]);
+          const offset =
+            inkMiddle(glyph, arrow, "::before") - inkMiddle(head.textContent.trim(), head);
+          assert.isAtMost(
+            Math.abs(offset),
+            2,
+            `the arrow sits ${offset.toFixed(1)} px off the label's middle`
+          );
+        });
+
         // #245: a School's special rules open from its Bio row, as every other row's do
         it("should open a School's special rules from its Bio row", async () => {
           const [school] = await actor.createEmbeddedDocuments("Item", [

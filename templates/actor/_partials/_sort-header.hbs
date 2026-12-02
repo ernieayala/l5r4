@@ -22,10 +22,11 @@ sort, { key, dir }, from getSortPrefs in module/services/sort-preferences.js; le
             {{/if}}
           >
             {{localize label}}
+            {{!-- Caret glyphs sit centered in their box, so the arrow lines up with the label; the sort glyphs sit high --}}
             {{#if (eq ../sort.dir "desc")}}
-              <i class="fa-solid fa-sort-down" inert></i>
+              <i class="fa-solid fa-caret-down" inert></i>
             {{else}}
-              <i class="fa-solid fa-sort-up" inert></i>
+              <i class="fa-solid fa-caret-up" inert></i>
             {{/if}}
           </button>
         {{else}}
