@@ -13,6 +13,7 @@ import { migrateActor, migrateWorld } from "../../../module/setup/migrations.js"
 import { migrateDocument } from "../../../module/setup/migrations/run-steps.js";
 import { ITEM_STEPS } from "../../../module/setup/migrations/steps.js";
 import { getMigrationSchema } from "../../../module/setup/migrations/utils/helpers.js";
+import { isAnsweringGmClient, onGmClientMessage } from "../../../module/services/gm-client.js";
 import { createTestNPC, createTestPC } from "../../fixtures/actor-fixtures.js";
 import { waitFor } from "../helpers.js";
 
@@ -292,6 +293,24 @@ export function registerMigrationEdgeCaseTests(quench) {
           );
           assert.equal(fresh.getFlag(SYS_ID, MIGRATION_FLAG), MIGRATION_SCHEMA, "made now");
           assert.equal(fresh._source.system.freeRaises, 2, "a current item is left alone");
+        });
+
+        // #263: of the active GM's clients, only the answering one converts a created document
+        it("should leave a created document to an earlier client of the same GM", async () => {
+          const earlier = { id: "quench-earlier-gm-client", startedAt: 0 };
+          onGmClientMessage({ ...earlier, type: "hello" }, game.user.id);
+          let old;
+          try {
+            assert.isFalse(isAnsweringGmClient(), "another GM client started first");
+            old = track(await Item.implementation.create(oldLuckyCharm("Other tab's charm")));
+            assert.isFalse(
+              await waitFor(() => isLuckyCharmMigrated(old), 1000),
+              "this client leaves it"
+            );
+          } finally {
+            onGmClientMessage({ ...earlier, type: "bye" }, game.user.id);
+          }
+          assert.equal(old._source.system.freeRaises, 2, "unconverted here");
         });
 
         it("should convert an old item dropped onto a current actor", async () => {
