@@ -161,6 +161,60 @@ export function registerPcSheetTests(quench) {
           }
         });
 
+        // #267: sorting writes only the viewer's own flags, so it stays pressable on a read-only sheet
+        it("should keep the sort headers pressable when core disables the sheet", async () => {
+          await actor.createEmbeddedDocuments("Item", [createSkillData("Kenjutsu", 2, "agi")]);
+          await sheet.render(true);
+          sheet._toggleDisabled(true);
+          const heads = [...sheet.element.querySelectorAll('[data-action="sort-items"]')];
+          assert.isNotEmpty(heads, "the lists have sort headers");
+          assert.isTrue(
+            heads.every(head => !head.disabled),
+            "every sort header stays enabled"
+          );
+          assert.isTrue(
+            sheet.element.querySelector('input[name="name"]').disabled,
+            "a field is not"
+          );
+          sheet._toggleDisabled(false);
+        });
+
+        // #267: a drop runs core's dropActorSheetData hook, and an Active Effect is copied as core copies it
+        it("should run the drop hook and copy a dropped Active Effect", async () => {
+          const other = await createTestPC({ name: "PC sheet: effect donor" });
+          try {
+            const [effect] = await other.createEmbeddedDocuments("ActiveEffect", [
+              { name: "Quench dropped effect" }
+            ]);
+            const drop = data => {
+              const dataTransfer = new DataTransfer();
+              dataTransfer.setData("text/plain", JSON.stringify(data));
+              return new DragEvent("drop", { dataTransfer });
+            };
+            const seen = [];
+            const hookId = Hooks.on("dropActorSheetData", (target, _sheet, data) => {
+              seen.push(data.type);
+              return data.type !== "Item";
+            });
+            try {
+              const copy = await sheet._onDrop(drop({ type: "ActiveEffect", uuid: effect.uuid }));
+              assert.equal(copy?.parent, actor, "copied onto the actor");
+              assert.exists(actor.effects.find(e => e.name === "Quench dropped effect"));
+              const before = actor.items.size;
+              assert.isFalse(
+                await sheet._onDrop(drop({ type: "Item", uuid: "Item.blockedByHook" })),
+                "the hook refuses it"
+              );
+              assert.equal(actor.items.size, before, "nothing added");
+            } finally {
+              Hooks.off("dropActorSheetData", hookId);
+            }
+            assert.deepEqual(seen, ["ActiveEffect", "Item"], "the hook saw both drops");
+          } finally {
+            await other.delete();
+          }
+        });
+
         it("should display actor name", async () => {
           await sheet.render(true);
           await new Promise(resolve => setTimeout(resolve, 100));
