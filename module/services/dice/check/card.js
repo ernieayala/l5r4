@@ -81,7 +81,9 @@ export async function renderCheckCard(system, roll, { actorId = "", used = {} } 
       .map(m => ({ label: m.label, text: formatModifier(m) })),
     roll: await roll.render(),
     damageButton: hit && !maneuvers.grapple ? (system.damage?.label ?? "") : "",
-    maneuverNotes: hit ? formatManeuverNotes(maneuvers) : formatUnhitManeuvers(maneuvers, success),
+    maneuverNotes: hit
+      ? formatManeuverNotes(maneuvers, Boolean(system.target?.uuid))
+      : formatUnhitManeuvers(maneuvers, success),
     contest: hit && Boolean(system.target?.uuid) && (maneuvers.knockdown || maneuvers.disarm),
     grappleButton: hit && Boolean(system.target?.uuid) && maneuvers.grapple,
     applyTarget: system.kind === "damage" ? system.target?.name : "",
@@ -248,13 +250,19 @@ function formatUnhitManeuvers(maneuvers, success) {
 
 /**
  * The lines a hit's maneuvers add to its card: what each did, and the Contested Strength roll Knockdown and Disarm
- * call for. A Called Shot's effect is the GM's (STAGE-10 decision 1).
+ * call for. A Called Shot's effect is the GM's (STAGE-10 decision 1). A grapple with no target can start no grapple
+ * card, so the card says how to go on (#257).
  * game-rules/38_maneuvers.md, p.86-87
+ * game-rules/40_grappling.md, p.88
  * @param {object} maneuvers
+ * @param {boolean} targeted - Whether the attack had a target
  * @returns {string[]}
  */
-function formatManeuverNotes(maneuvers) {
+function formatManeuverNotes(maneuvers, targeted) {
   const notes = [];
+  if (maneuvers.grapple && !targeted) {
+    notes.push(T("l5r4.ui.combat.grappleNoTarget"));
+  }
   if (maneuvers.calledShot) {
     notes.push(
       F("l5r4.ui.combat.calledShotNote", {

@@ -79,7 +79,7 @@ function bindGmAsk(form, check, update) {
  * @param {object} check - From buildCheck
  * @param {object} choices - The dialog's values
  * @returns {{terms: object, payment: {maneuvers: object, cost: number, affordable: boolean}, free: number,
- *   tn: number}} `free` is the Free Raises left to pay for maneuvers
+ *   tn: number|null}} `free` is the Free Raises left to pay for maneuvers; `tn` is null for an attack with no TN
  */
 function getAttackTerms(check, choices) {
   const chosen = buildChosenTerms(check, choices);
@@ -119,12 +119,11 @@ function updateManeuverCost(form, check, attack) {
   const fromFree = Math.min(cost, free);
   const line = form.querySelector("[data-maneuver-cost]");
   line.hidden = cost === 0;
-  line.textContent = F("l5r4.ui.combat.maneuverCost", {
-    cost,
-    free: fromFree,
-    raises: cost - fromFree,
-    tn
-  });
+  // An attack with no TN names none, as its card does (#237, #257)
+  line.textContent = F(
+    tn === null ? "l5r4.ui.combat.maneuverCostNoTn" : "l5r4.ui.combat.maneuverCost",
+    { cost, free: fromFree, raises: cost - fromFree, tn }
+  );
   const warning = form.querySelector("[data-maneuver-short]");
   warning.hidden = affordable;
   // An Unskilled Roll takes no Raises, so the reason is the Skill, not the count (#237)

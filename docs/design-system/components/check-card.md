@@ -45,7 +45,7 @@ A card records what its buttons did as note lines, and its buttons stay as they 
 | --- | --- | --- |
 | Roll against a TN | `skill`, `trait`, `ring`, `spell`, `maho` | TN line; Honor Roll button on a failure |
 | Roll with no TN | any, `tn.effective` null | No TN line |
-| Attack | `attack` | Target in the title; "Missed" in place of "Failure"; damage, contest, and grapple buttons on a hit; maneuver notes on a hit, the declared maneuvers failed on a miss, and listed with no TN (`l5r4.ui.combat.maneuversDeclared`, #237) |
+| Attack | `attack` | Target in the title; "Missed" in place of "Failure"; damage, contest, and grapple buttons on a hit; maneuver notes on a hit, the declared maneuvers failed on a miss, and listed with no TN (`l5r4.ui.combat.maneuversDeclared`, #237); a Grapple hit with no target says how to go on (`l5r4.ui.combat.grappleNoTarget`, #257) |
 | Damage | `damage` | No TN line; damage sources note; Apply buttons |
 
 ## States
