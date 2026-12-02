@@ -772,6 +772,32 @@ export function registerRulesTests(quench) {
           })
         );
 
+        // #259, Ernie's ruling (#174): a weapon's Cost rule prices purchases while the weapon is carried
+        it(
+          "should price a Skill with a carried weapon's Cost rule",
+          clean(async () => {
+            const actor = track(await createTestPC({ name: "Rule engine: weapon Cost" }));
+            await actor.createEmbeddedDocuments("Item", [createSkillData("Kenjutsu", 3, "agi")]);
+            const spent = () =>
+              actor.system._xp.entries
+                .filter(e => e.type === "skill" && e.name === "Kenjutsu")
+                .reduce((sum, e) => sum + e.delta, 0);
+            const before = spent();
+            await actor.createEmbeddedDocuments("Item", [
+              {
+                name: "Quench Nemuranai",
+                type: "weapon",
+                system: {
+                  associatedSkill: "Kenjutsu",
+                  rules: [{ key: "Cost", selector: "skill:kenjutsu", value: "@cost - 1" }]
+                }
+              }
+            ]);
+            assert.isAbove(before, 0, "Kenjutsu 3 was bought");
+            assert.isBelow(spent(), before, "each rank costs 1 less");
+          })
+        );
+
         // #258: a choice not yet made is named by its prompt, so no pack item's summary shows a placeholder
         it(
           "should name open choices by their prompts on every pack item",

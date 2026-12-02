@@ -7,7 +7,7 @@
  * A rule whose value does not resolve is skipped and reported in `errors`; one bad rule never stops the rest.
  */
 
-import { BAG_KINDS } from "../config/rule-keys.js";
+import { BAG_KINDS, CARRIED_BAG_KEYS } from "../config/rule-keys.js";
 import { hasOptionPrefix, testPredicate } from "./predicate.js";
 import { buildRuleRollData, getRuleValue } from "./rule-values.js";
 import { toSelector } from "./selectors.js";
@@ -404,7 +404,8 @@ function applyMatchingRules({ entries, keys, options, errors }, fn) {
 
 /**
  * The bag entry for one rule: its resolved numbers, predicate (tested again when a roll reads it, with the
- * target's options), and label.
+ * target's options), label, and the weapon whose rolls alone it reaches. A weapon's Cost and OpponentModifier rules
+ * reach no roll of its own, so they apply while it is carried (#174, #259).
  * @param {object} rule
  * @param {RuleEntry} entry
  * @param {BagResolvers} resolve
@@ -415,7 +416,7 @@ function buildBagEntry(rule, entry, resolve) {
     label: rule.label || entry.source,
     source: entry.source,
     predicate: rule.predicate,
-    weaponId: entry.weaponId ?? null
+    weaponId: CARRIED_BAG_KEYS.includes(rule.key) ? null : (entry.weaponId ?? null)
   };
   if (!Object.hasOwn(BAG_ENTRY_BUILDERS, rule.key)) {
     throw new Error(`No bag entry for ${rule.key}`);

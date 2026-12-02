@@ -69,6 +69,14 @@ export const BAG_KINDS = Object.freeze({
 });
 
 /**
+ * Bag keys whose rules no roll of the carrier's own reads: a Cost prices a purchase, and an OpponentModifier changes
+ * rolls made against the carrier. On a weapon they apply while it is carried, not only to rolls made with it
+ * (Ernie's ruling, #174; #259).
+ * @type {ReadonlyArray<string>}
+ */
+export const CARRIED_BAG_KEYS = Object.freeze(["Cost", "OpponentModifier"]);
+
+/**
  * Maneuvers whose Raise cost a RaiseRule can change (module/utils/damage.js, getManeuverCost).
  * game-rules/38_maneuvers.md, p.86-87
  * @type {ReadonlyArray<string>}

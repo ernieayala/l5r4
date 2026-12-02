@@ -30,7 +30,7 @@ A rule the system cannot use shows its error in red above its fields until it is
 
 Text that is not a JSON list of objects with a `"key"` is not saved, and an error says why. A rule whose fields are wrong (an unknown key, a field the key does not have such as a misspelled `rnage`, a missing selector, a formula that does not parse) shows its error in the Rules tab and is skipped, with a warning in the browser console naming the item. Clearing a number-or-formula field in the form puts back its default.
 
-Rules on an item apply while the item is on the character. Armor's rules apply only while it is worn. A weapon's roll rules (the ones a roll reads, such as `RollModifier` and `TNModifier`) apply only to rolls made with that weapon: its attacks and its damage. Its other rules apply while it is on the character. A kata's, kiho's, or tattoo's rules apply only while it is active, an always-active tattoo's while it is owned (see **Kata and kiho**). Rules on an Active Effect apply while the effect is active; a macro or module can put rules on an effect through `system.rules`.
+Rules on an item apply while the item is on the character. Armor's rules apply only while it is worn. A weapon's roll rules (the ones a roll reads, such as `RollModifier` and `TNModifier`) apply only to rolls made with that weapon: its attacks and its damage. Its other rules, `Cost` and `OpponentModifier` among them, apply while it is on the character. A kata's, kiho's, or tattoo's rules apply only while it is active, an always-active tattoo's while it is owned (see **Kata and kiho**). Rules on an Active Effect apply while the effect is active; a macro or module can put rules on an effect through `system.rules`.
 
 ### Fields every rule has
 
