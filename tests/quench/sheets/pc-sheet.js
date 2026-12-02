@@ -139,6 +139,28 @@ export function registerPcSheetTests(quench) {
           assert.include(row.textContent, "Quench starting Honor");
         });
 
+        // #265: gear with special rules and no description opens them from its row too
+        it("should open the special rules of a weapon, armor, and item from their rows", async () => {
+          const gear = await actor.createEmbeddedDocuments("Item", [
+            { name: "Quench Kusarigama", type: "weapon", system: { specialRules: "Quench chain" } },
+            {
+              name: "Quench Riding Armor",
+              type: "armor",
+              system: { specialRules: "Quench mount" }
+            },
+            { name: "Quench Poison", type: "commonItem", system: { specialRules: "Quench venom" } }
+          ]);
+          await sheet.render(true);
+          for (const item of gear) {
+            const row = sheet.element.querySelector(`[data-item-id="${item.id}"]`);
+            assert.exists(
+              row?.querySelector('[data-action="expand-item"]'),
+              `${item.type} expands`
+            );
+            assert.include(row.textContent, item.system.specialRules, `${item.type} shows them`);
+          }
+        });
+
         it("should display actor name", async () => {
           await sheet.render(true);
           await new Promise(resolve => setTimeout(resolve, 100));
