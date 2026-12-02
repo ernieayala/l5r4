@@ -7,6 +7,19 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
+## [4.0.4] - 2026-12-02
+
+4.0.4 fixes the item sheet's Name field and translates the text added since 4.0.0. It needs the same Foundry VTT 14.370 or later.
+
+### Fixed
+
+- Clearing an item's Name field keeps the old name, and later edits on the item sheet save (#270)
+- Actor sheets lose two "no permission" warnings that could never show: Foundry already refuses a drop on a sheet the user cannot edit (#272)
+
+### Translations
+
+- German, Spanish, French, Brazilian Portuguese, and Russian translate the 185 strings added in 4.0.1 through 4.0.3. These are machine translations that use each language's existing game terms; native speakers, please review them (#271)
+
 ## [4.0.3] - 2026-12-02
 
 4.0.3 fixes what a second code review after 4.0.2 found. It needs the same Foundry VTT 14.370 or later. Page numbers are the Core Rulebook's printed pages.
