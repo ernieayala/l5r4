@@ -215,7 +215,7 @@ async function applyContestReplacement({ originalId, rollId }, user) {
   const replaces =
     Boolean(attack) &&
     roll?.type === "roll" &&
-    [roll.system.honorRollOf, roll.system.rerollOf].includes(original.id) &&
+    roll.system.isReplacementOf(original.id) &&
     roll.system.actorUuid === original.system.actorUuid &&
     canActFor(user, actor);
   if (!replaces) {

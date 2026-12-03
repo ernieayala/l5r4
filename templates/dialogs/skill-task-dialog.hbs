@@ -1,0 +1,52 @@
+{{!-- The GM's Skill task (module/services/skill-task-dialog.js, askSkillTask; #276, #277). formId: an id unique to this open dialog; skills: the participants' Skill names; traits: {value, label} pairs, the Void Ring last; kinds: {value, label} pairs; participants: {uuid, name} per selected character --}}
+<div class="l5r4-skill-task-dialog">
+  <div class="form-group">
+    <label for="{{formId}}-label">{{localize "l5r4.ui.skillTask.name"}}</label>
+    <input type="text" id="{{formId}}-label" name="label" />
+  </div>
+  <div class="form-group">
+    <label for="{{formId}}-skill">{{localize "l5r4.ui.skillTask.skill"}}</label>
+    <input type="text" id="{{formId}}-skill" name="skill" list="{{formId}}-skills" autofocus />
+    <datalist id="{{formId}}-skills">
+      {{#each skills}}<option value="{{this}}"></option>{{/each}}
+    </datalist>
+  </div>
+  <div class="form-group">
+    <label for="{{formId}}-trait">{{localize "l5r4.ui.skillTask.trait"}}</label>
+    <select id="{{formId}}-trait" name="trait">
+      <option value="">{{localize "l5r4.ui.skillTask.pickTrait"}}</option>
+      {{selectOptions traits}}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="{{formId}}-tn">{{localize "l5r4.ui.skillTask.tn"}}</label>
+    <input type="number" id="{{formId}}-tn" name="tn" min="0" step="1" />
+  </div>
+  <div class="form-group">
+    <label for="{{formId}}-cooperative">{{localize "l5r4.ui.skillTask.cooperative"}}</label>
+    <select id="{{formId}}-cooperative" name="cooperative">{{selectOptions kinds}}</select>
+  </div>
+  <div class="form-group">
+    <label for="{{formId}}-roller">{{localize "l5r4.ui.skillTask.roller"}}</label>
+    <select id="{{formId}}-roller" name="roller">
+      {{#each participants}}<option value="{{uuid}}">{{name}}</option>{{/each}}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="{{formId}}-cumulative">{{localize "l5r4.ui.skillTask.cumulative"}}</label>
+    <input type="checkbox" id="{{formId}}-cumulative" name="cumulative" />
+  </div>
+  <div class="form-group">
+    <label for="{{formId}}-total">{{localize "l5r4.ui.skillTask.total"}}</label>
+    <input type="number" id="{{formId}}-total" name="total" min="0" step="1" />
+  </div>
+  <fieldset class="l5r4-check-dialog-group">
+    <legend>{{localize "l5r4.ui.skillTask.participants"}}</legend>
+    {{#each participants}}
+      <div class="form-group">
+        <label for="{{../formId}}-participant-{{@index}}">{{name}}</label>
+        <input type="checkbox" id="{{../formId}}-participant-{{@index}}" name="participant.{{@index}}" checked />
+      </div>
+    {{/each}}
+  </fieldset>
+</div>

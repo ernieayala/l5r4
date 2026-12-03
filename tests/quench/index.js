@@ -70,6 +70,7 @@ import { registerItemManagementWorkflowTests } from "./workflows/item-management
 import { registerStatusEffectsWorkflowTests } from "./workflows/status-effects-workflow.js";
 import { registerStatusEffectsAllRollsTests } from "./workflows/status-effects-all-rolls.js";
 import { registerFearWorkflowTests } from "./workflows/fear-workflow.js";
+import { registerSkillTaskTests } from "./workflows/skill-task.js";
 import { registerRestRecoveryWorkflowTests } from "./workflows/rest-recovery-workflow.js";
 import { registerNpcWorkflowTests } from "./workflows/npc-workflows.js";
 import { registerChatSystemWorkflowTests } from "./workflows/chat-system-workflow.js";
@@ -209,6 +210,7 @@ export async function registerQuenchTests(quench) {
   registerStatusEffectsWorkflowTests(api);
   registerStatusEffectsAllRollsTests(api);
   registerFearWorkflowTests(api);
+  registerSkillTaskTests(api);
   registerRestRecoveryWorkflowTests(api);
   registerNpcWorkflowTests(api);
   registerChatSystemWorkflowTests(api);

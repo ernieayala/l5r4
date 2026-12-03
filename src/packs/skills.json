@@ -258,8 +258,34 @@
     { "name": "War Fan", "type": "skill", "folder": "Bugei Skills", "page": 142, "coverage": "partial", "system": { "type": "bugei", "trait": "agi", "mastery3": "No off-hand penalty with a war fan.", "mastery5": "Armor TN +1 while using a war fan.", "mastery7": "Armor TN +3 while using a war fan." } },
     { "name": "Animal Handling", "type": "skill", "folder": "Merchant Skills", "page": 143, "coverage": "partial", "system": { "type": "merch", "trait": "awa", "availableEmphases": ["Dogs", "Horses", "Falcons"], "mastery3": "May train dogs, horses, or falcons for others to use.", "mastery5": "Its trained animals still held attack on command; a badly hurt one flees.", "mastery7": "Its trained animals obey commands given without words." } },
     { "name": "Commerce", "type": "skill", "folder": "Merchant Skills", "page": 143, "coverage": "partial", "system": { "type": "merch", "trait": "int", "availableEmphases": ["Appraisal", "Mathematics"], "mastery5": "May move the price of an item bought or sold by up to 20%." } },
-    { "name": "Engineering", "type": "skill", "folder": "Merchant Skills", "page": 143, "coverage": "partial", "system": { "type": "merch", "trait": "int", "availableEmphases": ["Construction", "Siege"], "specialRules": "Counts as a Craft Skill where an effect names Craft Skills.", "mastery5": "+5 on its Cooperative or Cumulative rolls." } },
-    { "name": "Sailing", "type": "skill", "folder": "Merchant Skills", "page": 144, "coverage": "partial", "system": { "type": "merch", "trait": "agi", "availableEmphases": ["Knot-work", "Navigation"], "specialRules": "Rolled with Agility or Intelligence. Counts as a Craft Skill where an effect names Craft Skills.", "mastery5": "+5 on its Cooperative or Cumulative rolls." } },
+    {
+      "name": "Engineering",
+      "type": "skill",
+      "folder": "Merchant Skills",
+      "page": 143,
+      "coverage": "partial",
+      "system": {
+        "type": "merch",
+        "trait": "int",
+        "availableEmphases": ["Construction", "Siege"],
+        "specialRules": "Counts as a Craft Skill where an effect names Craft Skills.",
+        "rules": [{ "key": "RollModifier", "selector": "skill:engineering", "total": 5, "predicate": [{ "gte": ["skill:engineering", 5] }, { "or": ["task:cooperative", "task:cumulative"] }] }]
+      }
+    },
+    {
+      "name": "Sailing",
+      "type": "skill",
+      "folder": "Merchant Skills",
+      "page": 144,
+      "coverage": "partial",
+      "system": {
+        "type": "merch",
+        "trait": "agi",
+        "availableEmphases": ["Knot-work", "Navigation"],
+        "specialRules": "Rolled with Agility or Intelligence. Counts as a Craft Skill where an effect names Craft Skills.",
+        "rules": [{ "key": "RollModifier", "selector": "skill:sailing", "total": 5, "predicate": [{ "gte": ["skill:sailing", 5] }, { "or": ["task:cooperative", "task:cumulative"] }] }]
+      }
+    },
     { "name": "Craft: Armorsmithing", "type": "skill", "folder": "High Skills", "page": 143, "coverage": "full", "system": { "type": "high", "trait": "int" } },
     { "name": "Craft: Blacksmithing", "type": "skill", "folder": "Merchant Skills", "page": 143, "coverage": "full", "system": { "type": "merch", "trait": "int" } },
     { "name": "Craft: Bowyer", "type": "skill", "folder": "High Skills", "page": 143, "coverage": "full", "system": { "type": "high", "trait": "int" } },

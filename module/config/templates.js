@@ -75,6 +75,9 @@ export const APP_TEMPLATES = Object.freeze({
  * @property {string} choice - A choice prompt: a label and a select
  * @property {string} disadvantageCap - The XP manager's Disadvantage XP cap prompt
  * @property {string} customEmphasis - The Emphasis manager's prompt for a custom Emphasis name
+ * @property {string} keptDice - A check card's choice of which dice to keep
+ * @property {string} skillTask - The GM's Skill task: a Cooperative or Cumulative roll for chosen characters
+ * @property {string} taskAdjust - The GM's change to what a Cumulative task still needs
  */
 export const DIALOG_TEMPLATES = Object.freeze({
   check: `${PATHS.templates}/dialogs/check-dialog.hbs`,
@@ -87,7 +90,10 @@ export const DIALOG_TEMPLATES = Object.freeze({
   confirm: `${PATHS.templates}/dialogs/confirm-dialog.hbs`,
   choice: `${PATHS.templates}/dialogs/choice-dialog.hbs`,
   disadvantageCap: `${PATHS.templates}/dialogs/disadvantage-cap-dialog.hbs`,
-  customEmphasis: `${PATHS.templates}/dialogs/custom-emphasis-dialog.hbs`
+  customEmphasis: `${PATHS.templates}/dialogs/custom-emphasis-dialog.hbs`,
+  keptDice: `${PATHS.templates}/dialogs/kept-dice-dialog.hbs`,
+  skillTask: `${PATHS.templates}/dialogs/skill-task-dialog.hbs`,
+  taskAdjust: `${PATHS.templates}/dialogs/task-adjust-dialog.hbs`
 });
 
 /**
@@ -243,6 +249,9 @@ export const PRELOAD_TEMPLATES = Object.freeze([
   `${PATHS.templates}/dialogs/ledger-dialog.hbs`,
   `${PATHS.templates}/dialogs/confirm-dialog.hbs`,
   `${PATHS.templates}/dialogs/choice-dialog.hbs`,
+  `${PATHS.templates}/dialogs/kept-dice-dialog.hbs`,
+  `${PATHS.templates}/dialogs/skill-task-dialog.hbs`,
+  `${PATHS.templates}/dialogs/task-adjust-dialog.hbs`,
 
   // Application Templates
   `${PATHS.templates}/apps/armor-config.hbs`,

@@ -1,0 +1,8 @@
+{{!-- The GM's change to what a Cumulative task still needs (module/services/skill-task-dialog.js, askTaskAdjust; #277). formId: an id unique to this open dialog --}}
+<div class="l5r4-task-adjust-dialog">
+  <div class="form-group">
+    <label for="{{formId}}-value">{{localize "l5r4.ui.skillTask.adjustValue"}}</label>
+    <input type="number" id="{{formId}}-value" name="value" step="1" autofocus />
+  </div>
+  <p class="hint">{{localize "l5r4.ui.skillTask.adjustValueHint"}}</p>
+</div>

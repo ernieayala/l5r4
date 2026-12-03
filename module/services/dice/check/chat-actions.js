@@ -7,11 +7,17 @@
  * game-rules/29_types_of_rolls.md, p.80
  */
 
-import { CHAT_TEMPLATES } from "../../../config/templates.js";
+import { CHAT_TEMPLATES, DIALOG_TEMPLATES } from "../../../config/templates.js";
 import { F, T } from "../../../utils/localization.js";
 import { toInt } from "../../../utils/type-coercion.js";
 import { getContestResult, getCheckResult, getPoolFormula } from "../../../utils/check.js";
-import { hideUnusable } from "../../../utils/dom.js";
+import { hideUnusable, on } from "../../../utils/dom.js";
+import {
+  buildKeptResults,
+  getKeepChoiceRefusal,
+  getKeepableDice
+} from "../../../utils/kept-dice.js";
+import { askPrompt, bindSubmitCheck } from "../../dialog.js";
 import { applyEffectAnywhere } from "../../effects/apply.js";
 import { rollDamageFromAttack } from "../../combat/damage-roll.js";
 import { applyReroll } from "../../combat/replacement.js";
@@ -45,30 +51,45 @@ export async function rollAgainKeepBetter(message) {
   if (!canAct(actor)) {
     return null;
   }
-  const source = message.system.toObject();
-  const roll = new foundry.dice.Roll(getPoolFormula(source.pool));
+  const roll = new foundry.dice.Roll(getPoolFormula(message.system.pool));
   await roll.evaluate();
-  const kept = roll.total >= source.outcome.total ? roll : message.rolls[0];
-  const outcome = getCheckResult(kept.total, source.tn.effective);
-  const system = {
-    ...source,
-    label: F("l5r4.ui.check.rerolledLabel", { label: source.label }),
-    outcome: {
-      total: kept.total,
-      success: outcome?.success ?? null,
-      margin: outcome?.margin ?? null
-    },
+  const kept = roll.total >= message.system.outcome.total ? roll : message.rolls[0];
+  return postReplacingRoll(message, foundry.dice.Roll.fromData(kept.toJSON()), {
+    label: F("l5r4.ui.check.rerolledLabel", { label: message.system.label }),
     rerollOf: message.id
-  };
-  const content = await renderCheckCard(system, kept, { actorId: actor.id });
-  const posted = await foundry.dice.Roll.fromData(kept.toJSON()).toMessage({
-    type: "roll",
-    system,
-    speaker: message.speaker,
-    content
   });
-  await applyReroll(message, posted);
-  return posted;
+}
+
+/**
+ * Keep other dice of a roll: the roller (or the GM) ticks which of the same dice count, as many as the roll keeps, and
+ * a card with that total posts. Keeping the highest is the usual choice, not a rule; a player may keep lower dice, even
+ * to fail (#275). The new card takes the original's place in the duel, grapple, Fear test, or contest that recorded
+ * it; choosing again on it undoes the choice.
+ * game-rules/23_roll_and_keep.md, p.75
+ * @param {ChatMessage} message - A `roll` message
+ * @returns {Promise<ChatMessage|null>} The new card, or null when the dialog is closed or the user may not choose
+ */
+export async function postKeptDiceChoice(message) {
+  const actor = rollActor(message);
+  if (!canAct(actor)) {
+    return null;
+  }
+  const roll = message.rolls[0];
+  const chosen = await askKeptDice(message.system.label, roll.dice[0].results);
+  if (!chosen) {
+    return null;
+  }
+  const data = roll.toJSON();
+  const term = roll.terms.indexOf(roll.dice[0]);
+  data.terms[term].results = buildKeptResults(data.terms[term].results, chosen);
+  const kept = foundry.dice.Roll.fromData(data);
+  kept._total = kept._evaluateTotal();
+  // A card whose dice were chosen already keeps its label, so choosing again adds no second suffix
+  const { label, keptDiceOf } = message.system;
+  return postReplacingRoll(message, kept, {
+    label: keptDiceOf ? label : F("l5r4.ui.check.keptDice.label", { label }),
+    keptDiceOf: message.id
+  });
 }
 
 /**
@@ -146,7 +167,8 @@ export async function applyConditionFromMessage(message, index) {
 }
 
 /**
- * Wire a rendered `roll` card's damage, condition, and Honor Roll buttons, shown only to the roller's owner (#112).
+ * Wire a rendered `roll` card's damage, condition, and Honor Roll buttons, shown only to the roller's owner (#112), and
+ * its Choose kept dice button, shown to the roller's owner and the GM (#275).
  * @param {ChatMessage} message
  * @param {HTMLElement} html
  */
@@ -162,20 +184,15 @@ export function bindCheckCard(message, html) {
     () => isRollers
   );
   hideUnusable(html, "[data-action='honor-roll']", () => isRollers && canCallHonor(actor));
-  html.querySelector("[data-action='check-damage']")?.addEventListener("click", event => {
-    event.preventDefault();
-    rollDamageFromMessage(message, { askForOptions: !event.shiftKey });
-  });
-  for (const button of html.querySelectorAll("[data-action='apply-condition']")) {
-    button.addEventListener("click", event => {
-      event.preventDefault();
-      applyConditionFromMessage(message, toInt(event.currentTarget.dataset.index));
-    });
-  }
-  html.querySelector("[data-action='honor-roll']")?.addEventListener("click", event => {
-    event.preventDefault();
-    rollHonor(message);
-  });
+  hideUnusable(html, "[data-action='choose-kept-dice']", () => isRollers || game.user.isGM);
+  onCardButton(html, "check-damage", event =>
+    rollDamageFromMessage(message, { askForOptions: !event.shiftKey })
+  );
+  onCardButton(html, "apply-condition", (_event, button) =>
+    applyConditionFromMessage(message, toInt(button.dataset.index))
+  );
+  onCardButton(html, "honor-roll", () => rollHonor(message));
+  onCardButton(html, "choose-kept-dice", () => postKeptDiceChoice(message));
 }
 
 /**
@@ -243,4 +260,81 @@ function canAct(actor) {
  */
 function canCallHonor(actor) {
   return hasHonorRollLeft(actor) || (game.user.isGM && hasHonorToCall(actor));
+}
+
+/**
+ * Run a card button's action on its click, the link's own navigation prevented.
+ * @param {HTMLElement} html - The rendered card
+ * @param {string} action - The buttons' `data-action`
+ * @param {function(MouseEvent, HTMLElement): unknown} handler - Gets the click and the button
+ */
+function onCardButton(html, action, handler) {
+  on(html, "click", {
+    selector: `[data-action='${action}']`,
+    handler: (event, button) => {
+      event.preventDefault();
+      handler(event, button);
+    }
+  });
+}
+
+/**
+ * Ask which dice to keep: each die the roller may keep, the kept ones ticked; Keep these dice waits until exactly as
+ * many are ticked as the roll keeps.
+ * game-rules/23_roll_and_keep.md, p.75
+ * @param {string} label - The roll's label, for the title
+ * @param {object[]} results - The roll's die results
+ * @returns {Promise<number[]|null>} The kept dice by index into the results, or null when the dialog is closed
+ */
+async function askKeptDice(label, results) {
+  const dice = getKeepableDice(results).map((die, i) => ({ ...die, number: i + 1 }));
+  const keep = dice.filter(die => die.kept).length;
+  const chosenOf = form =>
+    dice.filter(die => form.elements[`die.${die.index}`].checked).map(die => die.index);
+  return askPrompt({
+    window: { title: F("l5r4.ui.check.keptDice.title", { label }) },
+    content: await foundry.applications.handlebars.renderTemplate(DIALOG_TEMPLATES.keptDice, {
+      formId: foundry.utils.randomID(),
+      keep,
+      dice
+    }),
+    ok: {
+      label: T("l5r4.ui.check.keptDice.set"),
+      callback: (_event, button) => chosenOf(button.form)
+    },
+    render: (_event, dialog) =>
+      bindSubmitCheck(dialog.element.querySelector("form"), form =>
+        getKeepChoiceRefusal(chosenOf(form), results)
+          ? F("l5r4.ui.check.keptDice.count", { keep })
+          : ""
+      ),
+    rejectClose: false,
+    modal: true
+  });
+}
+
+/**
+ * Post a roll that takes another's place: the original's context with a new label and the new total's outcome, linked
+ * to the original by the given field, then put in the original's place wherever it was recorded (#169).
+ * @param {ChatMessage} message - The roll replaced
+ * @param {Roll} roll - The evaluated roll that replaces it
+ * @param {{label: string, rerollOf?: string, keptDiceOf?: string}} changes - The label and the link to the original
+ * @returns {Promise<ChatMessage>}
+ */
+async function postReplacingRoll(message, roll, changes) {
+  const source = message.system.toObject();
+  const outcome = getCheckResult(roll.total, source.tn.effective);
+  const system = {
+    ...source,
+    ...changes,
+    outcome: {
+      total: roll.total,
+      success: outcome?.success ?? null,
+      margin: outcome?.margin ?? null
+    }
+  };
+  const content = await renderCheckCard(system, roll, { actorId: rollActor(message)?.id ?? "" });
+  const posted = await roll.toMessage({ type: "roll", system, speaker: message.speaker, content });
+  await applyReroll(message, posted);
+  return posted;
 }

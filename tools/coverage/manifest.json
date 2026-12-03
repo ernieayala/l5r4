@@ -311,8 +311,23 @@
     {
       "file": "30_skill_rolls_expanded.md",
       "pages": "81",
+      "status": "automated",
+      "code": [
+        "module/services/skill-task-card.js",
+        "module/services/skill-task-dialog.js",
+        "module/services/skill-task.js",
+        "module/utils/skill-task.js"
+      ],
+      "tests": [
+        "tests/quench/workflows/skill-task.js",
+        "tests/unit/utils/skill-task.test.js"
+      ]
+    },
+    {
+      "file": "30_skill_rolls_expanded.md",
+      "pages": "81",
       "status": "manual",
-      "decision": "roadmap/AUTOMATION.md §4: a GM or player choice the system prompts for and never resolves"
+      "decision": "roadmap/AUTOMATION.md §4: a GM or player choice the system prompts for and never resolves (the +10 TN of a second attempt stays the GM's)"
     },
     {
       "file": "31_combat_round.md",
