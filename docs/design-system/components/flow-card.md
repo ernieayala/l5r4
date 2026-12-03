@@ -8,7 +8,7 @@ A card that runs a flow of several steps, an iaijutsu duel, a grapple, a group's
 | Flows | `module/services/combat/duel.js`, `module/services/combat/grapple.js`, `module/services/fear-card.js`, and `module/services/skill-task.js`, each with its `render`, registered with `registerFlow` (`module/services/combat/flow.js`) |
 | Posted by | `startFlow` (`module/services/combat/flow.js`), always on the GM's client: a duel and a Skill task from the GM's controls (`startSkillTask` (`module/services/skill-task.js`)), a grapple and a Fear test through their GM queries (`startGrapple` (`module/services/combat/grapple-start.js`), `startFearTest` (`module/services/fear-card.js`)), since a card a player wrote takes no steps (#162, #250) |
 | Stored in | `flags.l5r4-enhanced.flow` (fixed flag): the flow's name and state |
-| Wired by | `bindFlowCards` (`module/services/combat/flow.js`): each `[data-flow-action]` calls the flow's `click` with the button and whether Shift was held, then `requestStep` |
+| Wired by | `bindFlowCards` (`module/services/combat/flow.js`): each `[data-flow-action]` calls the flow's `click` with the button and whether Shift was held, then `requestStep`; each `[data-flow-gm]`, shown to the GM only, sends Redo or End as it is, and any other GM button asks the flow's `gmClick` for its step first (`onFlowGmClick`) |
 | SCSS | `.l5r4-flow-card` (`scss/components/_flow-card.scss`); its note lines share the chat card shell's italic (`scss/components/_chat-card.scss`) |
 | Quench | `l5r4-enhanced.combat`; the Fear card in `l5r4-enhanced.workflows.fear-workflow`; the Skill task in `l5r4-enhanced.workflows.skill-task` |
 
@@ -30,7 +30,7 @@ All classes and attributes are fixed names ([chat card](chat-card.md#fixed-names
 | Duel | `roll` "Roll for {name}" and `concede` "{name} concedes" per duelist while the stage allows; at the Strike, `concede` reads "{name} yields" for the duelist a first strike hit (`buildDuelButtons`, `canConcede` (`module/services/combat/duel.js`)) |
 | Grapple | `control` "Control roll: {name}" for each side that has not rolled, and `hit`, `throw`, `break`, `pass` for the side in control, until the grapple is over (`render` (`module/services/combat/grapple.js`)) |
 | Fear | `roll` "Roll for {name}" for each character who has not rolled, through the check dialog, Shift skipping it; the log has one line per result; the GM's End reads "Roll for the rest" and rolls them with no dialog (`render`, `end` (`module/services/fear-card.js`)) |
-| Skill task | `roll` "Roll for {name}" for each participant who rolls and has not: the one roller, or everyone. The roll goes through the check dialog, the Cooperative bonus a modifier there, and Shift skips the dialog. A line says who helps whom; the log has one line per result; the GM's End reads "Close task" (`render` (`module/services/skill-task.js`), #276) |
+| Skill task | `roll` "Roll for {name}" for each participant who may roll: the single roller, or everyone, once each, or again and again in a Cumulative task until nothing remains. The roll goes through the check dialog, the Cooperative bonus a modifier there, and Shift skips the dialog. A line says who helps whom and, in a Cumulative task, the TN that remains; the log has one line per roll, and says whether it counts. The GM's buttons: "Change the remaining TN" (Cumulative), "Add the selected tokens", "Remove {name}" per participant, Redo, and End reading "Close task" (`buildTaskCardContext` (`module/services/skill-task-card.js`), #276, #277) |
 | Over | No buttons; the stage reads done or over |
 
 ## States
@@ -53,7 +53,7 @@ Context from each flow's `render(state)`:
 | `stage` | string | The stage, localized |
 | `lines` | string[] | Finished sentences |
 | `buttons` | `{ action, label, data }[]` | `action` fills `data-flow-action`; `data` fills both `data-duelist` and `data-side` |
-| `gm` | `{ redo, end, endLabel? }` | Which of the GM's corrections show; `endLabel` names End when the flow's `end` does more than stop it, as the Fear card's "Roll for the rest" |
+| `gm` | `{ redo, end, endLabel?, actions? }` | Which of the GM's corrections show; `endLabel` names End when the flow's `end` does more than stop it, as the Fear card's "Roll for the rest"; `actions`, `{ action, label, data }[]`, adds GM buttons before Redo, `action` filling `data-flow-gm` and `data` `data-side`, each run through the flow's `gmClick` (the Skill task's) |
 
 ## Tokens
 

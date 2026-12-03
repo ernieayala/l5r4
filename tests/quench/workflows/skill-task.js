@@ -84,9 +84,9 @@ export function registerSkillTaskTests(quench) {
         });
 
       /** Press a participant's Roll button through the check dialog, and wait for the card to record it. */
-      const rollFrom = async (card, side) => {
+      const rollFrom = async (card, side, values = {}) => {
         const recorded = stateOf(card).results.length;
-        const answered = answerCheckDialog({});
+        const answered = answerCheckDialog(values);
         (await buttonOf(card, `[data-flow-action='roll'][data-side='${side}']`)).click();
         const labels = await answered;
         assert.isTrue(
@@ -188,6 +188,11 @@ export function registerSkillTaskTests(quench) {
                 set("cooperative", "single");
                 set("participant.1", false);
                 set("participant.0", false);
+                // A Cumulative task needs its total TN, and one character is enough (#277)
+                set("cooperative", "none");
+                set("cumulative", true);
+                set("total", "30");
+                set("participant.0", true);
                 app.close();
                 resolve();
               });
@@ -195,12 +200,17 @@ export function registerSkillTaskTests(quench) {
             const asked = askSkillTask(climbers.slice(0, 2));
             await read;
             assert.isNull(await asked, "closing it posts nothing");
+            const refusal = key => game.i18n.localize(`l5r4.ui.skillTask.${key}`);
             assert.deepEqual(refusals, [
-              game.i18n.localize("l5r4.ui.skillTask.needTrait"),
-              game.i18n.localize("l5r4.ui.skillTask.needKind"),
+              refusal("needTrait"),
+              refusal("needKind"),
               "",
-              game.i18n.localize("l5r4.ui.skillTask.needTwo"),
-              game.i18n.localize("l5r4.ui.skillTask.needTwo")
+              refusal("needTwo"),
+              refusal("needOne"),
+              refusal("needKind"),
+              refusal("needTotal"),
+              refusal("needOne"),
+              ""
             ]);
           })
         );
@@ -293,6 +303,96 @@ export function registerSkillTaskTests(quench) {
         );
       });
 
+      // game-rules/30_skill_rolls_expanded.md, p.81
+      describe("Cumulative tasks", () => {
+        it(
+          "should take each counted roll off the total, take the GM's changes, and stop once nothing remains",
+          clean(async function () {
+            this.timeout(20_000);
+            const uniform = CONFIG.Dice.randomUniform;
+            // Every d10 shows 9 [src: client/dice/terms/dice.mjs:412]: Strength 2 with Athletics 4 rolls 6k2, 18
+            CONFIG.Dice.randomUniform = () => 0.15;
+            const tokens = [];
+            try {
+              const card = await startSkillTask({
+                label: "",
+                skill: "Athletics",
+                trait: "str",
+                tn: 15,
+                cooperative: "none",
+                cumulative: { tn: 30 },
+                participants: climbers.slice(0, 2)
+              });
+              const remaining = () =>
+                stateOf(card).cumulative.tn +
+                stateOf(card).cumulative.adjust -
+                stateOf(card)
+                  .results.filter(r => r.counts)
+                  .reduce((sum, r) => sum + r.total, 0);
+              await rollFrom(card, 0);
+              assert.deepInclude(stateOf(card).results[0], { total: 18, counts: true });
+              assert.equal(remaining(), 12);
+              assert.exists(
+                await buttonOf(card, "[data-flow-action='roll'][data-side='0']"),
+                "a Cumulative task is rolled again"
+              );
+              assert.include(
+                game.messages.get(card.id).content,
+                game.i18n.localize("l5r4.ui.skillTask.remaining", { remaining: 12, total: 30 })
+              );
+
+              // The GM adds a flubbed roll back
+              const adjusted = answerTaskDialog({ value: 5 });
+              (await buttonOf(card, "[data-flow-gm='adjust']")).click();
+              await adjusted;
+              assert.isTrue(await waitFor(() => stateOf(card).cumulative.adjust === 5));
+              assert.equal(remaining(), 17);
+
+              // The GM adds a selected character and removes another
+              tokens.push(
+                await createDrawnToken({ actorId: climbers[2].id, name: climbers[2].name })
+              );
+              canvas.tokens.releaseAll();
+              tokens[0].object.control();
+              (await buttonOf(card, "[data-flow-gm='add']")).click();
+              assert.isTrue(await waitFor(() => stateOf(card).participants.length === 3));
+              assert.equal(stateOf(card).participants[2], tokens[0].actor.uuid);
+              (await buttonOf(card, "[data-flow-gm='remove'][data-side='1']")).click();
+              assert.isTrue(await waitFor(() => stateOf(card).removed.includes(1)));
+              assert.notExists(await buttonOf(card, "[data-flow-action='roll'][data-side='1']"));
+
+              // A roll below the TN of each roll does not count: 18 less 10 is 8, below 15
+              await rollFrom(card, 2, { totalMod: -10 });
+              assert.deepInclude(stateOf(card).results[1], { total: 8, counts: false });
+              assert.equal(remaining(), 17);
+
+              await rollFrom(card, 0);
+              assert.isAtMost(remaining(), 0);
+              assert.notExists(
+                await buttonOf(card, "[data-flow-action='roll']"),
+                "nothing remains"
+              );
+              assert.include(
+                game.messages.get(card.id).content,
+                game.i18n.localize("l5r4.ui.skillTask.complete")
+              );
+
+              // Redo takes the last roll back
+              (await buttonOf(card, "[data-flow-gm='redo']")).click();
+              assert.isTrue(await waitFor(() => stateOf(card).results.length === 2));
+              assert.exists(await buttonOf(card, "[data-flow-action='roll'][data-side='0']"));
+            } finally {
+              CONFIG.Dice.randomUniform = uniform;
+              canvas.tokens.releaseAll();
+              await canvas.scene.deleteEmbeddedDocuments(
+                "Token",
+                tokens.map(token => token.id)
+              );
+            }
+          })
+        );
+      });
+
       // game-rules/61_merchant_skills.md, p.143-144
       describe("Mastery bonus", () => {
         it(
@@ -335,6 +435,23 @@ export function registerSkillTaskTests(quench) {
                 m => m.total === rule.total && m.label === source.name
               ),
               "Engineering 3 does not"
+            );
+
+            // A Cumulative task's rolls count too
+            const cumulative = await startSkillTask({
+              label: "",
+              skill: "Engineering",
+              trait: "int",
+              tn: null,
+              cooperative: "none",
+              cumulative: { tn: 200 },
+              participants: [engineers[0]]
+            });
+            await rollFrom(cumulative, 0);
+            const alone = game.messages.get(stateOf(cumulative).results[0].id);
+            assert.exists(
+              alone.system.modifiers.find(m => m.label === source.name && m.total === rule.total),
+              "Engineering 5 adds +5 in a Cumulative task"
             );
           })
         );

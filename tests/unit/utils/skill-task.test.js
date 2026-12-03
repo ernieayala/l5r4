@@ -1,5 +1,86 @@
 import { describe, expect, it } from "vitest";
-import { getCooperativeBonus, getTaskRollers } from "../../../module/utils/skill-task.js";
+import {
+  getCooperativeBonus,
+  getTaskRemaining,
+  getTaskRollers,
+  getWaitingSides,
+  isCountedRoll
+} from "../../../module/utils/skill-task.js";
+
+describe("Participants waiting to roll", () => {
+  const task = {
+    cooperative: "all",
+    roller: 0,
+    participants: ["a", "b", "c"],
+    removed: [],
+    results: [{ side: 0, total: 20, counts: true }],
+    cumulative: null,
+    closed: false
+  };
+
+  it("should let each roll once in a single round, and none once the GM closes it", () => {
+    expect(getWaitingSides(task)).toEqual([1, 2]);
+    expect(getWaitingSides({ ...task, closed: true })).toEqual([]);
+  });
+
+  it("should leave out a participant the GM removed", () => {
+    expect(getWaitingSides({ ...task, removed: [2] })).toEqual([1]);
+  });
+
+  it("should let everyone roll again in a Cumulative task until nothing remains", () => {
+    const cumulative = { ...task, cumulative: { tn: 60, adjust: 0 } };
+    expect(getWaitingSides(cumulative)).toEqual([0, 1, 2]);
+    expect(getWaitingSides({ ...cumulative, cumulative: { tn: 20, adjust: 0 } })).toEqual([]);
+  });
+
+  it("should let only the single roller roll", () => {
+    expect(getWaitingSides({ ...task, cooperative: "single", roller: 2, results: [] })).toEqual([
+      2
+    ]);
+  });
+});
+
+// game-rules/30_skill_rolls_expanded.md, p.81
+describe("Book example: a sculpture needing TN 60 (p.81)", () => {
+  it("should leave 36 after a roll of 24", () => {
+    const task = { cumulative: { tn: 60, adjust: 0 }, results: [{ total: 24, counts: true }] };
+    expect(getTaskRemaining(task)).toBe(36);
+  });
+});
+
+describe("Cumulative remainder", () => {
+  it("should leave out a roll that missed its TN", () => {
+    const task = {
+      cumulative: { tn: 60, adjust: 0 },
+      results: [
+        { total: 24, counts: true },
+        { total: 12, counts: false }
+      ]
+    };
+    expect(getTaskRemaining(task)).toBe(36);
+  });
+
+  it("should add the GM's change, as a flubbed roll added back", () => {
+    const task = { cumulative: { tn: 60, adjust: 8 }, results: [{ total: 24, counts: true }] };
+    expect(getTaskRemaining(task)).toBe(44);
+  });
+
+  it("should reach 0 or less once the rolls meet the TN", () => {
+    const task = {
+      cumulative: { tn: 30, adjust: 0 },
+      results: [
+        { total: 18, counts: true },
+        { total: 15, counts: true }
+      ]
+    };
+    expect(getTaskRemaining(task)).toBe(-3);
+  });
+
+  // Ernie's ruling, #277: with no minimum, every roll counts
+  it("should count a roll that met its TN or had none, never one that missed", () => {
+    expect([true, null, false].map(isCountedRoll)).toEqual([true, true, false]);
+  });
+});
 
 // game-rules/30_skill_rolls_expanded.md, p.81
 describe("Book example: samurai roped together climbing (p.81)", () => {

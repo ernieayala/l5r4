@@ -38,6 +38,9 @@ const FLOW_QUERY = `${SYS_ID}.flow`;
  * @property {function(object): object} redo  On the GM: the state with the step in play cleared
  * @property {function(object): Promise<object>} end  On the GM: the state ended, its statuses cleared
  * @property {function(object): Promise<string>} render  The card's HTML for a state
+ * @property {function(ChatMessage, object, {dataset: DOMStringMap}): Promise<object|null>} [gmClick]  On the GM's
+ *   client, for a GM button other than Redo and End (`render` lists them in `gm.actions`): ask for what the step needs
+ *   and return it, or null; `step` then runs it and checks the user is a GM
  */
 
 /** The GM's own corrections a flow card offers, which any flow handles through `redo` and `end`. */
@@ -140,10 +143,7 @@ export function bindFlowCards(message, html) {
     button.addEventListener("click", event => onFlowClick(event, message, handler));
   }
   for (const button of html.querySelectorAll("[data-flow-gm]")) {
-    button.addEventListener("click", event => {
-      event.preventDefault();
-      requestStep(message, { action: event.currentTarget.dataset.flowGm });
-    });
+    button.addEventListener("click", event => onFlowGmClick(event, message, handler));
   }
 }
 
@@ -225,6 +225,25 @@ async function onFlowClick(event, message, handler) {
   }
   const press = { dataset: event.currentTarget.dataset, shiftKey: event.shiftKey };
   const step = await handler.click(message, message.getFlag(SYS_ID, "flow").state, press);
+  if (step) {
+    await requestStep(message, step);
+  }
+}
+
+/**
+ * A GM button pressed: Redo and End go to the GM as they are; any other asks the flow's `gmClick` for its step first.
+ * @param {MouseEvent} event
+ * @param {ChatMessage} message - The flow card, its state as rendered
+ * @param {Flow} handler - The flow
+ * @returns {Promise<void>}
+ */
+async function onFlowGmClick(event, message, handler) {
+  event.preventDefault();
+  const { dataset } = event.currentTarget;
+  const action = dataset.flowGm;
+  const step = GM_ACTIONS.includes(action)
+    ? { action }
+    : await handler.gmClick?.(message, message.getFlag(SYS_ID, "flow").state, { dataset });
   if (step) {
     await requestStep(message, step);
   }

@@ -313,6 +313,8 @@
       "pages": "81",
       "status": "automated",
       "code": [
+        "module/services/skill-task-card.js",
+        "module/services/skill-task-dialog.js",
         "module/services/skill-task.js",
         "module/utils/skill-task.js"
       ],

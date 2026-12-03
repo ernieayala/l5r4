@@ -1,4 +1,4 @@
-{{!-- The GM's Skill task (module/services/skill-task.js, askSkillTask; #276). formId: an id unique to this open dialog; skills: the participants' Skill names; traits: {value, label} pairs, the Void Ring last; kinds: {value, label} pairs; participants: {uuid, name} per selected character --}}
+{{!-- The GM's Skill task (module/services/skill-task-dialog.js, askSkillTask; #276, #277). formId: an id unique to this open dialog; skills: the participants' Skill names; traits: {value, label} pairs, the Void Ring last; kinds: {value, label} pairs; participants: {uuid, name} per selected character --}}
 <div class="l5r4-skill-task-dialog">
   <div class="form-group">
     <label for="{{formId}}-label">{{localize "l5r4.ui.skillTask.name"}}</label>
@@ -31,6 +31,14 @@
     <select id="{{formId}}-roller" name="roller">
       {{#each participants}}<option value="{{uuid}}">{{name}}</option>{{/each}}
     </select>
+  </div>
+  <div class="form-group">
+    <label for="{{formId}}-cumulative">{{localize "l5r4.ui.skillTask.cumulative"}}</label>
+    <input type="checkbox" id="{{formId}}-cumulative" name="cumulative" />
+  </div>
+  <div class="form-group">
+    <label for="{{formId}}-total">{{localize "l5r4.ui.skillTask.total"}}</label>
+    <input type="number" id="{{formId}}-total" name="total" min="0" step="1" />
   </div>
   <fieldset class="l5r4-check-dialog-group">
     <legend>{{localize "l5r4.ui.skillTask.participants"}}</legend>
