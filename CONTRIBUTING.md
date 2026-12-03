@@ -69,7 +69,7 @@ The system automates the Legend of the Five Rings 4th Edition Core Rulebook. A c
 
 ## Translations
 
-`lang/en.json` is the source; `de`, `es`, `fr`, `pt-BR`, and `ru` fall back to English for any key they lack. [Issue #128](https://github.com/ernieayala/l5r4/issues/128) lists the keys 4.0.0 added, by section. Keep `{placeholders}` as they are, and follow [docs/design-system/content/](docs/design-system/content/) for wording.
+`lang/en.json` is the source, and the system ships English only. A translation is listed once a fluent speaker has reviewed all of it, as Foundry's [AI Content Policy](https://foundryvtt.com/article/ai-policy/) requires; the pull request names the reviewer ([#278](https://github.com/ernieayala/l5r4/issues/278)). The earlier German, Spanish, French, Brazilian Portuguese, and Russian files are under the `v4.0.4` tag, as a starting point for review. A translation falls back to English for any key it lacks. Keep `{placeholders}` as they are, and follow [docs/design-system/content/](docs/design-system/content/) for wording.
 
 ## Pull requests
 

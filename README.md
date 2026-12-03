@@ -1,7 +1,5 @@
 # Legend of the Five Rings 4th Edition - Enhanced
 
-🇺🇸 🇪🇸 🇫🇷 🇧🇷 🇩🇪 🇷🇺
-
 [![Foundry v14](https://img.shields.io/badge/Foundry-v14-informational)](https://foundryvtt.com/) [![Version 4.0.4](https://img.shields.io/badge/Version-4.0.4-blue)](https://github.com/ernieayala/l5r4/releases) [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![JB2A Ready](https://img.shields.io/badge/JB2A-Integrated-ff69b4)](https://foundryvtt.com/packages/jb2a_patreon)
 
 Play Legend of the Five Rings 4th Edition in Foundry VTT without doing the bookkeeping by hand.

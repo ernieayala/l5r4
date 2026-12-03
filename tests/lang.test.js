@@ -122,7 +122,7 @@ describe("Unused key detection", () => {
   });
 });
 
-/** The community translations beside lang/en.json (CLAUDE.md Project Context). */
+/** The translations the checks below cover once a reviewed file returns beside lang/en.json (#278). */
 const TRANSLATIONS = Object.freeze(["de", "es", "fr", "pt-BR", "ru"]);
 
 /** The areas under `l5r4.` (docs/design-system/content/localization.md, Key paths). */
