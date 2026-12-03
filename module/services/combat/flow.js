@@ -310,7 +310,7 @@ function getReplacementRoll(state, data) {
   const replaces =
     Boolean(original) &&
     roll?.type === "roll" &&
-    [roll.system.honorRollOf, roll.system.rerollOf].includes(original.id) &&
+    roll.system.isReplacementOf(original.id) &&
     roll.system.actorUuid === original.system.actorUuid &&
     !used.includes(roll.id);
   if (!replaces) {

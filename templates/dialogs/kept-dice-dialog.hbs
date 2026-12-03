@@ -1,0 +1,10 @@
+{{!-- Which dice a roll keeps (module/services/dice/check/chat-actions.js, postKeptDiceChoice; #275). formId: an id unique to this open dialog; keep: how many dice the roll keeps; dice: {index, number, result, kept} per die the roller may keep, number counting from 1 --}}
+<div class="l5r4-kept-dice-dialog">
+  <p class="hint">{{localize "l5r4.ui.check.keptDice.hint" keep=keep}}</p>
+  {{#each dice}}
+    <div class="form-group">
+      <label for="{{../formId}}-die-{{index}}">{{localize "l5r4.ui.check.keptDice.die" number=number result=result}}</label>
+      <input type="checkbox" id="{{../formId}}-die-{{index}}" name="die.{{index}}" {{checked kept}} />
+    </div>
+  {{/each}}
+</div>

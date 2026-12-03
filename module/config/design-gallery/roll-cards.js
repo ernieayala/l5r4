@@ -96,7 +96,8 @@ export const GALLERY_ROLL_CARDS = Object.freeze([
         with: {
           ...CHECK,
           freeRaisesLeft: 1,
-          notes: [{ i18n: "l5r4.apps.designGallery.sample.note" }]
+          notes: [{ i18n: "l5r4.apps.designGallery.sample.note" }],
+          keptDiceButton: true
         }
       },
       {

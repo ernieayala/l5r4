@@ -10,9 +10,11 @@ import { getCheckContext } from "../../module/services/dice/check/collect.js";
 import { getCastingSchoolRank } from "../../module/utils/spell-casting.js";
 import {
   postContestedRoll,
+  postKeptDiceChoice,
   rollAgainKeepBetter,
   rollDamageFromMessage
 } from "../../module/services/dice/check/chat-actions.js";
+import { rollCheck } from "../../module/services/dice/check/roll-check.js";
 import { parseInlineFormula } from "../../module/services/chat.js";
 import { applyEffect } from "../../module/services/effects/apply.js";
 import { ledgerEntriesOf, applyTrackChange } from "../../module/services/ledger.js";
@@ -1432,6 +1434,82 @@ export function registerRollPipelineTests(quench) {
             );
             assert.isAtLeast(second.system.outcome.total, first.system.outcome.total);
             assert.equal(poolOf(second), poolOf(first));
+          })
+        );
+
+        // #275: the player keeps any of the rolled dice, even to fail
+        // game-rules/23_roll_and_keep.md, p.75
+        it(
+          "should keep the dice ticked from the card's button in a card that takes the roll's place",
+          clean(async () => {
+            const { actor } = await swordsman();
+            const agility = base => ({
+              actor,
+              kind: "trait",
+              label: "Agility",
+              base,
+              trait: "agi",
+              tn: 15,
+              askForOptions: false
+            });
+            const uniform = CONFIG.Dice.randomUniform;
+            // A face is ceil((1 - u) × 10) [src: client/dice/terms/dice.mjs:412]: 3, 6, 7, and 9, none exploding
+            const faces = [3, 6, 7, 9];
+            let next = 0;
+            CONFIG.Dice.randomUniform = () => (10.5 - faces[next++ % faces.length]) / 10;
+            let first;
+            let allKept;
+            try {
+              first = keep(await rollCheck(agility({ roll: 4, keep: 2 })));
+              allKept = keep(await rollCheck(agility({ roll: 2, keep: 2 })));
+            } finally {
+              CONFIG.Dice.randomUniform = uniform;
+            }
+            assert.notInclude(
+              allKept.content,
+              'data-action="choose-kept-dice"',
+              "nothing to choose"
+            );
+            assert.equal(first.system.outcome.total, 16, "the 7 and 9 kept");
+            assert.isTrue(first.system.outcome.success);
+
+            const answered = answerCheckDialog({
+              "die.0": true,
+              "die.1": true,
+              "die.2": false,
+              "die.3": false
+            });
+            const posted = new Promise(resolve => Hooks.once("createChatMessage", resolve));
+            (await first.renderHTML()).querySelector("[data-action='choose-kept-dice']").click();
+            await answered;
+            const chosen = keep(await posted);
+            assert.equal(chosen.system.keptDiceOf, first.id);
+            assert.isTrue(chosen.system.isReplacementOf(first.id), "a flow or contest takes it");
+            assert.deepEqual(
+              chosen.rolls[0].dice[0].results.map(r => r.result),
+              [3, 6, 7, 9],
+              "the same dice"
+            );
+            assert.equal(chosen.system.outcome.total, 9, "the 3 and 6 kept");
+            assert.isFalse(chosen.system.outcome.success, "kept to fail");
+            assert.equal(
+              chosen.system.label,
+              game.i18n.localize("l5r4.ui.check.keptDice.label", { label: first.system.label })
+            );
+
+            // Choosing again on it undoes the choice, with no second suffix
+            const again = answerCheckDialog({
+              "die.0": false,
+              "die.1": false,
+              "die.2": true,
+              "die.3": true
+            });
+            const back = keep(await postKeptDiceChoice(chosen));
+            await again;
+            assert.equal(back.system.outcome.total, 16);
+            assert.isTrue(back.system.outcome.success);
+            assert.equal(back.system.keptDiceOf, chosen.id);
+            assert.equal(back.system.label, chosen.system.label);
           })
         );
 

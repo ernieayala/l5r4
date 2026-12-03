@@ -76,6 +76,9 @@ export default class RollMessageData extends foundry.abstract.TypeDataModel {
       // The failed roll this Honor Roll re-rolled
       // game-rules/43_honor.md, p.92
       honorRollOf: stringField(),
+      // The roll whose dice this one keeps differently: the same dice, other ones kept (#275)
+      // game-rules/23_roll_and_keep.md, p.75
+      keptDiceOf: stringField(),
       // An attack's maneuvers; cost is the Raises they took, increasedDamage the Raises and unspent Free Raises left
       // for +1k0 each (#157)
       // game-rules/38_maneuvers.md, p.86-87
@@ -128,5 +131,15 @@ export default class RollMessageData extends foundry.abstract.TypeDataModel {
       );
     }
     return super.migrateData(source);
+  }
+
+  /**
+   * Whether this roll takes another's place: an Honor Roll of it, a re-roll keeping the better, or its dice kept
+   * differently. A flow or contest that recorded the other roll accepts this one in its place (#169, #275).
+   * @param {string} messageId - The other roll's message id
+   * @returns {boolean}
+   */
+  isReplacementOf(messageId) {
+    return [this.honorRollOf, this.rerollOf, this.keptDiceOf].includes(messageId);
   }
 }

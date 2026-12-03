@@ -10,6 +10,7 @@
 import { SYS_ID } from "../../../config/constants.js";
 import { CHAT_TEMPLATES } from "../../../config/templates.js";
 import { F, T } from "../../../utils/localization.js";
+import { getKeepableDice } from "../../../utils/kept-dice.js";
 import { toInt } from "../../../utils/type-coercion.js";
 import { queueWrite } from "../../write-queue.js";
 
@@ -88,6 +89,7 @@ export async function renderCheckCard(system, roll, { actorId = "", used = {} } 
     grappleButton: hit && Boolean(system.target?.uuid) && maneuvers.grapple,
     applyTarget: system.kind === "damage" ? system.target?.name : "",
     honorRoll: isHonorRollOffered(system) && hasHonorToCall(game.actors.get(actorId)),
+    keptDiceButton: hasKeepChoice(roll),
     actorId
   });
 }
@@ -287,4 +289,15 @@ function formatManeuverNotes(maneuvers, targeted) {
     notes.push(T("l5r4.ui.combat.extraAttackNote"));
   }
   return notes;
+}
+
+/**
+ * Whether a roll leaves a choice of which dice to keep: one Roll & Keep term that dropped a die. A roll that kept every
+ * die it rolled has none to choose (#275).
+ * game-rules/23_roll_and_keep.md, p.75
+ * @param {Roll} roll
+ * @returns {boolean}
+ */
+function hasKeepChoice(roll) {
+  return roll.dice.length === 1 && getKeepableDice(roll.dice[0].results).some(die => !die.kept);
 }

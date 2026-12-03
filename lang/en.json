@@ -813,6 +813,15 @@
         "increasedDamage": "Increased Damage (Raises)",
         "keepFewer": "Keep only",
         "keepModifier": "Keep modifier",
+        "keptDice": {
+          "button": "Choose kept dice",
+          "count": "Tick exactly {keep} dice",
+          "die": "Die {number}: {result}",
+          "hint": "Tick the {keep} dice to keep. Keeping the highest is usual, not required (p.75).",
+          "label": "{label} (kept dice chosen)",
+          "set": "Keep these dice",
+          "title": "Choose kept dice: {label}"
+        },
         "labelWithSuffix": "{label} {suffix}",
         "manual": "Situational",
         "modifiers": "Modifiers",
