@@ -44,7 +44,7 @@ The [Changelog](CHANGELOG.MD) lists every change.
 
 ## Install
 
-**You need Foundry VTT 14 (14.370 or later).**
+**You need Foundry VTT 14.**
 
 ### New install
 
@@ -58,7 +58,7 @@ The [Changelog](CHANGELOG.MD) lists every change.
 ### Upgrading from 3.2.1
 
 1. Back up your world
-2. Update Foundry to 14.370 or later, then update the system to 4.0.5
+2. Update Foundry to version 14, then update the system to 4.0.5
 3. Unlock any world compendiums of Actors or Items you want converted. Locked compendiums stay as they were
 4. Open the world as a GM. The system converts the world once, on that first load
 5. Check each character's XP total, Insight Rank, and each NPC's Wounds and Initiative. 4.0.0 counts them by the book, so some numbers move
