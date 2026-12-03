@@ -7,7 +7,9 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
-## [Unreleased]
+## [4.0.5] - 2026-12-03
+
+4.0.5 ships the system in English only. It needs the same Foundry VTT 14.370 or later.
 
 ### Translations
 
