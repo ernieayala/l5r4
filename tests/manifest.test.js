@@ -35,9 +35,9 @@ describe("The system.json manifest for Foundry v14", () => {
     expect(manifest.type).toBe("system");
   });
 
-  it("should require Foundry 14.370 and stop at 14", () => {
+  it("should require Foundry 14 and stop at 14", () => {
     expect(manifest.compatibility).toEqual({
-      minimum: "14.370",
+      minimum: "14",
       verified: "14.370",
       maximum: "14"
     });

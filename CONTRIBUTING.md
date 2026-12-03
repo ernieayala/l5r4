@@ -4,7 +4,7 @@ Bug fixes, rule corrections with their page, tests, and translations are welcome
 
 ## Setup
 
-Requirements: Node.js 24 or later, Foundry VTT 14.370 or later, Git.
+Requirements: Node.js 24 or later, Foundry VTT 14, Git.
 
 ```bash
 git clone https://github.com/ernieayala/l5r4.git

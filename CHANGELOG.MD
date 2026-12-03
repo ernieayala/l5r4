@@ -7,7 +7,13 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
-## [Unreleased]
+## [4.0.5] - 2026-12-03
+
+4.0.5 ships the system in English only and installs on any Foundry VTT 14 build.
+
+### Changed
+
+- The system installs on any Foundry VTT 14 build, not only 14.370 and later
 
 ### Translations
 

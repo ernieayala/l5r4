@@ -13,7 +13,7 @@
   "manifest": "https://github.com/ernieayala/l5r4/releases/latest/download/system.json",
   "download": "https://github.com/ernieayala/l5r4/releases/latest/download/l5r4.zip",
   "compatibility": {
-    "minimum": "14.370",
+    "minimum": "14",
     "verified": "14.370",
     "maximum": "14"
   },

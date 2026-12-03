@@ -1,6 +1,6 @@
 # Legend of the Five Rings 4th Edition - Enhanced
 
-[![Foundry v14](https://img.shields.io/badge/Foundry-v14-informational)](https://foundryvtt.com/) [![Version 4.0.4](https://img.shields.io/badge/Version-4.0.4-blue)](https://github.com/ernieayala/l5r4/releases) [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![JB2A Ready](https://img.shields.io/badge/JB2A-Integrated-ff69b4)](https://foundryvtt.com/packages/jb2a_patreon)
+[![Foundry v14](https://img.shields.io/badge/Foundry-v14-informational)](https://foundryvtt.com/) [![Version 4.0.5](https://img.shields.io/badge/Version-4.0.5-blue)](https://github.com/ernieayala/l5r4/releases) [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![JB2A Ready](https://img.shields.io/badge/JB2A-Integrated-ff69b4)](https://foundryvtt.com/packages/jb2a_patreon)
 
 Play Legend of the Five Rings 4th Edition in Foundry VTT without doing the bookkeeping by hand.
 
@@ -44,7 +44,7 @@ The [Changelog](CHANGELOG.MD) lists every change.
 
 ## Install
 
-**You need Foundry VTT 14 (14.370 or later).**
+**You need Foundry VTT 14.**
 
 ### New install
 
@@ -58,7 +58,7 @@ The [Changelog](CHANGELOG.MD) lists every change.
 ### Upgrading from 3.2.1
 
 1. Back up your world
-2. Update Foundry to 14.370 or later, then update the system to 4.0.4
+2. Update Foundry to version 14, then update the system to 4.0.5
 3. Unlock any world compendiums of Actors or Items you want converted. Locked compendiums stay as they were
 4. Open the world as a GM. The system converts the world once, on that first load
 5. Check each character's XP total, Insight Rank, and each NPC's Wounds and Initiative. 4.0.0 counts them by the book, so some numbers move
