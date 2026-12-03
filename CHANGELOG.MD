@@ -7,6 +7,12 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
+## [Unreleased]
+
+### Translations
+
+- The system ships in English only. The German, Spanish, French, Brazilian Portuguese, and Russian translations come back as fluent speakers review them; CONTRIBUTING.md explains how to help (#278)
+
 ## [4.0.4] - 2026-12-02
 
 4.0.4 fixes the item sheet's Name field and translates the text added since 4.0.0. It needs the same Foundry VTT 14.370 or later.

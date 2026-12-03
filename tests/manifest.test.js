@@ -1,4 +1,4 @@
-import { readFile, access } from "node:fs/promises";
+import { readFile, readdir, access } from "node:fs/promises";
 import { beforeAll, describe, expect, it } from "vitest";
 
 const root = new URL("../", import.meta.url);
@@ -53,6 +53,12 @@ describe("The system.json manifest for Foundry v14", () => {
       await expect(access(new URL(path, root))).resolves.toBeUndefined();
       await expect(readJson(path)).resolves.toBeTypeOf("object");
     }
+  });
+
+  // Foundry's AI Content Policy lists an AI translation only once a fluent speaker has reviewed it (#278)
+  it("should declare and ship English only until a reviewed translation returns", async () => {
+    expect(manifest.languages).toEqual([{ lang: "en", name: "English", path: "lang/en.json" }]);
+    expect(await readdir(new URL("lang/", root))).toEqual(["en.json"]);
   });
 
   it("should recommend the modules the animations need, Sequencer and JB2A", () => {

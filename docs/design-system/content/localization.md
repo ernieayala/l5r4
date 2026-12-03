@@ -1,11 +1,11 @@
 # Localization
 
-How `lang/en.json` is organized: key paths, one key per meaning, placeholders, plurals, key order, and how a key change reaches the five translations. [voice.md](voice.md) covers how the values read.
+How `lang/en.json` is organized: key paths, one key per meaning, placeholders, plurals, key order, and how a key change reaches the translations. [voice.md](voice.md) covers how the values read.
 
 | Item | Detail |
 | --- | --- |
 | Source | `lang/en.json`. A new key goes here only (CLAUDE.md **Project Context**) |
-| Translations | `lang/de.json`, `es.json`, `fr.json`, `pt-BR.json`, `ru.json`, declared in `system.json` `languages` |
+| Translations | None ship. A translation returns as `lang/<code>.json`, declared in `system.json` `languages`, once a fluent speaker has reviewed all of it (Foundry AI Content Policy, #278). The rules below apply to it then |
 | Fallback | Core falls back to the English value for a key a translation lacks [src: client/helpers/localization.mjs:441] |
 | API | `T(key)` and `F(key, data)` in `module/utils/localization.js` over `game.i18n.localize(key, data)`; `{{localize "key" name=value}}` in templates. Never `game.i18n.format` (CLAUDE.md **Foundry Integration**) |
 | Key path naming | This page holds the detail; the i18n row of [`docs/code-system/naming.md`](../../code-system/naming.md) points here |
@@ -154,9 +154,9 @@ All 188 values with placeholders use camelCase or one lowercase word.
 
 ## How a key change reaches the translations
 
-**Rule.** One change edits all six `lang/*.json` files together, so a key never moves in `en.json` alone.
+**Rule.** One change edits every `lang/*.json` file together, so a key never moves in `en.json` alone.
 
-| Change | `en.json` | Each of the five translations |
+| Change | `en.json` | Each translation |
 | --- | --- | --- |
 | New key | Add it | Nothing; the English value shows until a translator adds one |
 | Rename or move a key | Rename it | Rename it in the same commit, carrying the translated value |
@@ -169,9 +169,9 @@ A translation omits a key it has not translated instead of copying the English t
 
 |  | Example | Source |
 | --- | --- | --- |
-| Conforming | `ui.mechanics.rings.fire` exists at the same path in `en.json` and every translation | `l5r4.ui.mechanics.rings.fire` (`lang/en.json`), `l5r4.ui.mechanics.rings.fire` (`lang/de.json`) |
-| Non-conforming | A top-level `conditions` group of `*.restrictions` keys that `en.json` does not have, in all five translations | modeled |
-| Non-conforming | `ui.wealthManager.insufficientFunds` and `insufficientForConversion` left behind in all five translations after `en.json` moved them to `apps.wealthManager.errors` | modeled on `l5r4.apps.wealthManager.errors` (`lang/en.json`) |
+| Conforming | `ui.mechanics.rings.fire` exists at the same path in `en.json` and every translation | `l5r4.ui.mechanics.rings.fire` (`lang/en.json`) |
+| Non-conforming | A top-level `conditions` group of `*.restrictions` keys that `en.json` does not have, in a translation | modeled |
+| Non-conforming | `ui.wealthManager.insufficientFunds` and `insufficientForConversion` left behind in a translation after `en.json` moved them to `apps.wealthManager.errors` | modeled on `l5r4.apps.wealthManager.errors` (`lang/en.json`) |
 
 **Check.** `tests/lang.test.js`: every key in a translation exists in `en.json` with the same type (string or group), with the same placeholders, and in the same order. A key renamed in `en.json` but not in a translation fails.
 
