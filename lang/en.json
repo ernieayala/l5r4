@@ -1378,6 +1378,7 @@
         "notYourGuard": "Only the guard's owner ends that Guard",
         "notYourPrompt": "That prompt is not yours to answer",
         "notYourSide": "That side or roll is not yours",
+        "notYourTaskRoll": "That character is not yours, does not roll on this task, or has rolled",
         "notYourVoid": "Only the character's owner spends its Void Points",
         "onlyController": "Only the side in control acts",
         "onlyOwnerVoid": "Only the damaged character's owner spends its Void Point",
@@ -1471,6 +1472,7 @@
           "or": "{a} or {b}",
           "target": "with a target",
           "targetStatus": "against a target that is {status}",
+          "task": "in a {task} Skill Roll",
           "weapon": "with a {name} weapon",
           "weaponName": "with a {name}",
           "wound": "while {rank}"
@@ -1575,6 +1577,48 @@
         "weapons": "Weapons",
         "woundLevelCount": "Wound Ranks, Out included",
         "woundLevels": "Wound Ranks"
+      },
+      "skillTask": {
+        "allRolled": "all rolled",
+        "bonusHighest": "Cooperative roll: the highest Rank",
+        "bonusRanks": "Cooperative roll: the others' Ranks",
+        "close": "Close task",
+        "closed": "closed",
+        "cooperative": "Cooperative roll",
+        "defaultName": "{skill} task",
+        "helpAll": "Each roller below the highest Rank adds it: +{rank}",
+        "helpOne": "{name} rolls, adding the others' Ranks: +{bonus}",
+        "kind": {
+          "all": "Everyone rolls, helped by the highest Rank",
+          "none": "Not cooperative",
+          "single": "One rolls, helped by the others' Ranks"
+        },
+        "name": "Name",
+        "needKind": "Pick the kind of roll",
+        "needRoller": "Tick the character who rolls",
+        "needSkill": "Name the Skill",
+        "needTrait": "Pick the Trait",
+        "needTwo": "Tick two or more characters",
+        "noParticipants": "Select the tokens of the characters taking part",
+        "option": {
+          "cooperative": "Cooperative",
+          "cumulative": "Cumulative"
+        },
+        "participants": "Taking part",
+        "pickTrait": "Pick a Trait",
+        "post": "Post task",
+        "result": "{name}: {total}",
+        "resultFailure": "{name}: {total}, failure",
+        "resultSuccess": "{name}: {total}, success",
+        "roller": "Who rolls",
+        "rollFor": "Roll for {name}",
+        "rollLabel": "{label}: {name}",
+        "skill": "Skill",
+        "stageTn": "{kind}, TN {tn}",
+        "start": "Skill task: a Cooperative roll for the selected tokens",
+        "title": "Skill task",
+        "tn": "TN for each roll",
+        "trait": "Trait"
       },
       "sources": {
         "core": "Core Rulebook"

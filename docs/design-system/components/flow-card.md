@@ -1,16 +1,16 @@
 # Flow card
 
-A card that runs a flow of several steps, an iaijutsu duel, a grapple, or a group's Fear test: a title with the current stage, the log of what happened, and one button per step the flow allows now. The GM's client re-renders the same message after each step. It is a [chat card](chat-card.md).
+A card that runs a flow of several steps, an iaijutsu duel, a grapple, a group's Fear test, or a Skill task: a title with the current stage, the log of what happened, and one button per step the flow allows now. The GM's client re-renders the same message after each step. It is a [chat card](chat-card.md).
 
 | Item | Detail |
 | --- | --- |
 | Template | `templates/chat/flow.hbs`, `CHAT_TEMPLATES.flowCard`: no `-card` suffix ([naming.md](../../code-system/naming.md#templates-and-actions)). Preloaded in `PRELOAD_TEMPLATES` (`module/config/templates.js`) |
-| Flows | `module/services/combat/duel.js`, `module/services/combat/grapple.js`, and `module/services/fear-card.js`, each with its `render`, registered with `registerFlow` (`module/services/combat/flow.js`) |
-| Posted by | `startFlow` (`module/services/combat/flow.js`), always on the GM's client: a duel from the GM's control, a grapple and a Fear test through their GM queries (`startGrapple` (`module/services/combat/grapple-start.js`), `startFearTest` (`module/services/fear-card.js`)), since a card a player wrote takes no steps (#162, #250) |
+| Flows | `module/services/combat/duel.js`, `module/services/combat/grapple.js`, `module/services/fear-card.js`, and `module/services/skill-task.js`, each with its `render`, registered with `registerFlow` (`module/services/combat/flow.js`) |
+| Posted by | `startFlow` (`module/services/combat/flow.js`), always on the GM's client: a duel and a Skill task from the GM's controls (`startSkillTask` (`module/services/skill-task.js`)), a grapple and a Fear test through their GM queries (`startGrapple` (`module/services/combat/grapple-start.js`), `startFearTest` (`module/services/fear-card.js`)), since a card a player wrote takes no steps (#162, #250) |
 | Stored in | `flags.l5r4-enhanced.flow` (fixed flag): the flow's name and state |
 | Wired by | `bindFlowCards` (`module/services/combat/flow.js`): each `[data-flow-action]` calls the flow's `click` with the button and whether Shift was held, then `requestStep` |
 | SCSS | `.l5r4-flow-card` (`scss/components/_flow-card.scss`); its note lines share the chat card shell's italic (`scss/components/_chat-card.scss`) |
-| Quench | `l5r4-enhanced.combat`; the Fear card in `l5r4-enhanced.workflows.fear-workflow` |
+| Quench | `l5r4-enhanced.combat`; the Fear card in `l5r4-enhanced.workflows.fear-workflow`; the Skill task in `l5r4-enhanced.workflows.skill-task` |
 
 ## Anatomy
 
@@ -30,6 +30,7 @@ All classes and attributes are fixed names ([chat card](chat-card.md#fixed-names
 | Duel | `roll` "Roll for {name}" and `concede` "{name} concedes" per duelist while the stage allows; at the Strike, `concede` reads "{name} yields" for the duelist a first strike hit (`buildDuelButtons`, `canConcede` (`module/services/combat/duel.js`)) |
 | Grapple | `control` "Control roll: {name}" for each side that has not rolled, and `hit`, `throw`, `break`, `pass` for the side in control, until the grapple is over (`render` (`module/services/combat/grapple.js`)) |
 | Fear | `roll` "Roll for {name}" for each character who has not rolled, through the check dialog, Shift skipping it; the log has one line per result; the GM's End reads "Roll for the rest" and rolls them with no dialog (`render`, `end` (`module/services/fear-card.js`)) |
+| Skill task | `roll` "Roll for {name}" for each participant who rolls and has not: the one roller, or everyone. The roll goes through the check dialog, the Cooperative bonus a modifier there, and Shift skips the dialog. A line says who helps whom; the log has one line per result; the GM's End reads "Close task" (`render` (`module/services/skill-task.js`), #276) |
 | Over | No buttons; the stage reads done or over |
 
 ## States

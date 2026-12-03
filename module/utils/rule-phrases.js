@@ -79,6 +79,13 @@ const OPTION_PHRASES = Object.freeze({
           stage: buildPhrase(`l5r4.ui.combat.duel.${rest}`)
         })
       : undefined,
+  // A roll made from a Skill task card (module/services/skill-task.js, #276)
+  task: rest =>
+    ["cooperative", "cumulative"].includes(rest)
+      ? buildPhrase(`l5r4.ui.ruleSummary.predicate.task`, {
+          task: buildPhrase(`l5r4.ui.skillTask.option.${rest}`)
+        })
+      : undefined,
   clan: rest => buildPhrase(`l5r4.ui.ruleSummary.predicate.clan`, { name: formatTitleCase(rest) }),
   family: rest =>
     buildPhrase(`l5r4.ui.ruleSummary.predicate.family`, { name: formatTitleCase(rest) }),

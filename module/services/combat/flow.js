@@ -83,15 +83,18 @@ export function registerFlow(name, flow) {
 }
 
 /**
- * Post a flow card with its first state. Any user may post one; its later steps run on the GM.
+ * Post a flow card with its first state. Any user may post one; its later steps run on the GM. A card with no actor
+ * behind it (a Skill task, a Fear test with no creature) speaks as the user who posts it alone: core's getSpeaker,
+ * given no actor, names a token the user controls or the user's character instead
+ * [src: client/documents/chat-message.mjs:257-269].
  * @param {string} name
  * @param {object} state
- * @param {Actor} speaker
+ * @param {Actor|null} speaker - The actor the card speaks for, or null for none
  * @returns {Promise<ChatMessage>}
  */
 export async function startFlow(name, state, speaker) {
   return ChatMessage.create({
-    speaker: ChatMessage.getSpeaker({ actor: speaker }),
+    speaker: speaker ? ChatMessage.getSpeaker({ actor: speaker }) : { alias: game.user.name },
     content: await flows.get(name).render(state),
     flags: { [SYS_ID]: { flow: { name, state } } }
   });

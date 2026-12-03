@@ -110,6 +110,7 @@ Each meaning the system shows has one icon, and an icon stands for one meaning. 
 | Open the effect panel | `fa-hourglass-half` | `EffectPanelApplication.DEFAULT_OPTIONS` and `EffectPanelApplication.onGetSceneControlButtons` (`module/apps/effect-panel.js`) |  |  |
 | Configure an NPC attack | `fa-swords` | Window icon `NpcAttackConfigApplication.DEFAULT_OPTIONS` (`module/apps/npc-attack-config.js`) |  |  |
 | Start a duel | `fa-khanda` | `onGetSceneControlButtonsDuel` (`module/services/combat/duel.js`) |  |  |
+| Start a Skill task | `fa-people-group` | `onGetSceneControlButtonsSkillTask` (`module/services/skill-task.js`) |  |  |
 | Guard | `fa-shield-halved` | `onGetSceneControlButtonsGuard` (`module/services/combat/guard.js`) |  |  |
 | End the encounter | `fa-flag-checkered` | `onGetSceneControlButtonsEncounter` (`module/services/effects/automation.js`) |  |  |
 | Start a new session | `fa-calendar-plus` | `onGetSceneControlButtonsSession` (`module/services/session.js`) |  |  |

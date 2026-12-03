@@ -46,6 +46,7 @@ import { bindFlowCards } from "../services/combat/flow.js";
 import { onGetSceneControlButtonsDuel } from "../services/combat/duel.js";
 import { onGetSceneControlButtonsGuard } from "../services/combat/guard.js";
 import { onGetSceneControlButtonsSession } from "../services/session.js";
+import { onGetSceneControlButtonsSkillTask } from "../services/skill-task.js";
 import { onGetFolderContextOptions } from "../services/item-transfer.js";
 import { onUpdateItemMemorization } from "../services/xp/versioning.js";
 import { registerGmClient } from "../services/gm-client.js";
@@ -194,9 +195,9 @@ function registerInterfaceHooks() {
 }
 
 /**
- * Combat loop and sessions: the attack card's maneuver buttons, damage and result cards, flow cards (duel, grapple, Fear),
- * Initiative request cards, the duel and Guard token controls, and the GM's "New session" control for once-per-session
- * abilities.
+ * Combat loop and sessions: the attack card's maneuver buttons, damage and result cards, flow cards (duel, grapple, Fear,
+ * Skill task), Initiative request cards, the duel, Skill task, and Guard token controls, and the GM's "New session"
+ * control for once-per-session abilities.
  */
 function registerCombatHooks() {
   Hooks.on("renderChatMessageHTML", bindAttackCard);
@@ -204,6 +205,7 @@ function registerCombatHooks() {
   Hooks.on("renderChatMessageHTML", bindFlowCards);
   Hooks.on("renderChatMessageHTML", bindInitiativeRequestCard);
   Hooks.on("getSceneControlButtons", onGetSceneControlButtonsDuel);
+  Hooks.on("getSceneControlButtons", onGetSceneControlButtonsSkillTask);
   Hooks.on("getSceneControlButtons", onGetSceneControlButtonsGuard);
   Hooks.on("getSceneControlButtons", onGetSceneControlButtonsSession);
 }
