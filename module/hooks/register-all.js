@@ -32,6 +32,7 @@ import {
   onGetChatMessageContextOptions
 } from "../services/dice/check/chat-actions.js";
 import { onUpdateActorHonorRoll } from "../services/dice/check/honor-roll.js";
+import { onDiceSoNiceRollStart } from "../services/dice-so-nice.js";
 import { bindPromptCard } from "../services/effects/prompts.js";
 import { bindCheckRequestCard } from "../services/check-request.js";
 import { bindInitiativeRequestCard } from "../services/initiative-request.js";
@@ -171,6 +172,9 @@ function registerChatCardHooks() {
 
   // Request cards from a GM's Check link: each player's Roll button
   Hooks.on("renderChatMessageHTML", bindCheckRequestCard);
+
+  // Dice So Nice!: the 3D dice show each face an exploded die rolled
+  Hooks.on("diceSoNiceRollStart", onDiceSoNiceRollStart);
 }
 
 /** The interface around the sheets: the effect panel, hotbar macros, floating numbers, and the compendium browser. */
