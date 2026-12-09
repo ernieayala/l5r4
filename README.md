@@ -1,6 +1,6 @@
 # Legend of the Five Rings 4th Edition - Enhanced
 
-[![Foundry v14](https://img.shields.io/badge/Foundry-v14-informational)](https://foundryvtt.com/) [![Version 4.0.5](https://img.shields.io/badge/Version-4.0.5-blue)](https://github.com/ernieayala/l5r4/releases) [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![JB2A Ready](https://img.shields.io/badge/JB2A-Integrated-ff69b4)](https://foundryvtt.com/packages/jb2a_patreon)
+[![Foundry v14](https://img.shields.io/badge/Foundry-v14-informational)](https://foundryvtt.com/) [![Version 4.1.0](https://img.shields.io/badge/Version-4.1.0-blue)](https://github.com/ernieayala/l5r4/releases) [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![JB2A Ready](https://img.shields.io/badge/JB2A-Integrated-ff69b4)](https://foundryvtt.com/packages/jb2a_patreon)
 
 Play Legend of the Five Rings 4th Edition in Foundry VTT without doing the bookkeeping by hand.
 
@@ -58,7 +58,7 @@ The [Changelog](CHANGELOG.MD) lists every change.
 ### Upgrading from 3.2.1
 
 1. Back up your world
-2. Update Foundry to version 14, then update the system to 4.0.5
+2. Update Foundry to version 14, then update the system to 4.1.0
 3. Unlock any world compendiums of Actors or Items you want converted. Locked compendiums stay as they were
 4. Open the world as a GM. The system converts the world once, on that first load
 5. Check each character's XP total, Insight Rank, and each NPC's Wounds and Initiative. 4.0.0 counts them by the book, so some numbers move
@@ -106,6 +106,7 @@ The system enforces the dice limits for you. No roll goes past 10 dice rolled or
 
 - Shift-click a roll to skip the dialog and take the defaults
 - Right-click a roll in chat for a **Contested Roll** or **Re-roll, keep the better**
+- Press **Choose kept dice** on a roll's card to keep other dice than the highest
 - Drag a Skill, weapon, spell, kata, kiho, Trait, or Ring to the hotbar to roll it from there
 
 ---
@@ -188,6 +189,8 @@ Spell slots per Ring are optional: tick **Use spell slot** in the roll dialog to
 | `@Fear[2]` | Calls a Fear test for the targeted tokens, or the selected ones |
 
 Add `{label}` for your own text, as in `@Check[trait=ref]{Dodge}`. A Check link the GM posts gets a second button that sends a request card, and each player rolls it with their own character.
+
+**Skill tasks.** Select the characters' tokens and press Skill task in the token controls to post a card for a Cooperative or Cumulative Skill Roll. In a Cooperative roll, one character rolls with the others' Skill Ranks added, or everyone rolls with help from the highest Rank. A Cumulative roll takes each total off a large TN until nothing remains, and you can change what remains.
 
 **Effect panel.** The hourglass in the token controls lists the selected token's effects, where each came from, and how long it lasts.
 

@@ -7,6 +7,29 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
+## [4.1.0] - 2026-12-09
+
+4.1.0 lets a player choose which dice to keep, adds Cooperative and Cumulative Skill Rolls, and fixes 3D dice and Full Defense. It needs Foundry VTT 14. Page numbers are the Core Rulebook's printed pages.
+
+### Upgrading from 4.0.5
+
+- Saved characters and items stay as they are; nothing is converted.
+- A character's Engineering or Sailing Skill from before 4.1.0 does not add its Rank 5 bonus to Skill tasks. Drag the Skill from the compendium again and set its rank and Emphases, or add the bonus by hand in the roll dialog.
+
+### Added
+
+- **Choose kept dice.** A roll's chat card has a button that changes which of its dice count, for the player who rolled and the GM. The highest are still kept by default. A new card with the new total takes the first one's place in a duel, grapple, Fear test, or contest, and choosing again undoes it (p.75) (#275)
+- **Skill tasks.** The GM selects tokens and presses Skill task in the token controls to post a card that each character rolls from (p.81):
+  - Cooperative: one character rolls and adds the others' Skill Ranks, or everyone rolls and those below the highest Rank add it (#276)
+  - Cumulative: each roll comes off a large TN until nothing remains, with an optional TN each roll must meet to count. The GM can change what remains and take back the last roll (#277)
+  - The Engineering and Sailing Skills in the compendium add +5 to these rolls at Rank 5 (pp.143-144)
+
+### Fixed
+
+- With Dice So Nice!, the 3D dice show each face an exploded die rolled, a 10 and then a 3 where chat shows 13 (p.77) (#283)
+- Leaving the Full Defense Stance ends its Armor TN bonus, so another stance no longer stacks on it outside combat (p.84) (#284)
+- A request card from a Check link shows the GM as its speaker, not the GM's selected token
+
 ## [4.0.5] - 2026-12-03
 
 4.0.5 ships the system in English only and installs on any Foundry VTT 14 build.
