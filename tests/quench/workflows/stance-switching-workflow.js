@@ -21,6 +21,7 @@ import { SYS_ID } from "../../../module/config/constants.js";
 import { STANCE_IDS } from "../../../module/utils/stances.js";
 import { createTestPC } from "../../fixtures/actor-fixtures.js";
 import { rollFullDefense } from "../../../module/services/effects/prompts.js";
+import { StanceHandler } from "../../../module/sheets/handlers/stance-handler.js";
 import { guardRolls, settleFullDefense, waitFor } from "../helpers.js";
 
 /**
@@ -403,6 +404,33 @@ export function registerStanceSwitchingWorkflowTests(quench) {
           assert.lengthOf(bonusEffects(), 1);
           const total = lastDefenseRoll().system.outcome.total;
           assert.equal(actor.system.armorTn.current, 25 + Math.ceil(total / 2));
+        });
+
+        it("should end the bonus with the stance, so another stance never stacks on it", async () => {
+          const base = actor.system.armorTn.current;
+          for (const next of ["attackStance", "defenseStance"]) {
+            await StanceHandler.applyStance({ actor }, null, { value: "fullDefenseStance" });
+            assert.isTrue(await waitFor(() => bonusEffects().length === 1), "bonus effect created");
+            await StanceHandler.applyStance({ actor }, null, { value: next });
+            assert.isEmpty(bonusEffects(), `${next} ends the bonus`);
+          }
+          // Defense Stance adds Air (min(Reflexes 4, Awareness 3) = 3) and the Defense Skill's 3 ranks
+          assert.equal(actor.system.armorTn.current, base + 6);
+        });
+
+        it("should end the bonus when the stance is dropped from the sheet or the token HUD", async () => {
+          const base = actor.system.armorTn.current;
+          const drops = {
+            sheet: () => StanceHandler.applyStance({ actor }, null, { value: "" }),
+            hud: () => actor.toggleStatusEffect("fullDefenseStance", { active: false })
+          };
+          for (const [from, drop] of Object.entries(drops)) {
+            await actor.toggleStatusEffect("fullDefenseStance", { active: true });
+            assert.isTrue(await waitFor(() => bonusEffects().length === 1), "bonus effect created");
+            await drop();
+            assert.isEmpty(bonusEffects(), from);
+            assert.equal(actor.system.armorTn.current, base, from);
+          }
         });
 
         it("should keep the bonus until the start of the actor's next Turn", async () => {

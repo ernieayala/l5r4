@@ -137,7 +137,7 @@ The system enforces the dice limits for you. No roll goes past 10 dice rolled or
 | Attack | No change |
 | Full Attack | +2k1 on melee attacks, -10 Armor TN |
 | Defense | Adds your Air Ring and Defense rank to your Armor TN |
-| Full Defense | Roll Defense / Reflexes at each Turn start; half the total, rounded up, adds to your Armor TN |
+| Full Defense | Roll Defense / Reflexes at each Turn start; half the total, rounded up, adds to your Armor TN until your next Turn or until you leave the stance |
 | Center | Next Round: +10 Initiative, and +1k1 plus your Void Ring on one roll you choose |
 
 **Attacking.** Click a weapon. The dialog starts the TN at your target's Armor TN, so you see what you need before you roll. Spend Raises on a maneuver: Called Shot, Disarm, Extra Attack, Feint, Increased Damage, or Knockdown. The attack's chat card then rolls damage from the weapon, your Strength, any arrow, and your Raises.

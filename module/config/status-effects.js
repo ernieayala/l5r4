@@ -287,7 +287,8 @@ export const SYSTEM_EFFECTS = Object.freeze({
       ]
     }
   },
-  // Half the Defense / Reflexes roll, rounded up, until the next Turn; the value is set on creation
+  // Half the Defense / Reflexes roll, rounded up, until the next Turn or until the stance is left; the value is set
+  // on creation
   // game-rules/36_stances.md, p.84
   fullDefense: {
     name: "l5r4.ui.effects.fullDefense",

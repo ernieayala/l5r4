@@ -486,6 +486,23 @@ export function registerFeedbackTests(quench) {
             assert.isTrue(actor.statuses.has("fullDefenseStance"), "the stance stays");
           })
         );
+
+        // game-rules/36_stances.md, p.84
+        it(
+          "should say a Full Defense roll gives no bonus when the stance was left before it was made",
+          clean(async function () {
+            this.timeout(10_000);
+            const actor = track(await createTestPC({ name: "Feedback: undecided" }));
+            const opened = nextDialog();
+            await actor.toggleStatusEffect("fullDefenseStance", { active: true });
+            const { ok } = await opened;
+            await actor.toggleStatusEffect("fullDefenseStance", { active: false });
+            ok.click();
+            const told = `info: ${game.i18n.localize("l5r4.ui.effects.promptLapsedStance")}`;
+            assert.isTrue(await waitFor(() => shown().includes(told)), "the roller is told");
+            assert.equal(actor.effects.size, 0, "no stance and no bonus");
+          })
+        );
       });
 
       // #144
