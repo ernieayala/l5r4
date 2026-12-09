@@ -39,6 +39,7 @@ import {
   onGetChatMessageContextOptions
 } from "../../../module/services/dice/check/chat-actions.js";
 import { onUpdateActorHonorRoll } from "../../../module/services/dice/check/honor-roll.js";
+import { onDiceSoNiceRollStart } from "../../../module/services/dice-so-nice.js";
 import { bindCheckRequestCard } from "../../../module/services/check-request.js";
 import { bindInitiativeRequestCard } from "../../../module/services/initiative-request.js";
 import {
@@ -163,6 +164,10 @@ export function registerHookWiringTests(quench) {
         it("should wire inline Roll and Keep notation and the roll card's context menu", () => {
           assertWiredInOrder("chatMessage", [onChatMessage]);
           assertWiredInOrder("getChatMessageContextOptions", [onGetChatMessageContextOptions]);
+        });
+
+        it("should wire the 3D dice faces to Dice So Nice!'s roll start", () => {
+          assertWiredInOrder("diceSoNiceRollStart", [onDiceSoNiceRollStart]);
         });
 
         it("should register the damage, flow, Fear, and Void Point GM queries", () => {

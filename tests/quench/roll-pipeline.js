@@ -123,6 +123,42 @@ export function registerRollPipelineTests(quench) {
           );
         });
 
+        it("should give Dice So Nice! every face an exploded die rolled, and leave the roll alone", async () => {
+          // As above: 10 then 3, and 10, 10, 9. The hook runs whether or not the module is installed
+          const roll = await rollWith("2d10xa10k1 + 5", [10, 10, 3, 10, 9]);
+          // A message's roll reaches each client as JSON
+          const sent = foundry.dice.Roll.fromJSON(JSON.stringify(roll));
+          sent.secret = true;
+          const shown = { roll: sent };
+          Hooks.callAll("diceSoNiceRollStart", null, shown);
+          assert.deepEqual(
+            shown.roll.dice[0].results.map(r => [r.result, Boolean(r.exploded), r.active]),
+            [
+              [10, true, false],
+              [10, true, true],
+              [3, false, false],
+              [10, true, true],
+              [9, false, true]
+            ],
+            "only faces a d10 has, first rolls first"
+          );
+          assert.equal(shown.roll.total, 34);
+          assert.equal(shown.roll.dice[0].total, 29, "the kept faces add up to the kept die");
+          assert.isTrue(shown.roll.secret, "a hidden roll stays hidden");
+          assert.deepEqual(
+            sent.dice[0].results.map(r => r.result),
+            [13, 29],
+            "the message's roll keeps one total per die"
+          );
+        });
+
+        it("should hand Dice So Nice! a roll with no explosion as it is", async () => {
+          const roll = await rollWith("2d10xa10k1", [9, 4]);
+          const shown = { roll };
+          Hooks.callAll("diceSoNiceRollStart", null, shown);
+          assert.strictEqual(shown.roll, roll);
+        });
+
         it("should explode on a weapon's lower value, each die on its own", async () => {
           // Explodes on 9: the 9 rolls again into a 4 (13), the 8 and 2 stay; keep 13 + 8
           const roll = await rollWith("3d10xa>=9k2", [9, 8, 2, 4]);

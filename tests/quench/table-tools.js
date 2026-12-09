@@ -240,6 +240,10 @@ export function registerTableToolsTests(quench) {
             assert.isTrue(await waitFor(() => posted.some(m => m.type === "checkRequest")));
             const card = posted.find(m => m.type === "checkRequest");
             assert.deepInclude(card.system, { trait: "wil", tn: 10 });
+            // The GM controls the character's token, yet the card speaks for the GM
+            assert.equal(card.speaker.alias, game.user.name);
+            assert.isNull(card.speaker.actor);
+            assert.isNull(card.speaker.token);
             const html = await card.renderHTML();
             const dialog = nextDialog("ok");
             html.querySelector("[data-action='check-request-roll']").click();

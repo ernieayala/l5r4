@@ -1,7 +1,7 @@
 /**
  * @module documents/active-effect
  * @description The system's ActiveEffect: status data, exclusive groups, and condition immunity, settled before an
- * effect is created on an actor.
+ * effect is created on an actor, and what ends with a deleted one.
  *
  * - An effect made with only a status id gets the status's rules, group, level, and ending event
  *   (module/utils/status-data.js).
@@ -9,12 +9,13 @@
  *   one Kata at a time. Creations started together settle on the newest.
  * - A status the actor is immune to (ConditionImmunity rules) is not created; the `l5r4-enhanced.immuneStatus` hook
  *   fires for it.
+ * - Leaving the Full Defense Stance ends its Armor TN bonus.
  *
  * game-rules/36_stances.md, p.84
  * game-rules/86_kata.md, p.259
  */
 
-import { IMMUNE_STATUS_HOOK } from "../config/constants.js";
+import { IMMUNE_STATUS_HOOK, SYS_ID } from "../config/constants.js";
 import { isOwnChange } from "../utils/change-origin.js";
 import { buildStatusEffectUpdate } from "../utils/status-data.js";
 
@@ -73,6 +74,31 @@ export default class L5R4ActiveEffect extends foundry.documents.ActiveEffect {
       .map(effect => effect.id);
     if (ending.length) {
       await actor.deleteEmbeddedDocuments("ActiveEffect", ending);
+    }
+  }
+
+  /**
+   * End the Full Defense roll's Armor TN bonus in the same operation as the stance it came from, however the stance
+   * is left. The book gives the bonus until the character's next Turn and does not say what a stance dropped sooner
+   * does; Ernie's ruling is that the bonus goes with the stance, so another stance never stacks on it.
+   * game-rules/36_stances.md, p.84
+   * @override
+   */
+  static async _preDeleteOperation(documents, operation, user) {
+    const allowed = await super._preDeleteOperation(documents, operation, user);
+    if (allowed === false) {
+      return false;
+    }
+    const actor = operation.parent;
+    const isStance = effect => effect.statuses.has("fullDefenseStance");
+    if (actor?.documentName !== "Actor" || !documents.some(isStance)) {
+      return;
+    }
+    const staying = actor.effects.filter(effect => !operation.ids.includes(effect.id));
+    if (!staying.some(isStance)) {
+      operation.ids.push(
+        ...staying.filter(e => e.getFlag(SYS_ID, "effectId") === "fullDefense").map(e => e.id)
+      );
     }
   }
 

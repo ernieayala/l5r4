@@ -40,7 +40,8 @@ export async function postCheckRequest(spec) {
     type: "checkRequest",
     system,
     content,
-    speaker: ChatMessage.getSpeaker({ alias: game.user.name })
+    // The GM asks, not a token: getSpeaker would take the GM's controlled token or assigned character
+    speaker: { alias: game.user.name }
   });
 }
 

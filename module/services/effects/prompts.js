@@ -110,13 +110,16 @@ export function postConcentrationPrompt(actor, effect) {
 }
 
 /**
- * Roll a Full Defense: Defense / Reflexes, and half the total, rounded up, to Armor TN until the next Turn. The
- * bonus replaces any earlier one.
+ * Roll a Full Defense: Defense / Reflexes, and half the total, rounded up, to Armor TN until the next Turn or until
+ * the stance is left (L5R4ActiveEffect._preDeleteOperation). The bonus replaces any earlier one. A stance left while
+ * the roll dialog was open gives no bonus; a roll the GM allowed after the stance was left does.
  * game-rules/36_stances.md, p.84
  * @param {Actor} actor
  * @returns {Promise<ChatMessage|null>}
  */
 export async function rollFullDefense(actor) {
+  const hasStance = () => actor.statuses.has("fullDefenseStance");
+  const heldAtStart = hasStance();
   const defense = getSkillItem(actor.items, "defense");
   const message = await rollSkill({
     actor,
@@ -127,6 +130,10 @@ export async function rollFullDefense(actor) {
   });
   if (!message) {
     return null;
+  }
+  if (heldAtStart && !hasStance()) {
+    ui.notifications?.info(T("l5r4.ui.effects.promptLapsedStance"));
+    return message;
   }
   const bonus = Math.ceil(message.system.outcome.total / 2);
   await actor.deleteEmbeddedDocuments(

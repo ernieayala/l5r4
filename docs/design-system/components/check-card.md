@@ -36,9 +36,9 @@ All classes on this card are fixed names ([chat card](chat-card.md#fixed-names))
 | {effect} on {target} | `apply-condition`, `data-index` | A success with ApplyCondition rules, one button per condition; pressing again refreshes the condition the target holds | `applyConditionFromMessage` (`module/services/dice/check/chat-actions.js`) |
 | Damage roll ({weapon}) | `check-damage` | A hit that is not a grapple | `rollDamageFromMessage` (`module/services/dice/check/chat-actions.js`); Shift+click skips the dialog |
 | Choose kept dice | `choose-kept-dice` | A roll that dropped a die, to the roller's owner and the GM (`game-rules/23_roll_and_keep.md, p.75`) | `postKeptDiceChoice` (`module/services/dice/check/chat-actions.js`): a dialog ticks which of the same dice count, as many as the roll keeps; a new card with that total takes the original's place in a duel, grapple, Fear test, or contest (#275). Choosing again on it undoes the choice |
+| Honor Roll | `honor-roll` | A failed Skill, Trait, Ring, or spell roll with the Honor Roll setting on (`game-rules/43_honor.md, p.92`) | `rollHonor` (`module/services/dice/check/honor-roll.js`) |
 
 A card records what its buttons did as note lines, and its buttons stay as they were, as PF2e's damage buttons do (#223): "Damage rolled" on a hit, one "Applied to {name}: {wounds} Wounds" note per actor a damage roll was applied to (gone when its result is undone), "{effect} is on {target}" per applied condition, and "The grapple has started". The state is `flags.l5r4-enhanced.used` on the card's own message; `updateCheckCardUse` (`module/services/dice/check/card.js`) records it and renders the card again in one update.
-| Honor Roll | `honor-roll` | A failed Skill, Trait, Ring, or spell roll with the Honor Roll setting on (`game-rules/43_honor.md, p.92`) | `rollHonor` (`module/services/dice/check/honor-roll.js`) |
 
 ## Variants
 

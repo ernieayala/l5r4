@@ -19,7 +19,8 @@ export default class L5R4Die extends foundry.dice.terms.Die {
 
   /**
    * Explode each active die into its own total: while the last result meets the target, roll again and add.
-   * With `7d10xa10` a 10 rolls again and adds; with `7d10xa>=9` a 9 or 10 does (a weapon's "explodes on").
+   * With `7d10xa10` a 10 rolls again and adds; with `7d10xa>=9` a 9 or 10 does (a weapon's "explodes on"). An exploded
+   * result keeps the faces it rolled in `rolled`, for the 3D dice (module/services/dice-so-nice.js).
    * game-rules/26_special_dice_rules.md, p.77
    * @param {string} modifier - The matched modifier query
    * @returns {Promise<false|void>} False if the modifier was unmatched
@@ -44,7 +45,9 @@ export default class L5R4Die extends foundry.dice.terms.Die {
         if (++explosions > 1000) {
           throw new Error("Maximum recursion depth for exploding dice roll exceeded");
         }
+        result.rolled ??= [last];
         last = await rollAgain();
+        result.rolled.push(last);
         result.result += last;
         result.exploded = true;
       }

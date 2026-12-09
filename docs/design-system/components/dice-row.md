@@ -9,6 +9,7 @@ The roll inside a check card: the dice formula, the total, and, when expanded, e
 | Die | `L5R4Die` (`module/services/dice/roll-keep-die.js`), registered as `CONFIG.Dice.terms.d` |
 | Formula | `getPoolFormula` (`module/utils/check.js`): `<roll>d10[r1][xa<n>]k<keep><±bonus>` |
 | SCSS | Core's `.dice-roll` and `.dice-tooltip` rules (`foundry2.css:5597-5738`). The dropped-dice mark (DR5) sits in `scss/components/_check-card.scss`, under the card's fixed root `.l5r4-check` |
+| 3D dice | With the Dice So Nice! module, `onDiceSoNiceRollStart` (`module/services/dice-so-nice.js`) gives it each face an exploded die rolled (`rolled` on the result), so the 3D dice show a 10 and a 3 where this row shows 13 |
 | Quench | `l5r4-enhanced.roll-pipeline` |
 
 ## Anatomy
