@@ -9,7 +9,6 @@
 import { SYS_ID } from "../config/constants.js";
 import { SORT_COLUMNS, SORT_KEYS } from "../config/sort-keys.js";
 import { F, T } from "../utils/localization.js";
-import { toInt } from "../utils/type-coercion.js";
 import { logError } from "../utils/error-logging.js";
 import { getWindowId } from "../utils/window-id.js";
 import { getSortPref, getSortPrefs, updateSortPref } from "../services/sort-preferences.js";
@@ -202,10 +201,10 @@ export default class XpManagerApplication extends foundry.applications.api.Handl
     event.preventDefault();
 
     const form = this.element;
-    const amount = toInt(form.querySelector("[data-field='xp-amount']")?.value, 0);
+    const amount = getAmount(form);
     const note = form.querySelector("[data-field='xp-note']")?.value?.trim() || "";
 
-    if (!game.user.isGM || amount === 0) {
+    if (!game.user.isGM || amount === null) {
       return;
     }
 
@@ -441,4 +440,19 @@ function buildXpEntry(amount, note) {
     note,
     ts: Date.now()
   };
+}
+
+/**
+ * The XP typed in the form, after saying why it can't be used.
+ *
+ * @param {HTMLElement} form - The window's form
+ * @returns {number|null} A whole number other than 0 (negative takes XP away), or null
+ */
+function getAmount(form) {
+  const amount = Number(form.querySelector("[data-field='xp-amount']")?.value);
+  if (Number.isInteger(amount) && amount !== 0) {
+    return amount;
+  }
+  ui.notifications?.warn(T("l5r4.apps.xpManager.errors.invalidAmount"));
+  return null;
 }
