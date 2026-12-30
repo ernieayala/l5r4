@@ -7,6 +7,12 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- The Wealth and XP windows say why an amount can't be used, and no longer cut fractions off.
+
 ## [4.1.0] - 2026-12-09
 
 4.1.0 lets a player choose which dice to keep, adds Cooperative and Cumulative Skill Rolls, and fixes 3D dice and Full Defense. It needs Foundry VTT 14. Page numbers are the Core Rulebook's printed pages.

@@ -6,7 +6,6 @@
  */
 import { SYS_ID } from "../config/constants.js";
 import { F, T } from "../utils/localization.js";
-import { toInt } from "../utils/type-coercion.js";
 import { logError } from "../utils/error-logging.js";
 import { getWindowId } from "../utils/window-id.js";
 
@@ -171,10 +170,10 @@ export default class WealthManagerApplication extends foundry.applications.api.H
     event.preventDefault();
 
     const formData = new FormData(this.element);
-    const amount = toInt(formData.get("add-amount"), 0);
+    const amount = getAmount(formData, "add-amount");
     const denomination = formData.get("add-denomination") || "koku";
 
-    if (amount <= 0) {
+    if (amount === null) {
       return;
     }
 
@@ -206,10 +205,10 @@ export default class WealthManagerApplication extends foundry.applications.api.H
     event.preventDefault();
 
     const formData = new FormData(this.element);
-    const amount = toInt(formData.get("remove-amount"), 0);
+    const amount = getAmount(formData, "remove-amount");
     const denomination = formData.get("remove-denomination") || "koku";
 
-    if (amount <= 0) {
+    if (amount === null) {
       return;
     }
 
@@ -319,4 +318,20 @@ export default class WealthManagerApplication extends foundry.applications.api.H
       ui.notifications?.error(T("l5r4.apps.wealthManager.errors.convertFailed"));
     }
   }
+}
+
+/**
+ * The amount typed in a field, after saying why it can't be used.
+ *
+ * @param {FormData} formData - The window's form
+ * @param {string} field - The name of the amount field
+ * @returns {number|null} A whole number of 1 or more, or null
+ */
+function getAmount(formData, field) {
+  const amount = Number(formData.get(field));
+  if (Number.isInteger(amount) && amount > 0) {
+    return amount;
+  }
+  ui.notifications?.warn(T("l5r4.apps.wealthManager.errors.invalidAmount"));
+  return null;
 }

@@ -419,6 +419,7 @@
           "convertFailed": "Failed to convert currency",
           "insufficientForConversion": "Insufficient funds for this conversion",
           "insufficientFunds": "Insufficient funds for this transaction",
+          "invalidAmount": "Enter a whole number of 1 or more",
           "openFailed": "Failed to open wealth manager",
           "removeMoneyFailed": "Failed to remove money"
         },
@@ -447,6 +448,7 @@
         "disadvantageCapTitle": "Set Disadvantage cap",
         "errors": {
           "calculateFailed": "XP could not be calculated: {error}",
+          "invalidAmount": "Enter a whole number other than 0",
           "openFailed": "Failed to open XP manager",
           "writeFailed": "The XP change was not saved: {error}"
         },
